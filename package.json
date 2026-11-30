@@ -26,7 +26,7 @@
   "license": "MIT",
   "dependencies": {
     "2captcha": "^3.0.5-2",
-    "@inquirer/prompts": "^8.8.0",
+    "@inquirer/prompts": "^8.8.1",
     "chalk": "^6.0.1",
     "cli-table3": "^0.6.5",
     "commander": "^15.1.0",
@@ -34,12 +34,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@inquirer/figures": "^2.1.0",
+    "@inquirer/figures": "^2.1.1",
     "@types/bun": "^1.4.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
-    "knip": "^6.46.1",
+    "knip": "^6.48.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   }
 }
