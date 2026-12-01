@@ -70,8 +70,8 @@ interface LearnedKeyword {
   k: { k: string | number; v?: string; g?: string | number };
   /** Fields the keyword already fills by default. */
   d?: readonly string[];
-  /** Fields the keyword is restricted to; the others ignore it. */
-  r?: readonly string[];
+  /** Fields the keyword is restricted to; the others ignore it. Null in every real row seen (2026-11-30). */
+  r?: readonly string[] | null;
 }
 
 interface CategoryAnnotation {
