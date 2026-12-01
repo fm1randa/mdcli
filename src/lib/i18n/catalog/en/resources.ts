@@ -46,6 +46,12 @@ export const enResources: typeof SectionType = {
   confirmDeleteCategory: (name, id, destination) =>
     `Delete category "${name}" (${id}) and move its entries to "${destination}"? (y/N) `,
 
+  // --- Rules ---------------------------------------------------------------------
+  rulesDescription: () => 'Fill rules (read only)',
+  rulesListDescription: () => 'List the fill rules, in the web order: expense, income, transfer and inactive',
+  rulesHeader: (count) => `Fill rules (${count})`,
+  labelKeywords: () => 'Keywords',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Manage tags',
   tagsListDescription: () => 'List all tags',

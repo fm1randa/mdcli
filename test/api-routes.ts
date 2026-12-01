@@ -17,6 +17,7 @@ import type {
   Entry,
   FirstInvoiceResponse,
   LegacyCardFutureResponse,
+  RulesResponse,
   SavingsGoal,
   SyncRequestResponse,
   TagsResponse,
@@ -56,6 +57,7 @@ export interface ApiResponses {
   [route: `PUT /v1/cadastros/tags/${number}`]: CreateTagResponse;
   [route: `DELETE /v1/cadastros/tags/${number}`]: null;
   'GET /v1/cadastros/plasticos': CardPlastic[];
+  'GET /v1/regras': RulesResponse;
   'GET /v1/integracao/connections': ConnectionsResponse;
   [route: `GET /v1/integracao/account/${number}/transactions`]: BankStatementResponse;
   [route: `PUT /v1/integracao/connection/update/${number}`]: SyncRequestResponse | null;
