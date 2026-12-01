@@ -36,7 +36,8 @@ export async function selectionTransferAccounts(
   const refused = new Map<string, string>();
   const problems: string[] = [];
   for (const item of items) {
-    const input = item.transferAccount;
+    // The list writes the rule's account on every transfer row; only an import uses it.
+    const input = item.action === 'import' ? item.transferAccount : null;
     if (input === null) continue;
     if (!transferAccounts.has(input) && !refused.has(input)) {
       const checked = await checkTransferAccount(input, accountId);

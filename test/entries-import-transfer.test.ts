@@ -206,6 +206,27 @@ describe('entries import: a transfer rule (#366)', () => {
     expect(imported()).toEqual(WEB_BODY);
   });
 
+  test('a duplicate transfer row keeps its rule account in the list, and the list still plans as is', async () => {
+    const toCard = { ...INCOMING, _ca: { st: true, c: { te: { categoria: { v: '30' }, contaT: { v: 202 } } } } };
+    mockStatement(api, [toCard, OUTGOING]);
+    api.on('GET /v1/lancamentos/duplicidade', { '2026-10-07': [{ id: 77, valor: 15 }] });
+    const listed = await cli(['list', '--json']);
+    expect(listed.exitCode).toBe(0);
+    expect(JSON.parse(listed.stdout).transactions[0]).toMatchObject({ action: 'skip', duplicateOf: 77, transferAccount: '202' });
+    const plan = join(home.dir, 'plan.json');
+    writeFileSync(plan, listed.stdout);
+
+    const result = await cli(['run', '--plan', plan, '--dry-run', '--json']);
+
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    const run = JSON.parse(result.stdout);
+    expect(run.skipped).toEqual([{ integrationId: IN_ID, prefix: 'aaaa1111', reason: 'plan' }]);
+    expect(run.imported.map((item: { integrationId: string; transferAccountId: number }) => [item.integrationId, item.transferAccountId]))
+      .toEqual([[OUT_ID, 204]]);
+    expect(mutations(api)).toHaveLength(0);
+  });
+
   test('--edit shows the other account after "->" and imports the transfer from the untouched line', async () => {
     mockStatement(api, [OUTGOING]);
     const editor = fake.script([null]);

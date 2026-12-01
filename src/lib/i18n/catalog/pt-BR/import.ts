@@ -249,7 +249,6 @@ export const ptBRImport = {
   importEditTransferCommand: () =>
     '#   import <prefixo> <data> <valor> <categoria> -> <conta> | <descrição>   criar uma transferência com <conta>',
   importEditTransferAccountMissing: (id: string) => `${id}: falta a conta depois de "->".`,
-  errorPlanTransferAccountOnlyImport: () => '"transferAccount" só vale para import.',
   errorPlanTransferAccount: () => '"transferAccount" deve ser um ID de conta, alias ou nome.',
   errorTransferNeedsTransferCategory: (name: string) =>
     `uma transferência precisa de uma categoria de transferência, e "${name}" não é.`,

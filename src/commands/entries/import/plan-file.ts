@@ -131,7 +131,6 @@ function readItem(input: unknown, report: (problem: string) => void): ImportSele
     transferAccount: readTransferAccount(row.transferAccount, counted),
   };
   if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
-  if (action !== 'import' && item.transferAccount !== null) counted(t('errorPlanTransferAccountOnlyImport'));
   if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
   return failed ? null : item;
 }

@@ -250,7 +250,6 @@ export const enImport: typeof SectionType = {
   importEditTransferCommand: () =>
     '#   import <prefix> <date> <value> <category> -> <account> | <description>   create a transfer with <account>',
   importEditTransferAccountMissing: (id) => `${id}: the account after "->" is missing.`,
-  errorPlanTransferAccountOnlyImport: () => '"transferAccount" only applies to import.',
   errorPlanTransferAccount: () => '"transferAccount" must be an account ID, alias, or name.',
   errorTransferNeedsTransferCategory: (name) =>
     `a transfer needs a transfer category, and "${name}" is not one.`,
