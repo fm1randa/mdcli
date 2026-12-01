@@ -7,7 +7,7 @@ import { addInterval, compareDates, nowMs } from '../../../lib/dates.js';
 import { t } from '../../../lib/i18n/index.js';
 import type { ImportDocument } from './document.js';
 import type { RunDocument } from './plan.js';
-import { asRecord, textOrNull } from '../../../lib/payload.js';
+import { asRecord, nonEmptyTextOrNull, textOrNull } from '../../../lib/payload.js';
 
 /** The web app's source label for an automatic bank import. */
 const SOURCE = 'Importado via Integração bancária automática';
@@ -21,8 +21,8 @@ const DEFAULT_WINDOW_DAYS = 0;
 /**
  * Statement row fields the web sends when it links a Bank Transaction (`g()`, mdb.js 21108-21119):
  * the row's own, not the linked Entry's nor the edited copy (`E.e`). The server applies them to the
- * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` needs config importArq.obs,
- * which is not read (`considerarObservacoes: false`); `agrupar` (N Entries) is never sent.
+ * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` follows `notes` (`bankNotes`);
+ * `agrupar` (N Entries) is never sent.
  */
 const LINKED_FIELDS = ['valor', 'centro', 'contato', 'projeto', 'categoria', 'ndocumento', 'descricao', 'tags'];
 
@@ -34,6 +34,8 @@ export interface CommitInput {
   creditCard: boolean;
   /** The Connection's `markImportedWindowDays`, read like the web; null when the Connection did not send it. */
   markImportedWindowDays: number | null;
+  /** The account's "Observações" field is on (`ImportPreferences.notesField`). */
+  notesField: boolean;
 }
 
 interface CommitItem {
@@ -96,7 +98,7 @@ export async function commitRun(input: CommitInput): Promise<void> {
         saldo: run.statement.balance,
         conta: run.accountId,
         lancamentos: payloads(pageRun, 'conciliate'),
-        considerarObservacoes: false,
+        considerarObservacoes: run.settings.notes.value,
         connectionAccount: run.connectionAccount,
         maxDate,
         fonte: SOURCE,
@@ -156,12 +158,15 @@ function commitItems(input: CommitInput): CommitItem[] {
     const index = document.transactions.findIndex((row) => row.integrationId === integrationId);
     return asRecord(input.statementRows[index]);
   };
+  const notes = (raw: Record<string, unknown> | null): string | null =>
+    bankNotes(raw, run.settings.notes.value && input.notesField);
   const items: CommitItem[] = [];
   for (const item of run.imported) {
     const raw = statementRow(item.integrationId);
     const reconciled = item.status === 'reconciled';
     const entry: Record<string, unknown> = {
       integrationId: item.integrationId,
+      observacoes: notes(raw),
       // Bank fields the web copies from the statement row.
       moeda: raw?.moeda,
       nomePlastico: raw?.nomePlastico,
@@ -195,6 +200,7 @@ function commitItems(input: CommitInput): CommitItem[] {
     const raw = statementRow(item.integrationId);
     const linked: Record<string, unknown> = { data: date };
     for (const field of LINKED_FIELDS) linked[field] = raw?.[field];
+    linked.observacoes = notes(raw);
     linked.ids = [item.entryId];
     items.push({ action: 'conciliate', integrationId: item.integrationId, date, payload: webPayload(linked) });
   }
@@ -202,6 +208,16 @@ function commitItems(input: CommitInput): CommitItem[] {
     items.push({ action: 'reject', integrationId: item.integrationId, date: bankDate(item.integrationId), payload: null });
   }
   return items;
+}
+
+/**
+ * "Salvar descrição original como Observações": with the setting and the account's "Observações" field
+ * on, the web copies the bank description to `observacoes` when the row loads, before the rules change
+ * the description (`V`, mdb.js 22066, 22146-22149). Both the new Entry (`v()` copies every field) and the
+ * linked item (`g()`, mdb.js 21121-21124) carry it. Null leaves the field out.
+ */
+function bankNotes(raw: Record<string, unknown> | null, on: boolean): string | null {
+  return on ? nonEmptyTextOrNull(raw?.descricao) : null;
 }
 
 /**

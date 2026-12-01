@@ -440,6 +440,15 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --in
 # gravado de volta na preferência
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --overwrite --fill-description --yes
 
+# As preferências de importação do app web também valem: o modo da conciliação
+# automática (nunca, mesma data, até ±1 dia, até ±2 dias), a classificação por
+# regra, a sugestão por IA e "Salvar descrição original como Observações".
+# Flags trocam cada uma só nesta execução, sem gravar a preferência:
+# --auto-link never|same-day|1-day|2-days, --rules/--no-rules, --ai/--no-ai
+# (list e run) e --notes-from-description/--no-notes-from-description (run).
+# O --dry-run mostra cada valor e de onde veio (preferência, flag ou padrão)
+mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
+
 # Uma ação por transação (import, conciliate, skip, reject) num arquivo JSON:
 # {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
 mdcli entries import run --account principal --plan plan.json --yes

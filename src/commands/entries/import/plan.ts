@@ -4,6 +4,7 @@ import { toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
 import type { ImportCandidate, OverwrittenFields } from './candidates.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
+import { reportedSettings, DEFAULT_PREFERENCES, type ImportSettings } from './preferences.js';
 
 interface RunReference {
   integrationId: string;
@@ -53,6 +54,8 @@ export interface RunDocument {
   connectionAccount: number;
   statement: ImportDocument['statement'];
   overwrite: Overwrite;
+  /** The linking mode, rules, AI and notes settings the run followed, each with its source. */
+  settings: ImportSettings;
   imported: ImportedItem[];
   conciliated: ConciliatedItem[];
   rejected: RunReference[];
@@ -135,6 +138,7 @@ export function emptyRun(document: ImportDocument, dryRun: boolean): RunDocument
     connectionAccount: document.connection.connectionAccount,
     statement: document.statement,
     overwrite: { value: false, description: false, valueSource: 'default', descriptionSource: 'default' },
+    settings: reportedSettings(DEFAULT_PREFERENCES),
     imported: [],
     conciliated: [],
     rejected: [],

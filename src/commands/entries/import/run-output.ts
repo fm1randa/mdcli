@@ -6,6 +6,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { cell, listCell } from '../../../utils/text.js';
 import type { OverwrittenFields } from './candidates.js';
 import type { OverwriteSource, RunDocument } from './plan.js';
+import { settingNotes, settingOrigin } from './preferences.js';
 import { newTable } from '../../../utils/table.js';
 
 /** Category and tag names for the overwritten fields; contact, cost center and project stay ids. */
@@ -94,6 +95,8 @@ export function printRun(
       console.log(`  ${item.prefix} (${reason})`);
     }
   }
+  for (const note of settingNotes(run.settings)) logger.info(note);
+  logger.info(t(run.settings.notes.value ? 'importSettingNotesOn' : 'importSettingNotesOff', settingOrigin(run.settings.notes.source)));
   if (run.dryRun) logger.info(t('importDryRunNote'));
 }
 

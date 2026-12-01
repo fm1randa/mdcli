@@ -10,7 +10,8 @@ import { categoryCatalog } from '../category.js';
 import { commitRun } from './commit.js';
 import { applyOverwrite, readOverwrite, resolveOverwrite } from './overwrite.js';
 import { editRun } from './edit.js';
-import { fillSuggestions, linkableOf, loadImport, nothingNewMessage, statementRows, type ImportLoadOptions, type LoadedImport } from './list.js';
+import { fillSuggestions, linkableOf, loadImport, nothingNewMessage, statementRows, type ImportLoadOptions, type ImportSettingOptions, type LoadedImport } from './list.js';
+import { parseAutoLink, reportedSettings, type ImportPreferenceFlags } from './preferences.js';
 import type { ImportDocument } from './document.js';
 import { emptyRun, failOnProblems, pickBankTransactions, planRun, unmatchedPrefix, type RunDocument } from './plan.js';
 import { readPlanFile } from './plan-file.js';
@@ -18,7 +19,7 @@ import { overwrittenNames, printRun } from './run-output.js';
 import { importCategory, planSelection, selectionCategories } from './selection.js';
 import { selectionTransferAccounts } from './transfer.js';
 
-interface ImportRunOptions extends ImportLoadOptions {
+interface ImportRunOptions extends ImportLoadOptions, ImportSettingOptions {
   ids?: string;
   category?: string;
   reject?: string;
@@ -27,6 +28,7 @@ interface ImportRunOptions extends ImportLoadOptions {
   includeDuplicates?: boolean;
   overwrite?: boolean;
   fillDescription?: boolean;
+  notesFromDescription?: boolean;
   dryRun?: boolean;
   yes?: boolean;
   json?: boolean;
@@ -37,12 +39,19 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
     exitWithError(t('errorImportJsonRequires'));
   }
   const dryRun = options.dryRun === true;
-  const planned = await plannedRun(options, today());
+  const flags: ImportPreferenceFlags = {
+    autoLink: parseAutoLink(options.autoLink),
+    rules: options.rules,
+    ai: options.ai,
+    notesFromDescription: options.notesFromDescription,
+  };
+  const planned = await plannedRun(options, today(), flags);
   if (planned === null) {
     if (!options.json) logger.info(t('importNothingToDo'));
     return;
   }
   const { run, loaded, categories } = planned;
+  run.settings = reportedSettings(loaded.preferences);
   const { document, account, payload } = loaded;
   if (document.transactions.length === 0) {
     if (options.json) console.log(JSON.stringify(run, null, 2));
@@ -77,6 +86,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
       statementRows: statementRows(payload),
       creditCard: account !== undefined && isCreditCard(account),
       markImportedWindowDays: loaded.markImportedWindowDays,
+      notesField: loaded.preferences.notesField,
     });
     if (!options.json) logger.success(t('importWritten', String(context.accountName ?? run.accountId)));
   }
@@ -91,10 +101,10 @@ interface PlannedRun {
 }
 
 /** The run from one of the three ways to select: flags, --plan, or --edit. Null when --edit is cancelled. */
-async function plannedRun(options: ImportRunOptions, today: string): Promise<PlannedRun | null> {
+async function plannedRun(options: ImportRunOptions, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun | null> {
   if (options.plan !== undefined && options.edit) exitWithError(t('errorPlanDoesNotCombineWithEdit'));
   const source = options.plan !== undefined ? '--plan' : options.edit ? '--edit' : null;
-  if (source === null) return fromFlags(options, today);
+  if (source === null) return fromFlags(options, today, flags);
   // --include-duplicates is a common flag: with --edit it opens duplicates as import; in a --plan file each action rules.
   const conflicting = (['ids', 'category', 'reject'] as const).find(
     (key) => options[key] !== undefined,
@@ -102,11 +112,11 @@ async function plannedRun(options: ImportRunOptions, today: string): Promise<Pla
   if (conflicting !== undefined) {
     exitWithError(t('errorFlagDoesNotCombine', FLAG_NAMES[conflicting], source));
   }
-  return options.plan === undefined ? fromEdit(options, today) : fromPlan(options, options.plan, today);
+  return options.plan === undefined ? fromEdit(options, today, flags) : fromPlan(options, options.plan, today, flags);
 }
 
 /** --ids with --category, and --reject. */
-async function fromFlags(options: ImportRunOptions, today: string): Promise<PlannedRun> {
+async function fromFlags(options: ImportRunOptions, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun> {
   if (options.category !== undefined && options.ids === undefined) {
     exitWithError(t('errorCategoryOnlyIds'));
   }
@@ -124,7 +134,7 @@ async function fromFlags(options: ImportRunOptions, today: string): Promise<Plan
   }
 
   const category = options.category === undefined ? null : await importCategory(options.category);
-  const loaded = await loadImport(options);
+  const loaded = await loadImport(options, flags);
   const { transactions: bankTransactions } = loaded.document;
   const problems: string[] = [];
   const picked = pickBankTransactions(bankTransactions, ids, '--ids', problems);
@@ -146,7 +156,7 @@ async function fromFlags(options: ImportRunOptions, today: string): Promise<Plan
 }
 
 /** --plan <file>: each item says its own action. The file is checked before any request. */
-async function fromPlan(options: ImportRunOptions, path: string, today: string): Promise<PlannedRun> {
+async function fromPlan(options: ImportRunOptions, path: string, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun> {
   const { accountId: planAccountId, since: planSince, transactions: items } = readPlanFile(path);
   const accountId = await resolveAccountOrExit(options.account);
   if (planAccountId !== null && planAccountId !== accountId) {
@@ -155,7 +165,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string):
   const { categories, problems } = await selectionCategories(items);
   const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, accountId);
   failOnProblems([...problems, ...accountProblems]);
-  const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined });
+  const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined }, flags);
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
   }
@@ -172,8 +182,8 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string):
 }
 
 /** --edit: the same selection as --plan, written in $EDITOR over the statement with its suggestions. */
-async function fromEdit(options: ImportRunOptions, today: string): Promise<PlannedRun | null> {
-  const loaded = await loadImport(options);
+async function fromEdit(options: ImportRunOptions, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun | null> {
+  const loaded = await loadImport(options, flags);
   if (loaded.document.transactions.length === 0) return nothingNew(loaded, options);
   const catalog = categoryCatalog();
   await fillSuggestions(loaded, catalog);

@@ -124,6 +124,8 @@ function cli(args: string[]) {
 const READS = [
   'GET /v1/cadastros/categorias',
   'GET /v1/cadastros/contas',
+  // The import settings (linking mode, rules, AI) come from the session state, as in the web.
+  'GET /v1/frontend/sessao',
   'GET /v1/integracao/account/301/transactions',
   'GET /v1/integracao/connections',
   'GET /v1/lancamentos/duplicidade',
@@ -131,7 +133,7 @@ const READS = [
 ];
 
 describe('entries import list', () => {
-  test('prints the statement as JSON and only reads connections, accounts, transactions, categories, duplicates, and candidates', async () => {
+  test('prints the statement as JSON and only reads connections, accounts, the session, transactions, categories, duplicates, and candidates', async () => {
     const result = await cli(['entries', 'import', 'list', '-a', '201', '--since', SINCE, '--json']);
 
     expect(result.exitCode).toBe(0);

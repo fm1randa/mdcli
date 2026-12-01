@@ -80,7 +80,8 @@ export interface ImportDocument extends ImportSelectionDocument {
   since: string | null;
   statement: { start: string | null; end: string | null; balance: number | null };
   search: { from: string | null; to: string | null };
-  ai: 'ok' | 'unavailable' | 'unused';
+  /** `disabled`: the AI setting (or the rules it needs) is off, so it was not asked. */
+  ai: 'ok' | 'unavailable' | 'unused' | 'disabled';
   /** The Bank Transactions. The key is part of the `--json` contract. */
   transactions: BankTransactionRow[];
 }
@@ -95,6 +96,8 @@ export function toImportDocument(input: {
   source: ImportSource;
   since: string | null;
   payload: unknown;
+  /** The learned rules setting: off, the rows carry no rule category, description, tags or transfer. */
+  rules: boolean;
 }): ImportDocument {
   const origin = input.source === 'summary'
     ? t('errorStatementOriginSummary')
@@ -103,7 +106,7 @@ export function toImportDocument(input: {
   if (!record) throw new Error(t('errorStatementDidNotReturnStatement', origin));
   const rows = record.lancamentos;
   if (rows !== undefined && !Array.isArray(rows)) throw new Error(t('errorStatementDidNotReturnLancamentos', origin));
-  const items = (Array.isArray(rows) ? rows : []).map(readBankTransaction);
+  const items = (Array.isArray(rows) ? rows : []).map((row) => readBankTransaction(row, input.rules));
   const prefixes = uniquePrefixes(items.map((item) => item.integrationId));
   const start = textOrNull(record.inicio);
   const end = textOrNull(record.fim);
@@ -119,9 +122,12 @@ export function toImportDocument(input: {
   };
 }
 
-function readBankTransaction(value: unknown): ParsedBankTransaction {
+/** Without the rules, as the web skips `autoClassify` (mdb.js 22516-22521), nothing is learned. */
+const NOTHING_LEARNED = { categoryId: null, suggestedDescription: null, suggestedTagIds: [], transferAccountId: null };
+
+function readBankTransaction(value: unknown, rules: boolean): ParsedBankTransaction {
   const record = asRecord(value);
-  const learned = learnedFields(value);
+  const learned = rules ? learnedFields(value) : NOTHING_LEARNED;
   return {
     integrationId: textOrNull(record?.integrationId),
     date: textOrNull(record?.data),

@@ -55,6 +55,13 @@ describe('entries import run --dry-run', () => {
       connectionAccount: 301,
       statement: { start: '2026-10-01', end: '2026-10-10', balance: 250.5 },
       overwrite: { value: false, description: false, valueSource: 'preferences', descriptionSource: 'preferences' }, // test/helpers.ts serves the logged-in session, with no conciliacao saved.
+      // Nor v2_conciliacao or importArq: every import setting is the web default.
+      settings: {
+        autoLink: { value: '2-days', source: 'default' },
+        rules: { value: true, source: 'default' },
+        ai: { value: true, source: 'default' },
+        notes: { value: false, source: 'default' },
+      },
       imported: [
         {
           integrationId: TX1,
