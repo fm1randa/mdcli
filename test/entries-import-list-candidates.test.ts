@@ -195,7 +195,7 @@ describe('entries import list candidates', () => {
     expect(Object.keys(row).sort()).toEqual([
       'action', 'alreadyConciliated', 'bankDescription', 'candidates', 'category', 'date', 'description',
       'duplicateOf', 'entry', 'id', 'integrationId', 'suggestedCategory', 'suggestedDescription',
-      'suggestedTagIds', 'value',
+      'suggestedTagIds', 'transferAccount', 'value',
     ]);
   });
 

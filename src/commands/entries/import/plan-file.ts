@@ -21,7 +21,7 @@ interface PlanFile {
  * The keys a plan item carries. The selection keys are what the run reads; the diagnostic keys come
  * from `import list --json`, so its output is already a valid `--plan` file. Anything else fails.
  */
-const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry']);
+const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount']);
 const DIAGNOSTIC_KEYS = new Set([
   'integrationId',
   'date',
@@ -128,6 +128,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportSele
     value: readValue(row.value, counted),
     description: readDescription(row.description, counted),
     entry: readEntry(row.entry, counted),
+    transferAccount: readTransferAccount(row.transferAccount, counted),
   };
   if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
   if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
@@ -139,6 +140,14 @@ function readCategory(input: unknown, report: (problem: string) => void): string
   if (typeof input === 'string' && input.trim() !== '') return input.trim();
   if (isPositiveSafeInteger(input)) return String(input);
   report(t('errorPlanCategory'));
+  return null;
+}
+
+function readTransferAccount(input: unknown, report: (problem: string) => void): string | null {
+  if (input === undefined || input === null) return null;
+  if (typeof input === 'string' && input.trim() !== '') return input.trim();
+  if (isPositiveSafeInteger(input)) return String(input);
+  report(t('errorPlanTransferAccount'));
   return null;
 }
 

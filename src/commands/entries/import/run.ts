@@ -16,6 +16,7 @@ import { emptyRun, failOnProblems, pickBankTransactions, planRun, unmatchedPrefi
 import { readPlanFile } from './plan-file.js';
 import { overwrittenNames, printRun } from './run-output.js';
 import { importCategory, planSelection, selectionCategories } from './selection.js';
+import { selectionTransferAccounts } from './transfer.js';
 
 interface ImportRunOptions extends ImportLoadOptions {
   ids?: string;
@@ -152,13 +153,15 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string):
     exitWithError(t('errorPlanAccountMismatch', String(planAccountId), String(accountId)));
   }
   const { categories, problems } = await selectionCategories(items);
-  failOnProblems(problems);
+  const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, accountId);
+  failOnProblems([...problems, ...accountProblems]);
   const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined });
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
   }
   const run = planSelection(loaded.document, items, {
     categories,
+    transferAccounts,
     today,
     dryRun: options.dryRun === true,
     source: '--plan',

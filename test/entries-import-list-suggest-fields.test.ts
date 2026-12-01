@@ -122,7 +122,7 @@ describe('entries import list suggestions: descriptions and ids', () => {
           st: true,
           c: {
             d: { tags: { v: 501 } },
-            t: { tags: { v: [502] } },
+            ts: { tags: { v: [502] } },
           },
         },
       },

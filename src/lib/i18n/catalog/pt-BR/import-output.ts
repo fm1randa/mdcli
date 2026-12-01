@@ -80,7 +80,8 @@ export const ptBREntriesImportOutput = {
     `a categoria "${name}" é uma despesa, então o valor deve ser negativo.`,
   errorCategoryIncomePositive: (name: string) =>
     `a categoria "${name}" é uma receita, então o valor deve ser positivo.`,
-  errorCategoryIsTransfer: (name: string) => `a categoria "${name}" é uma transferência.`,
+  errorCategoryIsTransfer: (name: string) =>
+    `a categoria "${name}" é uma transferência: informe a outra conta em "transferAccount" (--plan) ou com "-> <conta>" (--edit).`,
   importDryRunHeader: (name: string, connectionAccount: number) =>
     `Simulação de importação para ${name} (conta da conexão ${connectionAccount})`,
   importRunHeader: (name: string, connectionAccount: number) =>
@@ -122,7 +123,7 @@ export const ptBREntriesImportOutput = {
   errorEntryIdNotEntry: (input: number | string) =>
     `o lançamento ${input} não é um ID de lançamento (um número inteiro de 1 a ${Number.MAX_SAFE_INTEGER}).`,
   errorImportTransferCategory: (name: string, id: number) =>
-    `A categoria "${name}" (${id}) é uma categoria de transferência. A importação não cria transferências.`,
+    `A categoria "${name}" (${id}) é uma categoria de transferência. --ids não cria transferências: use --plan com "transferAccount" ou --edit com "-> <conta>".`,
   errorSelectedTwice: (label: string, first: string, second: string) =>
     `${label}: selecionado duas vezes (${first} e ${second}).`,
   errorEntryAlreadyRecords: (id: number) =>

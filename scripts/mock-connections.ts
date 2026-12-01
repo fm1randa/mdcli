@@ -35,6 +35,8 @@ const MOCK_CONNECTIONS: ConnectionsResponse = [
       { id: 304, type: 'CARTAOCREDITO', conta: 206, ...LOADS },
       // Conta Teste Pix, which pays Cartão Teste Pagamento (mock-invoice-payment.ts).
       { id: 305, type: 'CONTA CORRENTE', conta: 208, ...LOADS },
+      // Poupança Teste, whose statement carries transfer rules (mock-transfer.ts, #366).
+      { id: 306, type: 'POUPANCA', conta: 204, ...LOADS },
     ],
   },
 ];

@@ -46,7 +46,7 @@ export function printRun(
         item.date,
         formatCurrency(item.value),
         cell(item.description),
-        context.categories.find((category) => category.id === item.categoryId)?.nome ?? String(item.categoryId),
+        transferLabel(context.categories.find((category) => category.id === item.categoryId)?.nome ?? String(item.categoryId), item.transferAccountId),
         listCell(item.tagIds),
         item.status === 'reconciled' ? t('statusReconciled') : t('statusScheduled'),
       ]);
@@ -183,4 +183,9 @@ function origin(source: OverwriteSource): string {
   if (source === 'flag') return '';
   if (source === 'default') return t('importOverwriteDefaultOrigin');
   return t('importOverwritePreferenceOrigin');
+}
+
+/** A transfer's category with its other Account, as the --edit line writes it. */
+function transferLabel(category: string, transferAccountId: number | null): string {
+  return transferAccountId === null ? category : `${category} -> ${transferAccountId}`;
 }

@@ -6,7 +6,7 @@ import type { Account } from '../../types/index.js';
 
 // tipoL of the system "Transferência" category, the one the web app picks
 // for a new transfer when the user leaves the category empty.
-const TRANSFER_CATEGORY_TIPO_L = 15;
+export const TRANSFER_CATEGORY_TIPO_L = 15;
 
 /**
  * Validates --to-account for `entries create -T transfer` and returns the
@@ -28,16 +28,19 @@ export async function resolveTransferDestination(origin: Account | undefined, or
 
 /** Transfers the CLI cannot write the way the web app does; shared with update. */
 export function checkTransferAccounts(origin: Account, destination: Account): void {
+  const problem = transferAccountsProblem(origin, destination);
+  if (problem !== null) exitWithError(problem);
+}
+
+/** Why the CLI cannot write a transfer between these accounts, or null; shared with import. */
+export function transferAccountsProblem(origin: Account, destination: Account): string | null {
   // Paying a card invoice (destination card) and card-to-account transfers
   // carry invoice dates and a plastico the CLI does not model yet.
-  if (isCreditCard(origin) || isCreditCard(destination)) {
-    exitWithError(t('errorTransferCreditCard'));
-  }
+  if (isCreditCard(origin) || isCreditCard(destination)) return t('errorTransferCreditCard');
   // Between currencies each half has its own value (valorT), which the CLI
   // has no option for.
-  if (origin.moeda !== destination.moeda) {
-    exitWithError(t('errorTransferDifferentCurrencies'));
-  }
+  if (origin.moeda !== destination.moeda) return t('errorTransferDifferentCurrencies');
+  return null;
 }
 
 /** The category the web app defaults a new transfer to. */
