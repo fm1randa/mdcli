@@ -93,6 +93,7 @@ describe('rules list', () => {
     const json = await runCli(['rules', 'list', '--json'], { home, api });
     const table = await runCli(['rules', 'list'], { home, api });
 
+    expect(json.exitCode).toBe(0);
     expect(JSON.parse(json.stdout)[0]).toMatchObject({ accountId: 999, accountName: null });
     expect(table.stdout).toMatch(/│ 999 +│/);
   });
