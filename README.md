@@ -472,12 +472,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # Observações" copiaria. Como no app web, as de um conciliate só vão com essa
 # preferência ligada (ou --notes-from-description); sem ela, o plano é recusado
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "notes": "Presente"}]}
+# Tags: "tags" (lista de IDs, aliases ou nomes) troca as tags que a regra
+# sugeriu num import; [] apaga. Tag desconhecida ou inativa recusa o plano.
+# Num conciliate o app web envia as tags da própria transação, então "tags" é
+# recusado ali
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "tags": ["viagem", 12]}]}
 
 # Ou no $EDITOR, no estilo do git rebase -i: uma linha por transação
 # (<comando> <prefixo> <data> <valor> <categoria> | <descrição>). Um erro reabre
 # o editor com a mensagem; apagar todas as linhas cancela. Uma transferência
 # leva a outra conta depois da categoria: <categoria> -> <conta>. Uma linha
-# "notes: <texto>" logo abaixo de um import ou conciliate troca as observações
+# "notes: <texto>" logo abaixo de um import ou conciliate troca as observações,
+# e "tags: <tag>, <tag>" abaixo de um import troca as tags
 mdcli entries import run --account principal --edit
 
 # Lista as conexões bancárias e as contas ligadas a cada uma

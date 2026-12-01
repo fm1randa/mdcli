@@ -180,7 +180,7 @@ describe('entries import run --edit: notes lines', () => {
     expect(result.stderr).toBe('');
     expect(result.exitCode).toBe(0);
     expect(fake.seen(2)).toStartWith(
-      '# error: Line 1: "notes:" goes below an import or conciliate line.\n'
+      '# error: Line 1: "notes:" goes below a command line.\n'
       + '# error: bbbb2222: has more than one "notes:" line.\n',
     );
     expect(sent('/v1/lancamentos/importar')).toEqual([importedTx2('Dois')]);

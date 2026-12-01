@@ -254,6 +254,8 @@ export interface ImportChoice {
   transferAccountId?: number;
   /** Replaces the Entry's `observacoes`. */
   notes?: string;
+  /** Replaces the suggested tags. */
+  tagIds?: number[];
 }
 
 /** Adds a new Entry for the row to `run`, or returns why it cannot be created. */
@@ -276,7 +278,7 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
     value,
     description: choice.description ?? row.suggestedDescription ?? row.description,
     categoryId: category.id,
-    tagIds: row.suggestedTagIds,
+    tagIds: choice.tagIds ?? row.suggestedTagIds,
     status: date <= choice.today ? 'reconciled' : 'scheduled',
     transferAccountId,
     ...(choice.notes === undefined ? {} : { notes: choice.notes }),

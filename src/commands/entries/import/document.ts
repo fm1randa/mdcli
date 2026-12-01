@@ -56,6 +56,8 @@ export interface ImportSelectionItem {
 export interface ImportPlanItem extends ImportSelectionItem {
   /** Replaces the Entry's `observacoes` (the web's "Observações"); null keeps what the run would send. */
   notes: string | null;
+  /** Tag ids, aliases, or names that replace the suggested tags of an `import`; null keeps the suggestion. */
+  tags: string[] | null;
 }
 
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */

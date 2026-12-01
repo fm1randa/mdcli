@@ -17,6 +17,7 @@ import { emptyRun, failOnProblems, pickBankTransactions, planRun, unmatchedPrefi
 import { readPlanFile } from './plan-file.js';
 import { overwrittenNames, printRun } from './run-output.js';
 import { importCategory, planSelection, selectionCategories } from './selection.js';
+import { selectionTags } from './tags.js';
 import { selectionTransferAccounts } from './transfer.js';
 
 interface ImportRunOptions extends ImportLoadOptions, ImportSettingOptions {
@@ -164,7 +165,8 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
   }
   const { categories, problems } = await selectionCategories(items);
   const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, accountId);
-  failOnProblems([...problems, ...accountProblems]);
+  const { tags, problems: tagProblems } = await selectionTags(items);
+  failOnProblems([...problems, ...accountProblems, ...tagProblems]);
   const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined }, flags);
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
@@ -178,6 +180,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
     entryHint: () => t('importEntryHintPlan'),
     linkable: linkableOf(loaded),
     notesSetting: loaded.preferences.notes.value,
+    tags,
   });
   return { run, loaded, categories: [...categories.values()] };
 }

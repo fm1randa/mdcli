@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 797dd74 (base: 797dd74367c67c48ca178d9393d0ac91262ef2b2; readme-blob: a6a4503ba75eed3622da419425ea252304b9994e); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ a658cbd (base: a658cbd4993edec45435ac3fe9fb5aab9cc4dacc; readme-blob: c5023d03e179b9052508b8491e2e900d5911f6fa); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -475,12 +475,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # would copy. As in the web app, a conciliate's notes are sent only with that
 # preference on (or --notes-from-description); without it, the plan is refused
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "notes": "Presente"}]}
+# Tags: "tags" (a list of IDs, aliases, or names) replaces the tags the rule
+# suggested on an import; [] clears them. An unknown or inactive tag refuses the
+# plan. On a conciliate the web app sends the transaction's own tags, so "tags"
+# is refused there
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "tags": ["viagem", 12]}]}
 
 # Or in $EDITOR, in the style of git rebase -i: one line per transaction
 # (<command> <prefix> <date> <value> <category> | <description>). An error
 # reopens the editor with the message; deleting every line cancels. A transfer
 # carries the other account after the category: <category> -> <account>. A
-# "notes: <text>" line right below an import or conciliate replaces the notes
+# "notes: <text>" line right below an import or conciliate replaces the notes,
+# and "tags: <tag>, <tag>" below an import replaces the tags
 mdcli entries import run --account principal --edit
 
 # Lists the bank connections and the accounts linked to each one

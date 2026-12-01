@@ -135,6 +135,8 @@ interface SelectionOptions {
    * item's `observacoes` only with it on (`g()`, mdb.js 21121-21124), so notes on `conciliate` need it.
    */
   notesSetting: boolean;
+  /** Each tag the selection names, by the identifier written in it, resolved by `selectionTags`. */
+  tags: ReadonlyMap<string, number>;
 }
 
 function planItem(row: BankTransactionRow, item: ImportPlanItem, options: SelectionOptions, run: RunDocument): string | null {
@@ -142,6 +144,8 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
   if (notes !== undefined && item.action !== 'import' && item.action !== 'conciliate') {
     return t('errorNotesOnlyImportOrConciliate');
   }
+  // On a link the web sends the bank row's own tags (`g()`, mdb.js 21118), never the edited ones.
+  if (item.tags !== null && item.action !== 'import') return t('errorTagsOnlyImport');
   switch (item.action) {
     case 'skip':
       run.skipped.push({ ...reference(row), reason: 'plan' });
@@ -165,6 +169,8 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
         description: item.description ?? undefined,
         transferAccountId: item.transferAccount === null ? undefined : options.transferAccounts.get(item.transferAccount),
         notes,
+        // Two identifiers of one tag send it once.
+        tagIds: item.tags === null ? undefined : [...new Set(item.tags.flatMap((tag) => options.tags.get(tag) ?? []))],
       }, run);
     }
   }

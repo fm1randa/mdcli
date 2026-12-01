@@ -14,8 +14,9 @@ import { readEntryId } from './selection.js';
 const ERROR_MARK = '# error: ';
 /** Between the category and the other Account of a transfer: `<category> -> <account>`. */
 const TRANSFER_MARK = ' -> ';
-/** Starts a line under a command line that writes that row's notes (`observacoes`). */
+/** Start a line under a command line that writes that row's notes (`observacoes`) or tags. */
 const NOTES_MARK = 'notes:';
+const TAGS_MARK = 'tags:';
 
 /**
  * The --edit file: one command line per Bank Transaction, candidates as comments above it, help below.
@@ -52,6 +53,7 @@ export function renderEditFile(document: ImportDocument, categories: readonly Ca
     t('importEditConciliateCommand'),
     t('importEditReconciledNote'),
     t('importEditNotesCommand'),
+    t('importEditTagsCommand'),
     t('importEditSkipCommand'),
     t('importEditRejectCommand'),
     t('importEditDateValueNote'),
@@ -103,7 +105,7 @@ const LINE = /^(\S+)\s+(\S+)(?:\s+(\d+))?\s+(\S+)\s+(\S+)(?:\s+(.*?))?\s*$/;
 
 /**
  * The command lines as a selection (the same one `--plan` makes), or every syntax problem found.
- * Comments and blank lines are skipped. A `notes:` line belongs to the command line above it.
+ * Comments and blank lines are skipped. A `notes:` or `tags:` line belongs to the command line above it.
  * The rules shared with `--plan` (value, category, candidates, which actions take notes) are checked
  * later by `planSelection`; here only what the line format adds: the bank date and where notes go.
  */
@@ -119,9 +121,11 @@ export function parseEditFile(
   text.split('\n').forEach((raw, index) => {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) return;
-    if (line.startsWith(NOTES_MARK)) {
+    const field = line.startsWith(NOTES_MARK) ? 'notes' : line.startsWith(TAGS_MARK) ? 'tags' : null;
+    if (field !== null) {
       if (last === 'failed') return;
-      const problem = attachNotes(last, line.slice(NOTES_MARK.length).trim(), index + 1);
+      const value = line.slice((field === 'notes' ? NOTES_MARK : TAGS_MARK).length).trim();
+      const problem = attachField(last, field, value, index + 1);
       if (problem !== null) errors.push(problem);
       return;
     }
@@ -141,11 +145,16 @@ export function parseEditFile(
   return { items, errors };
 }
 
-/** Sets the notes of the command line above, or says why the `notes:` line has none to go to. */
-function attachNotes(item: ImportPlanItem | null, notes: string, lineNumber: number): string | null {
-  if (item === null) return t('importEditNotesWithoutCommand', t('importEditLine', lineNumber));
-  if (item.notes !== null) return t('importEditNotesTwice', item.id ?? '');
-  item.notes = notes;
+/**
+ * Sets the notes or the tags (comma-separated; empty clears them) of the command line above, or says
+ * why the line has none to go to.
+ */
+function attachField(item: ImportPlanItem | null, field: 'notes' | 'tags', text: string, lineNumber: number): string | null {
+  const mark = field === 'notes' ? NOTES_MARK : TAGS_MARK;
+  if (item === null) return t('importEditFieldWithoutCommand', t('importEditLine', lineNumber), mark);
+  if (item[field] !== null) return t('importEditFieldTwice', item.id ?? '', mark);
+  if (field === 'notes') item.notes = text;
+  else item.tags = text.split(',').map((tag) => tag.trim()).filter((tag) => tag !== '');
   return null;
 }
 
@@ -182,6 +191,7 @@ function parseLine(
     entry: null,
     transferAccount: null,
     notes: null,
+    tags: null,
   };
   if (action === 'import') {
     // Empty: the suggested description, then the bank text (planImport).
