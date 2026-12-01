@@ -20,6 +20,8 @@ interface ImportedItem extends RunReference {
   status: 'reconciled' | 'scheduled';
   /** The other Account of a transfer; null for an expense or income. */
   transferAccountId: number | null;
+  /** Set only when `--plan` or `--edit` writes the notes: the Entry's `observacoes`. */
+  notes?: string;
 }
 
 /** A linked Entry's side. With `sobrescrever` on (`applyOverwrite`), also the fields it replaces. */
@@ -31,6 +33,8 @@ interface ConciliatedItem extends RunReference {
   wasReconciled?: boolean;
   before: LinkedSide;
   after: LinkedSide;
+  /** Set only when `--plan` or `--edit` writes the notes: the linked item's `observacoes`. */
+  notes?: string;
 }
 
 /** Where an overwrite toggle came from: a flag, the saved web preference, or the web default. */
@@ -188,14 +192,28 @@ export function linkedCandidate(row: BankTransactionRow): ImportCandidate | null
   return row.candidates.find((candidate) => candidate.id === row.entry) ?? null;
 }
 
-/** Links the row to `entry`. `after` keeps the Entry's value and description until `applyOverwrite`. */
-export function planConciliate(row: BankTransactionRow, entry: ImportCandidate, run: RunDocument): string | null {
+/**
+ * Links the row to `entry`. `after` keeps the Entry's value and description until `applyOverwrite`.
+ * `notes`, when the plan writes them, replace the linked item's `observacoes`.
+ */
+export function planConciliate(
+  row: BankTransactionRow,
+  entry: ImportCandidate,
+  run: RunDocument,
+  notes?: string,
+): string | null {
   const placed = alreadyPlaced(row, run);
   if (placed !== null) return placed;
   if (bankDate(row) === null) return noBankDate();
   if (row.value === 0) return zeroValue();
   const kept = { value: entry.value, description: entry.description };
-  run.conciliated.push({ ...reference(row), entryId: entry.id, before: kept, after: { ...kept } });
+  run.conciliated.push({
+    ...reference(row),
+    entryId: entry.id,
+    before: kept,
+    after: { ...kept },
+    ...(notes === undefined ? {} : { notes }),
+  });
   return null;
 }
 
@@ -234,6 +252,8 @@ export interface ImportChoice {
   description?: string;
   /** The other Account: the row is written as a transfer, with a transfer category. */
   transferAccountId?: number;
+  /** Replaces the Entry's `observacoes`. */
+  notes?: string;
 }
 
 /** Adds a new Entry for the row to `run`, or returns why it cannot be created. */
@@ -259,6 +279,7 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
     tagIds: row.suggestedTagIds,
     status: date <= choice.today ? 'reconciled' : 'scheduled',
     transferAccountId,
+    ...(choice.notes === undefined ? {} : { notes: choice.notes }),
   });
   return null;
 }

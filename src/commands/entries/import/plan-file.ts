@@ -5,7 +5,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
-  type ImportSelectionItem,
+  type ImportPlanItem,
   type SelectionAction,
 } from './document.js';
 import { readEntryId } from './selection.js';
@@ -14,14 +14,15 @@ import { readEntryId } from './selection.js';
 interface PlanFile {
   accountId: number | null;
   since: string | null;
-  transactions: ImportSelectionItem[];
+  transactions: ImportPlanItem[];
 }
 
 /**
- * The keys a plan item carries. The selection keys are what the run reads; the diagnostic keys come
- * from `import list --json`, so its output is already a valid `--plan` file. Anything else fails.
+ * The keys a plan item carries. The selection keys are what the run reads (`notes` only a hand-written
+ * plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
+ * `--plan` file. Anything else fails.
  */
-const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount']);
+const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes']);
 const DIAGNOSTIC_KEYS = new Set([
   'integrationId',
   'date',
@@ -75,7 +76,7 @@ export function readPlanFile(path: string): PlanFile {
 
   const problems: string[] = [];
   const since = readSince(plan.since, (problem) => problems.push(problem));
-  const items: ImportSelectionItem[] = [];
+  const items: ImportPlanItem[] = [];
   rows.forEach((row: unknown, index) => {
     const where = `transactions[${index}]`;
     const item = readItem(row, (problem) => problems.push(`${where}: ${problem}`));
@@ -101,7 +102,7 @@ function readAccount(input: unknown): number | null {
   return account.id;
 }
 
-function readItem(input: unknown, report: (problem: string) => void): ImportSelectionItem | null {
+function readItem(input: unknown, report: (problem: string) => void): ImportPlanItem | null {
   const row = asRecord(input);
   if (row === null) {
     report('must be an object.');
@@ -121,7 +122,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportSele
     counted(t('errorPlanActionOneOf', SELECTION_ACTIONS.join(', ')));
     return null;
   }
-  const item: ImportSelectionItem = {
+  const item: ImportPlanItem = {
     id: typeof id === 'string' ? id.trim() : null,
     action,
     category: readCategory(row.category, counted),
@@ -129,6 +130,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportSele
     description: readDescription(row.description, counted),
     entry: readEntry(row.entry, counted),
     transferAccount: readTransferAccount(row.transferAccount, counted),
+    notes: readNotes(row.notes, counted),
   };
   if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
   if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
@@ -162,6 +164,14 @@ function readDescription(input: unknown, report: (problem: string) => void): str
   if (input === undefined || input === null) return null;
   if (typeof input === 'string') return input;
   report(t('errorPlanDescription'));
+  return null;
+}
+
+/** Any text, empty included: an empty `notes` clears what the run would send. */
+function readNotes(input: unknown, report: (problem: string) => void): string | null {
+  if (input === undefined || input === null) return null;
+  if (typeof input === 'string') return input;
+  report(t('errorPlanNotes'));
   return null;
 }
 

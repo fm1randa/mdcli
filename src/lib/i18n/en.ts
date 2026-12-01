@@ -10,6 +10,7 @@ import { enEntriesSummary } from './catalog/en/summary.js';
 import { enEntryLabels } from './catalog/en/entry-labels.js';
 import { enEntriesImportOutput } from './catalog/en/import-output.js';
 import { enImport } from './catalog/en/import.js';
+import { enImportFields } from './catalog/en/import-fields.js';
 import { enInternals } from './catalog/en/internals.js';
 import { enBudget } from './catalog/en/budget.js';
 import { enGoals } from './catalog/en/goals.js';
@@ -27,6 +28,7 @@ export const enCatalog: Catalog = {
   ...enEntryLabels,
   ...enEntriesImportOutput,
   ...enImport,
+  ...enImportFields,
   ...enInternals,
   ...enBudget,
   ...enGoals,

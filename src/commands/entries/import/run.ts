@@ -177,6 +177,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
     source: '--plan',
     entryHint: () => t('importEntryHintPlan'),
     linkable: linkableOf(loaded),
+    notesSetting: loaded.preferences.notes.value,
   });
   return { run, loaded, categories: [...categories.values()] };
 }
@@ -193,6 +194,7 @@ async function fromEdit(options: ImportRunOptions, today: string, flags: ImportP
     dryRun: options.dryRun === true,
     linkable: linkableOf(loaded),
     catalog,
+    notesSetting: loaded.preferences.notes.value,
   });
   return edited === null ? null : { ...edited, loaded };
 }

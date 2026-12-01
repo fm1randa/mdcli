@@ -38,9 +38,9 @@ export const enImport: typeof SectionType = {
   importRejectOption: () =>
     'Comma-separated integrationId prefixes to mark as not imported',
   importPlanOption: () =>
-    'JSON file with one action per bank transaction (import, conciliate, reject, skip); "transferAccount" imports a transfer',
+    'JSON file with one action per bank transaction (import, conciliate, reject, skip); "transferAccount" imports a transfer; "notes" replaces the notes',
   importEditOption: () =>
-    'Choose the action, category, and description of each bank transaction in $EDITOR',
+    'Choose the action, category, description, and notes of each bank transaction in $EDITOR',
   importIncludeDuplicatesOption: () =>
     'Import duplicates instead of skipping them (--ids; --edit opens them as import)',
   importOverwriteOption: () =>

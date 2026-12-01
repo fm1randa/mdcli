@@ -4,7 +4,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger, parseId } from '../../../utils/parse.js';
 import { categoryCatalog, checkEntryCategory, type CategoryCatalog } from '../category.js';
 import type { ImportCandidate } from './candidates.js';
-import type { ImportDocument, BankTransactionRow, ImportSelectionItem } from './document.js';
+import type { ImportDocument, BankTransactionRow, ImportPlanItem, ImportSelectionItem } from './document.js';
 import {
   checkWrittenValue,
   emptyRun,
@@ -92,7 +92,7 @@ export async function selectionCategories(
  */
 export function planSelection(
   document: ImportDocument,
-  items: readonly ImportSelectionItem[],
+  items: readonly ImportPlanItem[],
   options: SelectionOptions & { dryRun: boolean; source: string },
 ): RunDocument {
   const run = emptyRun(document, options.dryRun);
@@ -130,9 +130,18 @@ interface SelectionOptions {
   entryHint: (prefix: string) => string;
   /** Every Entry `conciliate` may name for the row: its candidates and the Reconciled ones they hide. */
   linkable: (row: BankTransactionRow) => readonly ImportCandidate[];
+  /**
+   * "Salvar descrição original como Observações" (`importArq.obs`) for this run. The web sends a linked
+   * item's `observacoes` only with it on (`g()`, mdb.js 21121-21124), so notes on `conciliate` need it.
+   */
+  notesSetting: boolean;
 }
 
-function planItem(row: BankTransactionRow, item: ImportSelectionItem, options: SelectionOptions, run: RunDocument): string | null {
+function planItem(row: BankTransactionRow, item: ImportPlanItem, options: SelectionOptions, run: RunDocument): string | null {
+  const notes = item.notes ?? undefined;
+  if (notes !== undefined && item.action !== 'import' && item.action !== 'conciliate') {
+    return t('errorNotesOnlyImportOrConciliate');
+  }
   switch (item.action) {
     case 'skip':
       run.skipped.push({ ...reference(row), reason: 'plan' });
@@ -140,7 +149,8 @@ function planItem(row: BankTransactionRow, item: ImportSelectionItem, options: S
     case 'reject':
       return planReject(row, run);
     case 'conciliate':
-      return planLink(row, item.entry ?? undefined, options, run);
+      if (notes !== undefined && !options.notesSetting) return t('errorConciliateNotesNeedSetting');
+      return planLink(row, { entryId: item.entry ?? undefined, notes }, options, run);
     case 'import': {
       // Only the automatically linked Entry already records it; another candidate is linked by hand or not at all.
       const linked = linkedCandidate(row);
@@ -154,6 +164,7 @@ function planItem(row: BankTransactionRow, item: ImportSelectionItem, options: S
         value: item.value ?? undefined,
         description: item.description ?? undefined,
         transferAccountId: item.transferAccount === null ? undefined : options.transferAccounts.get(item.transferAccount),
+        notes,
       }, run);
     }
   }
@@ -161,7 +172,7 @@ function planItem(row: BankTransactionRow, item: ImportSelectionItem, options: S
 
 function planLink(
   row: BankTransactionRow,
-  entryId: number | undefined,
+  { entryId, notes }: { entryId?: number; notes?: string },
   options: SelectionOptions,
   run: RunDocument,
 ): string | null {
@@ -174,10 +185,10 @@ function planLink(
         : t('importCandidatesList', formatIds(row.candidates));
       return t('errorEntryNotCandidate', entryId, known);
     }
-    return planConciliate(row, entry, run);
+    return planConciliate(row, entry, run, notes);
   }
   const linked = linkedCandidate(row);
-  if (linked !== null) return planConciliate(row, linked, run);
+  if (linked !== null) return planConciliate(row, linked, run, notes);
   if (row.candidates.length === 0) return t('errorNoEntryMatches');
   const count = row.candidates.length;
   return t('errorEntriesMayMatch', count, formatIds(row.candidates), options.entryHint(label(row)));
