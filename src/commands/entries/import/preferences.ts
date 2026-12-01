@@ -8,11 +8,11 @@ import type { OverwriteSource } from './plan.js';
  * The web's automatic linking setting (`v2_conciliacao.c`, mdb.js 21526-21530): 1 never, 2 the same
  * date, 3 up to one day apart, 4 up to two days apart (the default).
  */
-export const AUTO_LINK_MODES = ['never', 'same-day', '1-day', '2-days'] as const;
+const AUTO_LINK_MODES = ['never', 'same-day', '1-day', '2-days'] as const;
 export type AutoLinkMode = (typeof AUTO_LINK_MODES)[number];
 
 /** A setting's value and where it came from: a flag, the saved web preference, or the web default. */
-export interface ImportSetting<T> {
+interface ImportSetting<T> {
   value: T;
   source: OverwriteSource;
 }

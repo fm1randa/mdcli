@@ -77,7 +77,7 @@ describe('README command coverage', () => {
   });
 
   test('reports a long option no command accepts', () => {
-    expect(unknownOptions('mdcli entries import run --account principal --no-ai --help')).toEqual(['--no-ai']);
+    expect(unknownOptions('mdcli entries import run --account principal --no-such-flag --help')).toEqual(['--no-such-flag']);
   });
 
   for (const file of ['README.md', 'README.en.md']) {
