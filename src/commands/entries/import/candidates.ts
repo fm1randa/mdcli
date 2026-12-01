@@ -30,7 +30,12 @@ export interface ExistingEntry {
   integrationId: string | null;
   /** Read once here, so a linked Entry's before needs no other request. */
   fields: OverwrittenFields;
+  /** The Entry as the web sends it in `agrupar` when one Bank Transaction links several (`g()`, mdb.js 21125-21139). */
+  grouped: Record<string, unknown>;
 }
+
+/** The Entry fields the web copies into each `agrupar` item, in its order. */
+const GROUPED_FIELDS = ['id', 'dataCompetencia', 'valor', 'valorT', 'descricao', 'categoria', 'contato', 'centro', 'projeto', 'contaT', 'tags'];
 
 interface BankSide {
   date: string | null;
@@ -58,6 +63,7 @@ export function readExisting(rows: readonly unknown[], source: 'entry' | 'invoic
       ndocumento: nonEmptyTextOrNull(record.ndocumento),
       integrationId: nonEmptyTextOrNull(record.integrationId),
       fields: overwrittenFields(record),
+      grouped: Object.fromEntries(GROUPED_FIELDS.map((field) => [field, record[field]])),
     });
   }
   // Stable, like Array.prototype.sort in the web: same-day Entries keep the API order.

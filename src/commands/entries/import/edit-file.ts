@@ -101,7 +101,7 @@ export function withErrors(text: string, errors: readonly string[]): string {
 }
 
 const PIPE = / \|(?: |$)/;
-const LINE = /^(\S+)\s+(\S+)(?:\s+(\d+))?\s+(\S+)\s+(\S+)(?:\s+(.*?))?\s*$/;
+const LINE = /^(\S+)\s+(\S+)(?:\s+(\d+(?:,\d+)*))?\s+(\S+)\s+(\S+)(?:\s+(.*?))?\s*$/;
 
 /**
  * The command lines as a selection (the same one `--plan` makes), or every syntax problem found.
@@ -192,6 +192,7 @@ function parseLine(
     transferAccount: null,
     notes: null,
     tags: null,
+    entries: null,
   };
   if (action === 'import') {
     // Empty: the suggested description, then the bank text (planImport).
@@ -204,9 +205,15 @@ function parseLine(
     if (account !== '') item.transferAccount = account;
   }
   if (action === 'conciliate' && entryText !== undefined) {
-    const read = readEntryId(entryText);
-    if ('error' in read) return `${id}: ${read.error}`;
-    item.entry = read.entry;
+    const ids: number[] = [];
+    for (const text of entryText.split(',')) {
+      const read = readEntryId(text);
+      if ('error' in read) return `${id}: ${read.error}`;
+      ids.push(read.entry);
+    }
+    if (new Set(ids).size !== ids.length) return t('importEditRepeatedEntry', id);
+    if (ids.length === 1) item.entry = ids[0];
+    else item.entries = ids;
   }
   return { row, item };
 }

@@ -58,6 +58,11 @@ export interface ImportPlanItem extends ImportSelectionItem {
   notes: string | null;
   /** Tag ids, aliases, or names that replace the suggested tags of an `import`; null keeps the suggestion. */
   tags: string[] | null;
+  /**
+   * Two or more Entries a `conciliate` links to the one Bank Transaction, as the web's `agrupar`;
+   * their values add up to the bank value. Null links one Entry (`entry`).
+   */
+  entries: number[] | null;
 }
 
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */

@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ a658cbd (base: a658cbd4993edec45435ac3fe9fb5aab9cc4dacc; readme-blob: c5023d03e179b9052508b8491e2e900d5911f6fa); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ cf45024 (base: cf45024baf39a9560f61d3d7c6d420457c69f571; readme-blob: be404c9103620dc80791d8c2f3174fcd040fcf49); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -480,13 +480,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # plan. On a conciliate the web app sends the transaction's own tags, so "tags"
 # is refused there
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "tags": ["viagem", 12]}]}
+# Several entries for one transaction (the web app's "agrupar"): "entries" lists
+# 2 or more entries of the search window that add up to the bank value; another
+# sum refuses the plan
+# {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entries": [12345, 12346]}]}
 
 # Or in $EDITOR, in the style of git rebase -i: one line per transaction
 # (<command> <prefix> <date> <value> <category> | <description>). An error
 # reopens the editor with the message; deleting every line cancels. A transfer
 # carries the other account after the category: <category> -> <account>. A
 # "notes: <text>" line right below an import or conciliate replaces the notes,
-# and "tags: <tag>, <tag>" below an import replaces the tags
+# and "tags: <tag>, <tag>" below an import replaces the tags. A conciliate with
+# several comma-separated IDs (conciliate <prefix> 12345,12346 ...) groups them
 mdcli entries import run --account principal --edit
 
 # Lists the bank connections and the accounts linked to each one

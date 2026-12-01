@@ -12,6 +12,15 @@ export const ptBRImportFields = {
     'só import aceita tags: na conciliação o app web envia as tags da própria transação bancária.',
   errorImportUnknownTag: (input: string) => `tag desconhecida: "${input}".`,
   errorImportInactiveTag: (input: string) => `a tag "${input}" está inativa.`,
+  importEditRepeatedEntry: (id: string) => `${id}: o mesmo lançamento aparece duas vezes.`,
+  errorPlanEntries: () => '"entries" deve ser uma lista de 2 ou mais IDs de lançamento diferentes.',
+  errorPlanEntriesOnlyConciliate: () => '"entries" só vale para conciliate.',
+  errorPlanEntryAndEntries: () => 'use "entry" (um lançamento) ou "entries" (vários), não os dois.',
+  errorGroupEntryNotFound: (ids: string) =>
+    `lançamento(s) ${ids} fora da janela de busca da conciliação (amplie com --search-from/--search-to).`,
+  errorGroupSum: (sum: string, bank: string) =>
+    `os lançamentos somam ${sum}, e o valor do banco é ${bank}: o app web só agrupa quando a soma é o valor do banco.`,
+  errorEntryLinkedTwice: (id: number, prefix: string) => `o lançamento ${id} já está vinculado a ${prefix}.`,
   errorImportAmbiguousTag: (input: string, ids: string) =>
     `o nome "${input}" é de mais de uma tag ativa (${ids}): use o ID.`,
   errorPlanNotes: () => '"notes" deve ser um texto.',

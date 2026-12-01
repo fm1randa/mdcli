@@ -5,7 +5,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { runInheritedShell } from '../../../lib/sync-child.js';
 import type { Category } from '../../../types/index.js';
 import type { CategoryCatalog } from '../category.js';
-import type { ImportCandidate } from './candidates.js';
+import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './document.js';
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './plan.js';
@@ -27,6 +27,8 @@ interface EditOptions {
   catalog: CategoryCatalog;
   /** "Salvar descrição original como Observações" for this run: notes on `conciliate` need it. */
   notesSetting: boolean;
+  /** Every Entry of the search window, for a `conciliate` that names several. */
+  existing: ReadonlyMap<number, ExistingEntry>;
 }
 
 /**
@@ -104,6 +106,7 @@ async function planItems(
       linkable: options.linkable,
       notesSetting: options.notesSetting,
       tags,
+      existing: options.existing,
     });
     return problems.length > 0 ? { errors: problems } : { run, categories: [...categories.values()] };
   } catch (error) {

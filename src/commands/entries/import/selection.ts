@@ -3,7 +3,7 @@ import { exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger, parseId } from '../../../utils/parse.js';
 import { categoryCatalog, checkEntryCategory, type CategoryCatalog } from '../category.js';
-import type { ImportCandidate } from './candidates.js';
+import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem, ImportSelectionItem } from './document.js';
 import {
   checkWrittenValue,
@@ -14,6 +14,7 @@ import {
   linkedCandidate,
   matchPrefix,
   planConciliate,
+  planConciliateGroup,
   planImport,
   planReject,
   reference,
@@ -137,6 +138,8 @@ interface SelectionOptions {
   notesSetting: boolean;
   /** Each tag the selection names, by the identifier written in it, resolved by `selectionTags`. */
   tags: ReadonlyMap<string, number>;
+  /** Every Entry of the search window: a group may name any of them, as the web's conciliation list shows them all. */
+  existing: ReadonlyMap<number, ExistingEntry>;
 }
 
 function planItem(row: BankTransactionRow, item: ImportPlanItem, options: SelectionOptions, run: RunDocument): string | null {
@@ -154,6 +157,7 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
       return planReject(row, run);
     case 'conciliate':
       if (notes !== undefined && !options.notesSetting) return t('errorConciliateNotesNeedSetting');
+      if (item.entries !== null) return planGroup(row, item.entries, options, run, notes);
       return planLink(row, { entryId: item.entry ?? undefined, notes }, options, run);
     case 'import': {
       // Only the automatically linked Entry already records it; another candidate is linked by hand or not at all.
@@ -174,6 +178,20 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
       }, run);
     }
   }
+}
+
+/** A `conciliate` that names several Entries: each one of the search window, then the web's `agrupar`. */
+function planGroup(
+  row: BankTransactionRow,
+  ids: readonly number[],
+  options: SelectionOptions,
+  run: RunDocument,
+  notes: string | undefined,
+): string | null {
+  const unknown = ids.filter((id) => !options.existing.has(id));
+  if (unknown.length > 0) return t('errorGroupEntryNotFound', unknown.join(', '));
+  const entries = ids.flatMap((id) => options.existing.get(id)?.candidate ?? []);
+  return planConciliateGroup(row, entries, run, notes);
 }
 
 function planLink(

@@ -56,6 +56,8 @@ export function applyOverwrite(run: RunDocument, overwrite: Overwrite, sources: 
   run.overwrite = overwrite;
   const { document } = sources;
   for (const item of run.conciliated) {
+    // A group (`agrupar`) carries each Entry's own fields; the server's overwrite of it is not previewed.
+    if (item.group !== undefined) continue;
     const index = document.transactions.findIndex((transaction) => transaction.integrationId === item.integrationId);
     if (overwrite.description && (item.before.description === null || item.before.description === '')) {
       item.after.description = document.transactions[index]?.description ?? item.before.description;

@@ -9,7 +9,7 @@ export const ptBREntriesImportOutput = {
   importEditImportCommand: () =>
     '#   import <prefixo> <data> <valor> <categoria> | <descrição>   criar um lançamento',
   importEditConciliateCommand: () =>
-    '#   conciliate <prefixo> [<entryId>] <data> <valor> <categoria> | <descrição>   vincular a um lançamento existente',
+    '#   conciliate <prefixo> [<entryId>[,<entryId>...]] <data> <valor> <categoria> | <descrição>   vincular a lançamentos existentes (vários: a soma é o valor do banco)',
   importEditReconciledNote: () =>
     '#     Lançamentos conciliados não são listados como candidatos, mas o id deles ainda pode ser escrito aqui.',
   importEditSkipCommand: () => '#   skip <prefixo> ...     deixar para depois',

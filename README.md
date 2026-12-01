@@ -477,13 +477,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # Num conciliate o app web envia as tags da própria transação, então "tags" é
 # recusado ali
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "tags": ["viagem", 12]}]}
+# Vários lançamentos numa transação (o "agrupar" do app web): "entries" lista 2
+# ou mais lançamentos da janela de busca cuja soma é o valor do banco; uma soma
+# diferente recusa o plano
+# {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entries": [12345, 12346]}]}
 
 # Ou no $EDITOR, no estilo do git rebase -i: uma linha por transação
 # (<comando> <prefixo> <data> <valor> <categoria> | <descrição>). Um erro reabre
 # o editor com a mensagem; apagar todas as linhas cancela. Uma transferência
 # leva a outra conta depois da categoria: <categoria> -> <conta>. Uma linha
 # "notes: <texto>" logo abaixo de um import ou conciliate troca as observações,
-# e "tags: <tag>, <tag>" abaixo de um import troca as tags
+# e "tags: <tag>, <tag>" abaixo de um import troca as tags. Um conciliate com
+# vários IDs separados por vírgula (conciliate <prefixo> 12345,12346 ...) agrupa
 mdcli entries import run --account principal --edit
 
 # Lista as conexões bancárias e as contas ligadas a cada uma

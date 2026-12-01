@@ -5,6 +5,7 @@ import {
 } from '../../../lib/api.js';
 import { addInterval, compareDates, nowMs } from '../../../lib/dates.js';
 import { t } from '../../../lib/i18n/index.js';
+import type { ExistingEntry } from './candidates.js';
 import type { ImportDocument } from './document.js';
 import type { RunDocument } from './plan.js';
 import { asRecord, nonEmptyTextOrNull, textOrNull } from '../../../lib/payload.js';
@@ -22,7 +23,7 @@ const DEFAULT_WINDOW_DAYS = 0;
  * Statement row fields the web sends when it links a Bank Transaction (`g()`, mdb.js 21108-21119):
  * the row's own, not the linked Entry's nor the edited copy (`E.e`). The server applies them to the
  * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` comes from the edited copy
- * (`linkedNotes`); `agrupar` (N Entries) is never sent.
+ * (`linkedNotes`). One Entry goes in `ids`; several go in `agrupar`, each as the web copies it.
  */
 const LINKED_FIELDS = ['valor', 'centro', 'contato', 'projeto', 'categoria', 'ndocumento', 'descricao', 'tags'];
 
@@ -36,6 +37,8 @@ export interface CommitInput {
   markImportedWindowDays: number | null;
   /** The account's "Observações" field is on (`ImportPreferences.notesField`). */
   notesField: boolean;
+  /** The Entries of the search window, for the `agrupar` items of a row that links several. */
+  existing: ReadonlyMap<number, ExistingEntry>;
 }
 
 interface CommitItem {
@@ -202,7 +205,8 @@ function commitItems(input: CommitInput): CommitItem[] {
     const linked: Record<string, unknown> = { data: date };
     for (const field of LINKED_FIELDS) linked[field] = raw?.[field];
     linked.observacoes = item.notes === undefined ? notes(raw) : linkedNotes(item.notes, run.settings.notes.value);
-    linked.ids = [item.entryId];
+    if (item.group === undefined) linked.ids = [item.entryId];
+    else linked.agrupar = item.group.map((id) => webPayload(input.existing.get(id)?.grouped ?? { id }));
     items.push({ action: 'conciliate', integrationId: item.integrationId, date, payload: webPayload(linked) });
   }
   for (const item of run.rejected) {
