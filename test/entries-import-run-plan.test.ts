@@ -92,6 +92,7 @@ describe('entries import run --plan --dry-run', () => {
         categoryId: 10,
         tagIds: [],
         status: 'reconciled',
+        transferAccountId: null,
       },
     ]);
   });

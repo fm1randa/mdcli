@@ -3,6 +3,7 @@ import { json, notFound } from './mock-http.js';
 import { localDay } from '../test/helpers.js';
 import { CLOSED_INVOICE_CONNECTION_ACCOUNT, CLOSED_INVOICE_STATEMENT } from './mock-closed-invoice.js';
 import { PIX_CONNECTION_ACCOUNT, PIX_STATEMENT } from './mock-invoice-payment.js';
+import { TRANSFER_CONNECTION_ACCOUNT, TRANSFER_STATEMENT } from './mock-transfer.js';
 
 // GET /v1/integracao/account/:connectionAccount/transactions for scripts/verify.sh, and the AI
 // category suggestion it triggers. Fictional ids only. 301 is
@@ -148,7 +149,7 @@ export function withRecentStatement<T extends { id: number }>(account: T): T {
 }
 
 /**
- * The fictional statements for connection accounts 301, 304 and 305 and the AI answer, or null for any other request.
+ * The fictional statements for connection accounts 301, 304, 305 and 306 and the AI answer, or null for any other request.
  * The Import commit has no route here: verify.sh never writes, and the test suite asserts the commit bodies.
  */
 export function importRoute(method: string, url: URL): Response | null {
@@ -158,6 +159,7 @@ export function importRoute(method: string, url: URL): Response | null {
   if (!match || method !== 'GET') return null;
   if (match[1] === String(CLOSED_INVOICE_CONNECTION_ACCOUNT)) return json<`GET /v1/integracao/account/${number}/transactions`>(CLOSED_INVOICE_STATEMENT);
   if (match[1] === String(PIX_CONNECTION_ACCOUNT)) return json<`GET /v1/integracao/account/${number}/transactions`>(PIX_STATEMENT);
+  if (match[1] === String(TRANSFER_CONNECTION_ACCOUNT)) return json<`GET /v1/integracao/account/${number}/transactions`>(TRANSFER_STATEMENT);
   if (match[1] !== '301') return notFound();
   return json<`GET /v1/integracao/account/${number}/transactions`>(STATEMENT);
 }

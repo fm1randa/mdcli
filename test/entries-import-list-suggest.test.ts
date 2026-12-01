@@ -50,7 +50,7 @@ describe('entries import list suggestions', () => {
           c: {
             d: { categoria: { v: '11' } },
             r: { categoria: { v: '20' } },
-            t: { categoria: { v: '30' } },
+            ts: { categoria: { v: '30' } },
           },
         },
       },
@@ -77,6 +77,7 @@ describe('entries import list suggestions', () => {
         category: '11',
         duplicateOf: null,
         entry: null,
+        transferAccount: null,
         alreadyConciliated: false,
         candidates: [],
         action: 'import',
@@ -122,6 +123,7 @@ describe('entries import list suggestions', () => {
         category: '20',
         duplicateOf: null,
         entry: null,
+        transferAccount: null,
         alreadyConciliated: false,
         candidates: [],
         action: 'import',
@@ -164,7 +166,7 @@ describe('entries import list suggestions', () => {
     expect(mutations(api)).toHaveLength(0);
   });
 
-  test('a transfer flagged by _ca.st uses the t category even when the value is negative', async () => {
+  test('a transfer flagged by _ca.st with a negative value uses the ts bucket, not the expense one', async () => {
     statement([
       {
         integrationId: TRANSFER_ID,
@@ -176,7 +178,7 @@ describe('entries import list suggestions', () => {
           d: 'Fallback D',
           c: {
             d: { categoria: { v: '11' }, descricao: { v: 'Despesa' }, tags: { v: 501 } },
-            t: { categoria: { v: '30' }, descricao: { v: 'Transferencia Sugerida' }, tags: { v: [502] } },
+            ts: { categoria: { v: '30' }, descricao: { v: 'Transferencia Sugerida' }, tags: { v: [502] } },
           },
         },
       },

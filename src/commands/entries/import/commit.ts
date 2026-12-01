@@ -187,6 +187,7 @@ function commitItems(input: CommitInput): CommitItem[] {
       entry.lembrete = '0';
       entry.enviarLembrete = true;
     }
+    if (item.transferAccountId !== null) asTransfer(entry, item.value, item.transferAccountId);
     items.push({ action: 'import', integrationId: item.integrationId, date: item.date, payload: webPayload(entry) });
   }
   for (const item of run.conciliated) {
@@ -201,6 +202,27 @@ function commitItems(input: CommitInput): CommitItem[] {
     items.push({ action: 'reject', integrationId: item.integrationId, date: bankDate(item.integrationId), payload: null });
   }
   return items;
+}
+
+/**
+ * The web's transfer (`v()`, mdb.js 21039-21086): tipo `t` is sent as `transferencia: true`, and
+ * `contaT` names the other Account. A positive value comes in from it (`conta` is the destination)
+ * and carries `valorT`; a negative one goes out to it, without `valorT`, as the web leaves it unset.
+ */
+function asTransfer(entry: Record<string, unknown>, value: number, transferAccountId: number): void {
+  delete entry.tipo;
+  entry.transferencia = true;
+  entry.contaT = transferAccountId;
+  if (value > 0) {
+    entry.contaDestino = entry.conta;
+    entry.contaOrigem = transferAccountId;
+    entry.valorT = value;
+    entry.valorPrevistoT = value;
+    if (entry.confirmado === true) entry.valorEfetivoT = value;
+  } else {
+    entry.contaDestino = transferAccountId;
+    entry.contaOrigem = entry.conta;
+  }
 }
 
 function payloads(page: readonly CommitItem[], action: CommitItem['action']): Record<string, unknown>[] {

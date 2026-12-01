@@ -36,7 +36,7 @@ export const ptBRImport = {
   importRejectOption: () =>
     'Prefixos de integrationId separados por vírgula para marcar como não importados',
   importPlanOption: () =>
-    'Arquivo JSON com uma ação por transação bancária (import, conciliate, reject, skip)',
+    'Arquivo JSON com uma ação por transação bancária (import, conciliate, reject, skip); "transferAccount" importa como transferência',
   importEditOption: () =>
     'Escolher a ação, a categoria e a descrição de cada transação bancária no $EDITOR',
   importIncludeDuplicatesOption: () =>
@@ -162,7 +162,8 @@ export const ptBRImport = {
     `a categoria "${name}" é uma despesa, então o valor deve ser negativo.`,
   errorCategoryIncomePositive: (name: string) =>
     `a categoria "${name}" é uma receita, então o valor deve ser positivo.`,
-  errorCategoryIsTransfer: (name: string) => `a categoria "${name}" é uma transferência.`,
+  errorCategoryIsTransfer: (name: string) =>
+    `a categoria "${name}" é uma transferência: informe a outra conta em "transferAccount" (--plan) ou com "-> <conta>" (--edit).`,
   importDryRunHeader: (name: string, connectionAccount: number) =>
     `Simulação de importação para ${name} (conta da conexão ${connectionAccount})`,
   importRunHeader: (name: string, connectionAccount: number) =>
@@ -222,7 +223,7 @@ export const ptBRImport = {
   errorEntryIdNotEntry: (input: number | string) =>
     `o lançamento ${input} não é um ID de lançamento (um número inteiro de 1 a ${Number.MAX_SAFE_INTEGER}).`,
   errorImportTransferCategory: (name: string, id: number) =>
-    `A categoria "${name}" (${id}) é uma categoria de transferência. A importação não cria transferências.`,
+    `A categoria "${name}" (${id}) é uma categoria de transferência. --ids não cria transferências: use --plan com "transferAccount" ou --edit com "-> <conta>".`,
   errorSelectedTwice: (label: string, first: string, second: string) =>
     `${label}: selecionado duas vezes (${first} e ${second}).`,
   errorEntryAlreadyRecords: (id: number) =>
@@ -245,4 +246,10 @@ export const ptBRImport = {
   errorPagesWritten: (message: string, index: number, total: number) =>
     `${message} Páginas gravadas antes da falha: ${index} de ${total}.`,
   errorBankTransactionNoDate: (id: string) => `A transação bancária ${id} não tem data.`,
+  importEditTransferCommand: () =>
+    '#   import <prefixo> <data> <valor> <categoria> -> <conta> | <descrição>   criar uma transferência com <conta>',
+  importEditTransferAccountMissing: (id: string) => `${id}: falta a conta depois de "->".`,
+  errorPlanTransferAccount: () => '"transferAccount" deve ser um ID de conta, alias ou nome.',
+  errorTransferNeedsTransferCategory: (name: string) =>
+    `uma transferência precisa de uma categoria de transferência, e "${name}" não é.`,
 };

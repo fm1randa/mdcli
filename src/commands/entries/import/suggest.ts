@@ -1,7 +1,10 @@
 import { isCalendarDate } from '../../../lib/dates.js';
 import { asRecord, idOrNull, numberOrNull } from '../../../lib/payload.js';
 
+/** The row's tipo: `d` expense, `r` income, `t` transfer. The AI token is keyed by it. */
 type SuggestionKind = 'd' | 'r' | 't';
+/** The `_ca.c` bucket: a transfer is `te` (incoming) or `ts` (outgoing), like the web's `ja` map. */
+type SuggestionBucket = 'd' | 'r' | 'te' | 'ts';
 
 /** `d` for a negative value, `r` for a positive one, `t` when `_ca.st` is a transfer. Zero is neither. */
 function suggestionKind(value: number | null, transfer: boolean): SuggestionKind | null {
@@ -11,38 +14,49 @@ function suggestionKind(value: number | null, transfer: boolean): SuggestionKind
   return null;
 }
 
-function fieldValue(ca: Record<string, unknown> | null, kind: SuggestionKind | null, field: string): unknown {
-  if (ca === null || kind === null) return undefined;
+/** The web reads a transfer's fields from `ts` when the value is negative and from `te` otherwise (mdb.js 11810). */
+function bucketOf(kind: SuggestionKind | null, value: number | null): SuggestionBucket | null {
+  if (kind !== 't') return kind;
+  return value !== null && value < 0 ? 'ts' : 'te';
+}
+
+function fieldValue(ca: Record<string, unknown> | null, bucket: SuggestionBucket | null, field: string): unknown {
+  if (ca === null || bucket === null) return undefined;
   const groups = asRecord(ca.c);
-  const bucket = asRecord(groups?.[kind]);
-  const entry = asRecord(bucket?.[field]);
+  const fields = asRecord(groups?.[bucket]);
+  const entry = asRecord(fields?.[field]);
   return entry?.v;
 }
 
-/** The row's `_ca` and the suggestion kind it is read with. */
-function readCa(row: unknown): { ca: Record<string, unknown> | null; kind: SuggestionKind | null } {
+/** The row's `_ca`, its tipo, and the bucket its suggestion is read from. */
+function readCa(row: unknown): { ca: Record<string, unknown> | null; kind: SuggestionKind | null; bucket: SuggestionBucket | null } {
   const record = asRecord(row);
   const ca = asRecord(record?._ca);
-  return { ca, kind: suggestionKind(numberOrNull(record?.valor), ca?.st === true) };
+  const value = numberOrNull(record?.valor);
+  const kind = suggestionKind(value, ca?.st === true);
+  return { ca, kind, bucket: bucketOf(kind, value) };
 }
 
 interface LearnedFields {
   categoryId: number | null;
   suggestedDescription: string | null;
   suggestedTagIds: number[];
+  /** The rule's other Account (`contaT`), only on a transfer. */
+  transferAccountId: number | null;
 }
 
-/** Category, description, and tag ids from `_ca.c[tipo]`, with `_ca.d` as the description fallback. */
+/** Category, description, tag ids and transfer Account from `_ca.c[bucket]`, with `_ca.d` as the description fallback. */
 export function learnedFields(row: unknown): LearnedFields {
-  const { ca, kind } = readCa(row);
-  const fromField = fieldValue(ca, kind, 'descricao');
+  const { ca, kind, bucket } = readCa(row);
+  const fromField = fieldValue(ca, bucket, 'descricao');
   let suggestedDescription: string | null = null;
   if (typeof fromField === 'string') suggestedDescription = fromField;
   else if (ca !== null && typeof ca.d === 'string') suggestedDescription = ca.d;
   return {
-    categoryId: idOrNull(fieldValue(ca, kind, 'categoria')),
+    categoryId: idOrNull(fieldValue(ca, bucket, 'categoria')),
     suggestedDescription,
-    suggestedTagIds: kind === null ? [] : tagIds(fieldValue(ca, kind, 'tags')),
+    suggestedTagIds: bucket === null ? [] : tagIds(fieldValue(ca, bucket, 'tags')),
+    transferAccountId: kind === 't' ? idOrNull(fieldValue(ca, bucket, 'contaT')) : null,
   };
 }
 

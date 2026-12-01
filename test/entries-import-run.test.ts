@@ -65,6 +65,7 @@ describe('entries import run --dry-run', () => {
           categoryId: 10,
           tagIds: [7],
           status: 'reconciled',
+          transferAccountId: null,
         },
       ],
       conciliated: [],

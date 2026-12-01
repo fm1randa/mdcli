@@ -451,10 +451,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # máximo 90 dias atrás).
 # Uma linha import sem categoria (nem a regra nem a IA sugeriram uma) faz o plano
 # inteiro ser recusado.
+# Transferência: "transferAccount" (ID, alias ou nome da outra conta) importa a
+# linha como transferência, com uma categoria de transferência. Quando a regra
+# do app web marca a transação como transferência, a listagem já traz a conta
+# da regra em "transferAccount" (valor positivo entra dessa conta, negativo sai
+# para ela). Cartão de crédito e moedas diferentes ficam de fora, como no
+# entries create
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
 
 # Ou no $EDITOR, no estilo do git rebase -i: uma linha por transação
 # (<comando> <prefixo> <data> <valor> <categoria> | <descrição>). Um erro reabre
-# o editor com a mensagem; apagar todas as linhas cancela
+# o editor com a mensagem; apagar todas as linhas cancela. Uma transferência
+# leva a outra conta depois da categoria: <categoria> -> <conta>
 mdcli entries import run --account principal --edit
 
 # Lista as conexões bancárias e as contas ligadas a cada uma

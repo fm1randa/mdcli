@@ -34,7 +34,8 @@ export function readEntryId(input: number | string): EntryIdRead {
 }
 
 /**
- * The same refusal as `entries create` for an inactive category, plus no transfers and no unknown ids.
+ * The same refusal as `entries create` for an inactive category, plus no unknown ids.
+ * A transfer category is checked by the plan, which knows whether the item names a transfer Account.
  * The catalog is read once for every category of the run.
  */
 async function checkImportCategory(
@@ -47,16 +48,14 @@ async function checkImportCategory(
   if (category === undefined) {
     return { error: t('errorUnknownCategoryForEntry', input) };
   }
-  if (category.tipo === 't') {
-    return { error: t('errorImportTransferCategory', category.nome, category.id) };
-  }
   return category;
 }
 
-/** `checkImportCategory` for --ids: exits on the first refusal. */
+/** `checkImportCategory` for --ids, which never names a transfer Account: exits on the first refusal. */
 export async function importCategory(input: string): Promise<Category> {
   const checked = await checkImportCategory(input, categoryCatalog());
   if ('error' in checked) exitWithError(checked.error);
+  if (checked.tipo === 't') exitWithError(t('errorImportTransferCategory', checked.nome, checked.id));
   return checked;
 }
 
@@ -124,6 +123,8 @@ export function planSelection(
 
 interface SelectionOptions {
   categories: ReadonlyMap<string, Category>;
+  /** Each item's `transferAccount`, resolved by `selectionTransferAccounts`. */
+  transferAccounts: ReadonlyMap<string, number>;
   today: string;
   /** How to name the Entry when `conciliate` has no automatically linked one, in the source's syntax. */
   entryHint: (prefix: string) => string;
@@ -152,6 +153,7 @@ function planItem(row: BankTransactionRow, item: ImportSelectionItem, options: S
         today: options.today,
         value: item.value ?? undefined,
         description: item.description ?? undefined,
+        transferAccountId: item.transferAccount === null ? undefined : options.transferAccounts.get(item.transferAccount),
       }, run);
     }
   }

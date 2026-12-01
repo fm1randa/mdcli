@@ -10,6 +10,7 @@ import type { ImportDocument, BankTransactionRow, ImportSelectionItem } from './
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './plan.js';
 import { planSelection, selectionCategories } from './selection.js';
+import { selectionTransferAccounts } from './transfer.js';
 
 /** The edited run and the categories it imports with. */
 export interface EditedRun {
@@ -82,12 +83,16 @@ async function planItems(
   items: readonly ImportSelectionItem[],
   options: EditOptions,
 ): Promise<EditedRun | { errors: string[] }> {
-  const { categories, problems } = await selectionCategories(items, options.catalog);
-  // A refused category is already reported; planning that line again would only add "it has no category".
-  const usable = items.filter((item) => item.category === null || categories.has(item.category));
+  const { categories, problems: categoryProblems } = await selectionCategories(items, options.catalog);
+  const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, document.account.id);
+  const problems = [...categoryProblems, ...accountProblems];
+  // A refused category or Account is already reported; planning that line again would only add a second problem.
+  const usable = items.filter((item) => (item.category === null || categories.has(item.category))
+    && (item.transferAccount === null || transferAccounts.has(item.transferAccount)));
   try {
     const run = planSelection(document, usable, {
       categories,
+      transferAccounts,
       today: options.today,
       dryRun: options.dryRun,
       source: '--edit',

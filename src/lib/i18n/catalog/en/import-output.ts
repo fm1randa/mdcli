@@ -82,7 +82,8 @@ export const enEntriesImportOutput: typeof SectionType = {
     `category "${name}" is an expense, so the value must be negative.`,
   errorCategoryIncomePositive: (name) =>
     `category "${name}" is income, so the value must be positive.`,
-  errorCategoryIsTransfer: (name) => `category "${name}" is a transfer.`,
+  errorCategoryIsTransfer: (name) =>
+    `category "${name}" is a transfer: name the other account in "transferAccount" (--plan) or with "-> <account>" (--edit).`,
   importDryRunHeader: (name, connectionAccount) =>
     `Import dry run for ${name} (connection account ${connectionAccount})`,
   importRunHeader: (name, connectionAccount) =>
@@ -124,7 +125,7 @@ export const enEntriesImportOutput: typeof SectionType = {
   errorEntryIdNotEntry: (input) =>
     `entry ${input} is not an Entry id (a whole number from 1 to ${Number.MAX_SAFE_INTEGER}).`,
   errorImportTransferCategory: (name, id) =>
-    `Category "${name}" (${id}) is a transfer category. Import does not create transfers.`,
+    `Category "${name}" (${id}) is a transfer category. --ids does not create transfers: use --plan with "transferAccount" or --edit with "-> <account>".`,
   errorSelectedTwice: (label, first, second) =>
     `${label}: selected twice (${first} and ${second}).`,
   errorEntryAlreadyRecords: (id) =>
