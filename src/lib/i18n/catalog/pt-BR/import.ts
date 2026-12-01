@@ -37,9 +37,9 @@ export const ptBRImport = {
   importRejectOption: () =>
     'Prefixos de integrationId separados por vírgula para marcar como não importados',
   importPlanOption: () =>
-    'Arquivo JSON com uma ação por transação bancária (import, conciliate, reject, skip); "transferAccount" importa como transferência; "notes" troca as observações',
+    'Arquivo JSON com uma ação por transação bancária (import, conciliate, reject, skip); "transferAccount" importa como transferência; "notes" troca as observações; "tags" troca as tags',
   importEditOption: () =>
-    'Escolher a ação, a categoria, a descrição e as observações de cada transação bancária no $EDITOR',
+    'Escolher a ação, a categoria, a descrição, as observações e as tags de cada transação bancária no $EDITOR',
   importIncludeDuplicatesOption: () =>
     'Importar duplicatas em vez de pulá-las (--ids; --edit as abre como import)',
   importOverwriteOption: () =>

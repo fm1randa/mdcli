@@ -18,11 +18,11 @@ interface PlanFile {
 }
 
 /**
- * The keys a plan item carries. The selection keys are what the run reads (`notes` only a hand-written
- * plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
+ * The keys a plan item carries. The selection keys are what the run reads (`notes` and `tags` only a
+ * hand-written plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
  * `--plan` file. Anything else fails.
  */
-const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes']);
+const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes', 'tags']);
 const DIAGNOSTIC_KEYS = new Set([
   'integrationId',
   'date',
@@ -131,6 +131,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
     entry: readEntry(row.entry, counted),
     transferAccount: readTransferAccount(row.transferAccount, counted),
     notes: readNotes(row.notes, counted),
+    tags: readTags(row.tags, counted),
   };
   if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
   if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
@@ -173,6 +174,17 @@ function readNotes(input: unknown, report: (problem: string) => void): string | 
   if (typeof input === 'string') return input;
   report(t('errorPlanNotes'));
   return null;
+}
+
+/** A list of tag ids, aliases, or names; an empty list clears the suggested tags. */
+function readTags(input: unknown, report: (problem: string) => void): string[] | null {
+  if (input === undefined || input === null) return null;
+  const tags = Array.isArray(input) ? input.map((tag: unknown) => readCategory(tag, () => undefined)) : null;
+  if (tags === null || tags.some((tag) => tag === null)) {
+    report(t('errorPlanTags'));
+    return null;
+  }
+  return tags.filter((tag) => tag !== null);
 }
 
 function readEntry(input: unknown, report: (problem: string) => void): number | null {

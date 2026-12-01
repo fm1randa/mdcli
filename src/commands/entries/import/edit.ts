@@ -10,6 +10,7 @@ import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './docum
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './plan.js';
 import { planSelection, selectionCategories } from './selection.js';
+import { selectionTags } from './tags.js';
 import { selectionTransferAccounts } from './transfer.js';
 
 /** The edited run and the categories it imports with. */
@@ -87,7 +88,8 @@ async function planItems(
 ): Promise<EditedRun | { errors: string[] }> {
   const { categories, problems: categoryProblems } = await selectionCategories(items, options.catalog);
   const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, document.account.id);
-  const problems = [...categoryProblems, ...accountProblems];
+  const { tags, problems: tagProblems } = await selectionTags(items);
+  const problems = [...categoryProblems, ...accountProblems, ...tagProblems];
   // A refused category or Account is already reported; planning that line again would only add a second problem.
   const usable = items.filter((item) => (item.category === null || categories.has(item.category))
     && (item.transferAccount === null || transferAccounts.has(item.transferAccount)));
@@ -101,6 +103,7 @@ async function planItems(
       entryHint: (prefix) => t('importEntryHintEdit', prefix),
       linkable: options.linkable,
       notesSetting: options.notesSetting,
+      tags,
     });
     return problems.length > 0 ? { errors: problems } : { run, categories: [...categories.values()] };
   } catch (error) {
