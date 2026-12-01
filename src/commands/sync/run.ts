@@ -10,6 +10,7 @@ import { resolveAccountOrExit } from '../account-id.js';
 import { accountConnection, connectionList } from '../connection.js';
 import { printSyncList, toSyncList, type SyncListConnection } from './list.js';
 import type { SyncRequestResponse } from '../../types/index.js';
+import { executionIssue } from '../connection-health.js';
 
 export const DEFAULT_SYNC_TIMEOUT_SECONDS = 120;
 const DEFAULT_STATUS_CHECK_WINDOW_SECONDS = 5;
@@ -95,11 +96,21 @@ function reportUpdating(connections: SyncListConnection[], json: boolean): void 
 const FINAL_STATUSES = new Set(['UPDATED', 'OUTDATED']);
 const ACTION_STATUSES = new Set(['WAITING_USER_INPUT', 'WAITING_USER_ACTION']);
 
-/** The web finishes a Sync only on UPDATED/OUTDATED; the rest needs action or failed. */
+/**
+ * The web finishes a Sync only on UPDATED/OUTDATED; the rest needs action or failed.
+ * A final status whose executionStatus is not SUCCESS (e.g. PARTIAL_SUCCESS) finished with problems.
+ */
 function reportFinalStatuses(connections: SyncListConnection[], json: boolean): void {
   const rows = connections.flatMap((connection) =>
-    connection.id === null ? [] : [{ id: connection.id, status: connection.status ?? t('notSet') }]);
-  const final = rows.filter((row) => FINAL_STATUSES.has(row.status));
+    connection.id === null ? [] : [{
+      id: connection.id,
+      status: connection.status ?? t('notSet'),
+      execution: connection.executionStatus,
+      description: connection.statusDescription,
+    }]);
+  const ended = rows.filter((row) => FINAL_STATUSES.has(row.status));
+  const final = ended.filter((row) => !executionIssue(row.execution));
+  const issues = ended.filter((row) => executionIssue(row.execution));
   const action = rows.filter((row) => ACTION_STATUSES.has(row.status));
   const failed = rows.filter((row) => !FINAL_STATUSES.has(row.status) && !ACTION_STATUSES.has(row.status));
   const lines = (group: typeof rows) => group.map((row) => `${row.id} ${row.status}`).join(', ');
@@ -108,6 +119,11 @@ function reportFinalStatuses(connections: SyncListConnection[], json: boolean): 
     reportInfo(t('syncFinishedOne', String(final[0]?.id), final[0]?.status ?? t('notSet')), json);
   } else if (final.length > 1) {
     reportInfo(t('syncFinishedMany', lines(final)), json);
+  }
+  if (issues.length > 0) {
+    const detail = issues.map((row) =>
+      `${row.id} ${row.status} (${row.execution ?? ''})${row.description === null ? '' : `: ${row.description}`}`);
+    reportWarning(t('syncFinishedWithIssues', detail.join(', ')), json);
   }
   if (action.length === 1) {
     reportWarning(t('syncNeedsActionOne', String(action[0]?.id), action[0]?.status ?? t('notSet')), json);

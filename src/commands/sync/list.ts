@@ -2,8 +2,9 @@ import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { cell } from '../../utils/text.js';
 import { fetchAccounts, fetchConnections } from '../../lib/api.js';
-import { asRecord, integerOrNull, textOrNull } from '../../lib/payload.js';
+import { asRecord, booleanOrNull, integerOrNull, textOrNull } from '../../lib/payload.js';
 import { connectionList } from '../connection.js';
+import { localTimestamp, statusLabel } from '../connection-health.js';
 import type { Account } from '../../types/index.js';
 import { newTable } from '../../utils/table.js';
 
@@ -12,12 +13,21 @@ interface SyncListAccount {
   accountId: number | null;
   accountName: string | null;
   type: string | null;
+  /** False when the bank side suspended this account's Sync. */
+  canLoadTransactions: boolean | null;
+  lastVerifiedAt: string | null;
 }
 
 export interface SyncListConnection {
   id: number | null;
   status: string | null;
   accounts: SyncListAccount[];
+  executionStatus: string | null;
+  statusDescription: string | null;
+  lastUpdatedAt: string | null;
+  nextUpdateAt: string | null;
+  connectorName: string | null;
+  isOpenFinance: boolean | null;
 }
 
 function accountName(accountId: number | null, accounts: Account[]): string | null {
@@ -31,6 +41,7 @@ export function toSyncList(payload: unknown, accounts: Account[]): SyncListConne
   return connectionList(payload).map((connection) => {
     const rows = connection.accounts;
     const accountsOnConnection = Array.isArray(rows) ? rows : [];
+    const connector = asRecord(connection.connector);
     return {
       id: integerOrNull(connection.id),
       status: textOrNull(connection.status),
@@ -42,8 +53,16 @@ export function toSyncList(payload: unknown, accounts: Account[]): SyncListConne
           accountId,
           accountName: accountName(accountId, accounts),
           type: textOrNull(record?.type),
+          canLoadTransactions: booleanOrNull(record?.canLoadTransactions),
+          lastVerifiedAt: textOrNull(record?.lastVerifiedAt),
         };
       }),
+      executionStatus: textOrNull(connection.executionStatus),
+      statusDescription: textOrNull(connection.statusDescription),
+      lastUpdatedAt: textOrNull(connection.lastUpdatedAt),
+      nextUpdateAt: textOrNull(connection.nextUpdateAt),
+      connectorName: textOrNull(connector?.name),
+      isOpenFinance: booleanOrNull(connector?.isOpenFinance),
     };
   });
 }
@@ -65,19 +84,29 @@ export async function listAction(options: { json?: boolean }): Promise<void> {
 /** Same table as `sync list`: one row per connection account, or one for a connection with none. */
 export function printSyncList(connections: SyncListConnection[]): void {
   const table = newTable({
-    head: [t('syncConnectionColumn'), t('labelStatus'), t('labelType'), t('syncConnectionAccountColumn'), t('labelAccount')],
+    head: [
+      t('syncConnectionColumn'),
+      t('labelStatus'),
+      t('syncLastUpdateColumn'),
+      t('labelType'),
+      t('syncConnectionAccountColumn'),
+      t('labelAccount'),
+    ],
     style: { head: ['cyan'] },
   });
 
   for (const connection of connections) {
+    const status = statusLabel(connection);
+    const lastUpdate = cell(localTimestamp(connection.lastUpdatedAt));
     // A connection with no connection account (e.g. a failed setup) still shows its status.
     if (connection.accounts.length === 0) {
-      table.push([cell(connection.id), cell(connection.status), cell(null), cell(null), cell(null)]);
+      table.push([cell(connection.id), cell(status), lastUpdate, cell(null), cell(null), cell(null)]);
     }
     for (const account of connection.accounts) {
       table.push([
         cell(connection.id),
-        cell(connection.status),
+        cell(account.canLoadTransactions === false ? suspended(status) : status),
+        lastUpdate,
         cell(account.type),
         cell(account.connectionAccount),
         accountLabel(account),
@@ -87,6 +116,11 @@ export function printSyncList(connections: SyncListConnection[]): void {
 
   logger.header(t('syncConnectionsHeader', connections.length));
   console.log(table.toString());
+}
+
+/** The web's "Sincronização suspensa" on the row of an account whose Sync the bank side suspended. */
+function suspended(status: string | null): string {
+  return status === null ? t('syncSuspended') : `${status}\n${t('syncSuspended')}`;
 }
 
 /** Name from the registry, or that the bank account has no Account. Never a guessed name. */

@@ -10,12 +10,31 @@ interface ConnectionAccount {
    * sends it (the web gets it from the sync PUT), so it stays optional.
    */
   summary?: unknown;
+  /** False when the bank side suspended this account's Sync (the web's "Sincronização suspensa"). */
+  canLoadTransactions?: boolean;
+  /** ISO timestamp of the bank side's last check of this account. */
+  lastVerifiedAt?: string | null;
+}
+
+/** The bank connector behind a Connection. */
+interface Connector {
+  name?: string;
+  isOpenFinance?: boolean;
 }
 
 /** A bank connection and the accounts it carries. */
 interface Connection {
   id: number;
   status?: string;
+  /** How the last Sync ran (e.g. SUCCESS, PARTIAL_SUCCESS), independent of `status`. */
+  executionStatus?: string | null;
+  /** The bank side's description of the status, the text the web shows. */
+  statusDescription?: string | null;
+  /** ISO timestamp of the last finished Sync. */
+  lastUpdatedAt?: string | null;
+  /** ISO timestamp of the next automatic Sync. */
+  nextUpdateAt?: string | null;
+  connector?: Connector;
   accounts?: ConnectionAccount[];
   /** How far back from the latest date markImported still marks. */
   markImportedWindowDays?: number;
