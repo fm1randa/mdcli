@@ -20,13 +20,15 @@ export const enImport: typeof SectionType = {
     'badge) are loaded. A connection read without a sync rarely has a summary; without one, the statement\n' +
     "loads from the web import dialog's default date: the account's last statement date, or 90 days ago\n" +
     'if that is earlier or missing. --since loads the statement from another date.\n' +
-    '\nEach bank transaction is linked to at most one existing entry (entry), as the web does:\n' +
+    '\nOn its own, each bank transaction is linked to at most one existing entry (entry), as the web does:\n' +
     'same value; an entry on the bank date first, then the day before, the day after, 2 days before,\n' +
     '2 days after (as far as the automatic linking preference or --auto-link allows; never links nothing);\n' +
     'the same document number first. Reconciled entries are not listed as candidates and are\n' +
     'linked only on the same day, but --plan ("entry") and --edit (conciliate <prefix> <entryId>)\n' +
     'may still name one. On a credit card the candidates are the whole invoice of its next due date\n' +
     '(proximoVencimento), with no date window; a card without one cannot be imported.\n' +
+    'By hand, --plan ("entries") and --edit (conciliate <prefix> <id>,<id>) link several entries of the\n' +
+    'search window to one bank transaction when their values add up to the bank value (the web\'s agrupar).\n' +
     '\nAI suggestions come from the server and may differ between runs; pin the category with\n' +
     '--category, --plan or --edit.',
   importRunDescription: () =>
@@ -92,7 +94,7 @@ export const enImport: typeof SectionType = {
   importEditImportCommand: () =>
     '#   import <prefix> <date> <value> <category> | <description>   create an Entry',
   importEditConciliateCommand: () =>
-    '#   conciliate <prefix> [<entryId>] <date> <value> <category> | <description>   link an existing Entry',
+    '#   conciliate <prefix> [<entryId>[,<entryId>...]] <date> <value> <category> | <description>   link existing Entries (several: they add up to the bank value)',
   importEditReconciledNote: () =>
     '#     Reconciled Entries are not listed as candidates, but their id may still be written here.',
   importEditSkipCommand: () => '#   skip <prefix> ...     leave it for later',

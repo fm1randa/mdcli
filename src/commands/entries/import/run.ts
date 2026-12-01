@@ -88,6 +88,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
       creditCard: account !== undefined && isCreditCard(account),
       markImportedWindowDays: loaded.markImportedWindowDays,
       notesField: loaded.preferences.notesField,
+      existing: loaded.existing,
     });
     if (!options.json) logger.success(t('importWritten', String(context.accountName ?? run.accountId)));
   }
@@ -181,6 +182,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
     linkable: linkableOf(loaded),
     notesSetting: loaded.preferences.notes.value,
     tags,
+    existing: loaded.existing,
   });
   return { run, loaded, categories: [...categories.values()] };
 }
@@ -198,6 +200,7 @@ async function fromEdit(options: ImportRunOptions, today: string, flags: ImportP
     linkable: linkableOf(loaded),
     catalog,
     notesSetting: loaded.preferences.notes.value,
+    existing: loaded.existing,
   });
   return edited === null ? null : { ...edited, loaded };
 }

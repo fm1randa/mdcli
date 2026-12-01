@@ -71,7 +71,7 @@ export function printRun(
     for (const item of run.conciliated) {
       table.push([
         item.prefix,
-        String(item.entryId),
+        (item.group ?? [item.entryId]).join(', '),
         formatCurrency(item.before.value),
         formatCurrency(item.after.value),
         cell(item.before.description),

@@ -1,6 +1,6 @@
 import { isCalendarDate } from '../../../lib/dates.js';
 import type { Category } from '../../../types/index.js';
-import { toCents } from '../../../utils/currency.js';
+import { roundToCents, toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
 import type { ImportCandidate, OverwrittenFields } from './candidates.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
@@ -35,6 +35,8 @@ interface ConciliatedItem extends RunReference {
   after: LinkedSide;
   /** Set only when `--plan` or `--edit` writes the notes: the linked item's `observacoes`. */
   notes?: string;
+  /** Set only when the row links several Entries (the web's `agrupar`): every id, `entryId` first. */
+  group?: number[];
 }
 
 /** Where an overwrite toggle came from: a flag, the saved web preference, or the web default. */
@@ -206,6 +208,9 @@ export function planConciliate(
   if (placed !== null) return placed;
   if (bankDate(row) === null) return noBankDate();
   if (row.value === 0) return zeroValue();
+  // Two single links to one Entry stay as they were; a group never shares its Entries.
+  const reused = groupedEntry(run, [entry.id], true);
+  if (reused !== null) return reused;
   const kept = { value: entry.value, description: entry.description };
   run.conciliated.push({
     ...reference(row),
@@ -214,6 +219,49 @@ export function planConciliate(
     after: { ...kept },
     ...(notes === undefined ? {} : { notes }),
   });
+  return null;
+}
+
+/**
+ * Links the row to several Entries at once, as the web's `agrupar`: the web accepts the group only when
+ * the values add up to the bank value (`nt`, mdb.js 22085-22089). `before` and `after` carry the sum.
+ */
+export function planConciliateGroup(
+  row: BankTransactionRow,
+  entries: readonly ImportCandidate[],
+  run: RunDocument,
+  notes?: string,
+): string | null {
+  const placed = alreadyPlaced(row, run);
+  if (placed !== null) return placed;
+  if (bankDate(row) === null) return noBankDate();
+  if (row.value === null || row.value === 0) return zeroValue();
+  const ids = entries.map((entry) => entry.id);
+  const reused = groupedEntry(run, ids, false);
+  if (reused !== null) return reused;
+  // Signed, as the web adds the values: Entries of the other sign do not make up the bank value.
+  const sum = roundToCents(entries.reduce((total, entry) => total + entry.value, 0));
+  if (sum !== roundToCents(row.value)) return t('errorGroupSum', sum.toFixed(2), row.value.toFixed(2));
+  const kept = { value: sum, description: null };
+  run.conciliated.push({
+    ...reference(row),
+    entryId: ids[0],
+    group: ids,
+    before: kept,
+    after: { ...kept },
+    ...(notes === undefined ? {} : { notes }),
+  });
+  return null;
+}
+
+/** An Entry already linked in this run, by another row: the web moves it, so a plan may not name it twice. */
+function groupedEntry(run: RunDocument, ids: readonly number[], groupsOnly: boolean): string | null {
+  for (const item of run.conciliated) {
+    if (groupsOnly && item.group === undefined) continue;
+    const linked = item.group ?? [item.entryId];
+    const shared = ids.find((id) => linked.includes(id));
+    if (shared !== undefined) return t('errorEntryLinkedTwice', shared, item.prefix);
+  }
   return null;
 }
 

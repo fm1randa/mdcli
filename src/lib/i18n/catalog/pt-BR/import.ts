@@ -19,13 +19,15 @@ export const ptBRImport = {
     'são carregadas. Uma conexão lida sem uma sincronização raramente tem resumo; sem ele, o extrato é\n' +
     'carregado a partir da data padrão do diálogo de importação do app web: a última data de extrato da conta, ou 90 dias atrás\n' +
     'se for anterior ou estiver ausente. --since carrega o extrato a partir de outra data.\n' +
-    '\nCada transação bancária é vinculada a no máximo um lançamento existente (entry), como o app web faz:\n' +
+    '\nSozinha, cada transação bancária é vinculada a no máximo um lançamento existente (entry), como o app web faz:\n' +
     'mesmo valor; primeiro um lançamento na data do banco, depois no dia anterior, no dia seguinte, 2 dias antes,\n' +
     '2 dias depois (até onde a preferência de conciliação automática ou --auto-link permite; never não vincula nada);\n' +
     'primeiro o mesmo número de documento. Lançamentos conciliados não são listados como candidatos e são\n' +
     'vinculados apenas no mesmo dia, mas --plan ("entry") e --edit (conciliate <prefixo> <entryId>)\n' +
     'ainda podem nomear um. Num cartão de crédito, os candidatos são a fatura inteira da próxima data de vencimento\n' +
     '(proximoVencimento), sem janela de datas; um cartão sem ela não pode ser importado.\n' +
+    'À mão, --plan ("entries") e --edit (conciliate <prefixo> <id>,<id>) vinculam vários lançamentos da\n' +
+    'janela de busca a uma transação bancária quando a soma dos valores é o valor do banco (o agrupar do app web).\n' +
     '\nAs sugestões de IA vêm do servidor e podem variar entre execuções; fixe a categoria com\n' +
     '--category, --plan ou --edit.',
   importRunDescription: () =>
@@ -91,7 +93,7 @@ export const ptBRImport = {
   importEditImportCommand: () =>
     '#   import <prefixo> <data> <valor> <categoria> | <descrição>   criar um lançamento',
   importEditConciliateCommand: () =>
-    '#   conciliate <prefixo> [<entryId>] <data> <valor> <categoria> | <descrição>   vincular a um lançamento existente',
+    '#   conciliate <prefixo> [<entryId>[,<entryId>...]] <data> <valor> <categoria> | <descrição>   vincular a lançamentos existentes (vários: a soma é o valor do banco)',
   importEditReconciledNote: () =>
     '#     Lançamentos conciliados não são listados como candidatos, mas o id deles ainda pode ser escrito aqui.',
   importEditSkipCommand: () => '#   skip <prefixo> ...     deixar para depois',

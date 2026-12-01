@@ -11,7 +11,7 @@ export const enEntriesImportOutput: typeof SectionType = {
   importEditImportCommand: () =>
     '#   import <prefix> <date> <value> <category> | <description>   create an Entry',
   importEditConciliateCommand: () =>
-    '#   conciliate <prefix> [<entryId>] <date> <value> <category> | <description>   link an existing Entry',
+    '#   conciliate <prefix> [<entryId>[,<entryId>...]] <date> <value> <category> | <description>   link existing Entries (several: they add up to the bank value)',
   importEditReconciledNote: () =>
     '#     Reconciled Entries are not listed as candidates, but their id may still be written here.',
   importEditSkipCommand: () => '#   skip <prefix> ...     leave it for later',

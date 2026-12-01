@@ -22,7 +22,7 @@ interface PlanFile {
  * hand-written plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
  * `--plan` file. Anything else fails.
  */
-const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes', 'tags']);
+const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes', 'tags', 'entries']);
 const DIAGNOSTIC_KEYS = new Set([
   'integrationId',
   'date',
@@ -132,7 +132,10 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
     transferAccount: readTransferAccount(row.transferAccount, counted),
     notes: readNotes(row.notes, counted),
     tags: readTags(row.tags, counted),
+    entries: readEntries(row.entries, counted),
   };
+  if (item.entries !== null && item.entry !== null) counted(t('errorPlanEntryAndEntries'));
+  if (item.entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
   if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
   if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
   return failed ? null : item;
@@ -185,6 +188,17 @@ function readTags(input: unknown, report: (problem: string) => void): string[] |
     return null;
   }
   return tags.filter((tag) => tag !== null);
+}
+
+/** Two or more distinct Entry ids, linked together (the web's `agrupar`). */
+function readEntries(input: unknown, report: (problem: string) => void): number[] | null {
+  if (input === undefined || input === null) return null;
+  const ids = Array.isArray(input) ? input.map((id: unknown) => readEntry(id, report)) : null;
+  if (ids === null || ids.length < 2 || new Set(ids).size !== ids.length) {
+    report(t('errorPlanEntries'));
+    return null;
+  }
+  return ids.some((id) => id === null) ? null : ids.filter((id) => id !== null);
 }
 
 function readEntry(input: unknown, report: (problem: string) => void): number | null {
