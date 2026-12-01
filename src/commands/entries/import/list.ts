@@ -13,6 +13,7 @@ import { invoiceItems } from './card-invoices.js';
 import { automaticLinks, candidatesFor, readExisting, type ExistingEntry, type ImportCandidate } from './candidates.js';
 import { toImportDocument, type ImportDocument, type BankTransactionRow, type SuggestedCategory } from './document.js';
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
+import { aiEnabled, parseAutoLink, readImportPreferences, resolveImportPreferences, settingNotes, type ImportPreferenceFlags, type ImportPreferences } from './preferences.js';
 import { resolveAccountOrExit } from '../../account-id.js';
 import { accountConnection } from '../../connection.js';
 import { warnConnectionHealth } from '../../connection-health.js';
@@ -28,12 +29,19 @@ export interface ImportLoadOptions {
   searchTo?: string;
 }
 
-interface ImportListOptions extends ImportLoadOptions {
+/** The flags that override the saved import settings for one run (`ImportPreferenceFlags`). */
+export interface ImportSettingOptions {
+  autoLink?: string;
+  rules?: boolean;
+  ai?: boolean;
+}
+
+interface ImportListOptions extends ImportLoadOptions, ImportSettingOptions {
   json?: boolean;
 }
 
 export async function listAction(options: ImportListOptions): Promise<void> {
-  const loaded = await loadImport(options);
+  const loaded = await loadImport(options, { autoLink: parseAutoLink(options.autoLink), rules: options.rules, ai: options.ai });
   const { document } = loaded;
   await fillSuggestions(loaded);
   if (options.json) {
@@ -41,6 +49,7 @@ export async function listAction(options: ImportListOptions): Promise<void> {
     return;
   }
   printStatement(document);
+  for (const note of settingNotes(loaded.preferences)) logger.info(note);
 }
 
 export interface LoadedImport {
@@ -54,13 +63,15 @@ export interface LoadedImport {
   existing: ReadonlyMap<number, ExistingEntry>;
   /** The Connection's `markImportedWindowDays`: the commit marks back this many days from the page's latest. */
   markImportedWindowDays: number | null;
+  /** The import settings this load followed: the AI step and the commit read them too. */
+  preferences: ImportPreferences;
 }
 
 /**
  * The statement with rule suggestions, duplicates, and candidates. Reads only (GET).
  * The AI suggestion is a separate step (`fillSuggestions`): `import run --ids` takes its category from --category.
  */
-export async function loadImport(options: ImportLoadOptions): Promise<LoadedImport> {
+export async function loadImport(options: ImportLoadOptions, flags: ImportPreferenceFlags): Promise<LoadedImport> {
   const searchFrom = calendarDateFlag(options.searchFrom);
   const searchTo = calendarDateFlag(options.searchTo);
 
@@ -84,6 +95,7 @@ export async function loadImport(options: ImportLoadOptions): Promise<LoadedImpo
   const summary = requested === undefined ? summaryStatement(link.summary) : null;
   const since = summary === null ? (requested ?? defaultSince(account?.dataUltimoExtrato, day)) : null;
   const payload: unknown = since === null ? summary : await fetchBankTransactions(connectionAccount, since);
+  const preferences = resolveImportPreferences(await readImportPreferences(), flags);
   const document = toImportDocument({
     accountId,
     accountName: account?.nome ?? null,
@@ -92,6 +104,7 @@ export async function loadImport(options: ImportLoadOptions): Promise<LoadedImpo
     source: since === null ? 'summary' : 'statement',
     since,
     payload,
+    rules: preferences.rules.value,
   });
   // A card searches its whole invoice, not a window: `search` must not announce one.
   if (card) document.search = { from: null, to: null };
@@ -104,8 +117,8 @@ export async function loadImport(options: ImportLoadOptions): Promise<LoadedImpo
     exitWithError(t('errorSearchStartAfterEnd', from, to));
   }
   await fillDuplicates(document, accountId);
-  const { linkable, existing } = await fillCandidates(document, account, payload);
-  return { document, account, payload, linkable, existing, markImportedWindowDays: link.markImportedWindowDays };
+  const { linkable, existing } = await fillCandidates(document, account, payload, preferences);
+  return { document, account, payload, linkable, existing, markImportedWindowDays: link.markImportedWindowDays, preferences };
 }
 
 /** `LoadedImport.linkable` looked up by row, for `planSelection`. */
@@ -119,7 +132,8 @@ export async function fillSuggestions(
   catalog: CategoryCatalog = categoryCatalog(),
 ): Promise<void> {
   const { document, payload } = loaded;
-  await fillAiCategories(document, statementRows(payload).map(aiRequest), catalog);
+  if (aiEnabled(loaded.preferences)) await fillAiCategories(document, statementRows(payload).map(aiRequest), catalog);
+  else document.ai = 'disabled';
   await fillTransferCategories(document, catalog);
   await fillCategoryNames(document, catalog);
 }
@@ -160,6 +174,7 @@ async function fillCandidates(
   document: ImportDocument,
   account: Account | undefined,
   payload: unknown,
+  preferences: ImportPreferences,
 ): Promise<Pick<LoadedImport, 'linkable' | 'existing'>> {
   const linkable = document.transactions.map((): ImportCandidate[] => []);
   if (document.transactions.length === 0) return { linkable, existing: new Map() };
@@ -176,7 +191,7 @@ async function fillCandidates(
     ndocumento: docs[index] ?? null,
     integrationId: row.integrationId,
   }));
-  const linked = automaticLinks(banks, existing);
+  const linked = automaticLinks(banks, existing, preferences.autoLink.value);
   document.transactions.forEach((bankTransaction, index) => {
     const id = linked[index] ?? null;
     const matched = candidatesFor(banks[index], existing, card);

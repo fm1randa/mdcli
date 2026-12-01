@@ -21,7 +21,8 @@ export const ptBRImport = {
     'se for anterior ou estiver ausente. --since carrega o extrato a partir de outra data.\n' +
     '\nCada transação bancária é vinculada a no máximo um lançamento existente (entry), como o app web faz:\n' +
     'mesmo valor; primeiro um lançamento na data do banco, depois no dia anterior, no dia seguinte, 2 dias antes,\n' +
-    '2 dias depois; primeiro o mesmo número de documento. Lançamentos conciliados não são listados como candidatos e são\n' +
+    '2 dias depois (até onde a preferência de conciliação automática ou --auto-link permite; never não vincula nada);\n' +
+    'primeiro o mesmo número de documento. Lançamentos conciliados não são listados como candidatos e são\n' +
     'vinculados apenas no mesmo dia, mas --plan ("entry") e --edit (conciliate <prefixo> <entryId>)\n' +
     'ainda podem nomear um. Num cartão de crédito, os candidatos são a fatura inteira da próxima data de vencimento\n' +
     '(proximoVencimento), sem janela de datas; um cartão sem ela não pode ser importado.\n' +

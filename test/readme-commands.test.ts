@@ -77,7 +77,12 @@ describe('README command coverage', () => {
   });
 
   test('reports a long option no command accepts', () => {
-    expect(unknownOptions('mdcli entries import run --account principal --no-ai --help')).toEqual(['--no-ai']);
+    expect(unknownOptions('mdcli entries import run --account principal --no-such-flag --help')).toEqual(['--no-such-flag']);
+  });
+
+  test('accepts the import settings flags the README shows (issue #372)', () => {
+    const line = 'mdcli entries import run --account principal --auto-link same-day --no-rules --no-ai --notes-from-description --dry-run';
+    expect(unknownOptions(line)).toEqual([]);
   });
 
   for (const file of ['README.md', 'README.en.md']) {

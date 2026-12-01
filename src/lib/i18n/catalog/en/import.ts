@@ -22,7 +22,8 @@ export const enImport: typeof SectionType = {
     'if that is earlier or missing. --since loads the statement from another date.\n' +
     '\nEach bank transaction is linked to at most one existing entry (entry), as the web does:\n' +
     'same value; an entry on the bank date first, then the day before, the day after, 2 days before,\n' +
-    '2 days after; the same document number first. Reconciled entries are not listed as candidates and are\n' +
+    '2 days after (as far as the automatic linking preference or --auto-link allows; never links nothing);\n' +
+    'the same document number first. Reconciled entries are not listed as candidates and are\n' +
     'linked only on the same day, but --plan ("entry") and --edit (conciliate <prefix> <entryId>)\n' +
     'may still name one. On a credit card the candidates are the whole invoice of its next due date\n' +
     '(proximoVencimento), with no date window; a card without one cannot be imported.\n' +

@@ -6,8 +6,10 @@ import { json } from './mock-http.js';
 const { ngInit } = SESSION_RESPONSE.payload;
 const mdweb = ngInit.usuario.config?.mdweb ?? {};
 
-// The test fixture's preferences plus the overwrite preference import run reads
-// (payload.ngInit.usuario.config.mdweb.conciliacao) and the accrual view entries summary --regime needs.
+// The test fixture's preferences plus the import preferences import list and run read
+// (payload.ngInit.usuario.config.mdweb: conciliacao, v2_conciliacao, importArq), the account's
+// Observações field, and the accrual view entries summary --regime needs. The import settings are the
+// web defaults except importArq.obs, on as in real use, so the verify steps keep their links and AI.
 // The real state also carries credentials.
 const SESSION_STATE: SessionResponse = {
   ...SESSION_RESPONSE,
@@ -16,8 +18,15 @@ const SESSION_STATE: SessionResponse = {
       ...ngInit,
       usuario: {
         ...ngInit.usuario,
-        conta: { config: { ...ngInit.usuario.conta?.config, visaoCompetencia: true } },
-        config: { mdweb: { ...mdweb, conciliacao: { o: 'd', s: false, sd: true } } },
+        conta: { config: { ...ngInit.usuario.conta?.config, visaoCompetencia: true, observacoes: true } },
+        config: {
+          mdweb: {
+            ...mdweb,
+            conciliacao: { o: 'd', s: false, sd: true },
+            v2_conciliacao: { c: 4, ia: 1 },
+            importArq: { r: true, obs: true },
+          },
+        },
       },
     },
   },

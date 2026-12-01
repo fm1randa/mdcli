@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 0d40a53 (base: 0d40a532a83bfafe3f9afa28133a753fd7fb9440; readme-blob: e90b178e9ae85917b70202675213122f6a39d452); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 575bf39 (base: 575bf39e9e101c05b81371390f5cb9cb9418479a; readme-blob: 7df09b7a315aac31bd0173848fcde733a291249d); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -442,6 +442,15 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --in
 # description of linked entries and --no-fill-description turns it off. Nothing
 # is written back to the preference
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --overwrite --fill-description --yes
+
+# The web app's import preferences apply too: the automatic linking mode
+# (never, same date, up to ±1 day, up to ±2 days), the learned rules, the AI
+# suggestion and "Save original description as notes". Flags change each one
+# for this run only, without writing the preference:
+# --auto-link never|same-day|1-day|2-days, --rules/--no-rules, --ai/--no-ai
+# (list and run) and --notes-from-description/--no-notes-from-description (run).
+# --dry-run shows each value and where it came from (preference, flag or default)
+mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
 
 # One action per transaction (import, conciliate, skip, reject) in a JSON file:
 # {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}

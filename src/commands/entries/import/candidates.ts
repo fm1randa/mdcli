@@ -1,5 +1,6 @@
 import { addInterval, calendarDay, compareDates } from '../../../lib/dates.js';
 import { asRecord, idOrNull, nonEmptyTextOrNull, numberOrNull, textOrNull } from '../../../lib/payload.js';
+import { autoLinkShifts, type AutoLinkMode } from './preferences.js';
 
 export interface ImportCandidate {
   id: number;
@@ -73,19 +74,18 @@ export function candidatesFor(bank: BankSide, existing: readonly ExistingEntry[]
   return card ? [...existing] : existing.filter((item) => item.candidate.value === bank.value);
 }
 
-/** The web's day shifts (`conciliarAutomaticamente` default: up to 2 days), in its order. */
-const SHIFTS = [0, 1, -1, 2, -2];
-
 /**
  * The Entry the web links to each Bank Transaction on its own (mdb.js `rt`), row for row with `banks`.
- * For each shift, each Entry not used yet looks up the Bank Transactions on its date plus the shift
+ * `mode` is the user's setting: `never` links nothing, as the web returns before any match; the others
+ * try the day shifts up to their limit (`autoLinkShifts`). For each shift, each Entry not used yet looks up the Bank Transactions on its date plus the shift
  * with its value (first also with its document number, then without) and takes the first one not
  * linked yet. A Reconciled Entry links only with shift 0; on another shift it is used up unlinked.
  * First, unlike the web, an Entry that carries a Bank Transaction's id links to it whatever its
  * date, and leaves the day matching (issue #281): it came from that Bank Transaction.
  */
-export function automaticLinks(banks: readonly BankSide[], existing: readonly ExistingEntry[]): (number | null)[] {
+export function automaticLinks(banks: readonly BankSide[], existing: readonly ExistingEntry[], mode: AutoLinkMode): (number | null)[] {
   const linked: (number | null)[] = banks.map(() => null);
+  if (mode === 'never') return linked;
   const byBankId = new Map<string, number>();
   banks.forEach((bank, index) => {
     if (bank.integrationId != null && !byBankId.has(bank.integrationId)) byBankId.set(bank.integrationId, index);
@@ -119,7 +119,7 @@ export function automaticLinks(banks: readonly BankSide[], existing: readonly Ex
       return false;
     });
   };
-  for (const shift of SHIFTS) {
+  for (const shift of autoLinkShifts(mode)) {
     if (left.length === 0) break;
     pass(shift, true);
     pass(shift, false);
