@@ -14,23 +14,42 @@ const UPDATE_PATH = /^\/api\/v1\/integracao\/connection\/update\/(\d+)$/;
 // Fast enough for verify.sh, positive as the real statusCheckWindow.
 const MOCK_STATUS_CHECK_WINDOW_SECONDS = 0.05;
 
+// The health fields come in the real GET's shape: ISO timestamps, a connector object and
+// `canLoadTransactions` per account. A clean run: SUCCESS, no description, every account loads.
+const LOADS = { canLoadTransactions: true, lastVerifiedAt: null };
+
 const MOCK_CONNECTIONS: ConnectionsResponse = [
   {
     id: 501,
     status: 'UPDATED',
+    executionStatus: 'SUCCESS',
+    statusDescription: null,
+    lastUpdatedAt: null,
+    nextUpdateAt: null,
+    connector: { name: 'Banco Teste', isOpenFinance: true },
     accounts: [
-      { id: 301, type: 'CONTA CORRENTE', conta: 201 },
-      { id: 302, type: 'CARTAOCREDITO', conta: 202 },
-      { id: 303, type: 'CARTAOCREDITO' },
+      { id: 301, type: 'CONTA CORRENTE', conta: 201, ...LOADS },
+      { id: 302, type: 'CARTAOCREDITO', conta: 202, ...LOADS },
+      { id: 303, type: 'CARTAOCREDITO', ...LOADS },
       // Cartão Teste Fechado (mock-closed-invoice.ts).
-      { id: 304, type: 'CARTAOCREDITO', conta: 206 },
+      { id: 304, type: 'CARTAOCREDITO', conta: 206, ...LOADS },
       // Conta Teste Pix, which pays Cartão Teste Pagamento (mock-invoice-payment.ts).
-      { id: 305, type: 'CONTA CORRENTE', conta: 208 },
+      { id: 305, type: 'CONTA CORRENTE', conta: 208, ...LOADS },
       // Poupança Teste, whose statement carries transfer rules (mock-transfer.ts, #366).
-      { id: 306, type: 'POUPANCA', conta: 204 },
+      { id: 306, type: 'POUPANCA', conta: 204, ...LOADS },
     ],
   },
 ];
+
+/** Every connection was last updated now and syncs again in a day, so the import has nothing to warn about. */
+function freshTimestamps(): void {
+  const current = Date.now();
+  for (const connection of MOCK_CONNECTIONS) {
+    connection.lastUpdatedAt = new Date(current).toISOString();
+    connection.nextUpdateAt = new Date(current + 24 * 60 * 60 * 1000).toISOString();
+    for (const account of connection.accounts ?? []) account.lastVerifiedAt = connection.lastUpdatedAt;
+  }
+}
 
 // The GETs after a Sync show UPDATING twice, so the CLI has a progress line,
 // and the following one shows the final status.
@@ -73,5 +92,6 @@ export function connectionsRoute(method: string, pathname: string): Response | n
       if (connection.status === 'UPDATING') connection.status = 'UPDATED';
     }
   }
+  freshTimestamps();
   return json<'GET /v1/integracao/connections'>(MOCK_CONNECTIONS);
 }

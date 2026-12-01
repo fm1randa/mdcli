@@ -30,3 +30,7 @@ export function idOrNull(value: unknown): number | null {
   if (typeof value === 'string') return parseId(value) ?? null;
   return null;
 }
+
+export function booleanOrNull(value: unknown): boolean | null {
+  return typeof value === 'boolean' ? value : null;
+}

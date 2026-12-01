@@ -15,6 +15,7 @@ import { toImportDocument, type ImportDocument, type BankTransactionRow, type Su
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
 import { resolveAccountOrExit } from '../../account-id.js';
 import { accountConnection } from '../../connection.js';
+import { warnConnectionHealth } from '../../connection-health.js';
 import { asRecord, nonEmptyTextOrNull } from '../../../lib/payload.js';
 import { calendarDateFlag, defaultSince, earliestSince, explicitSince } from './since.js';
 import { today } from '../../../lib/dates.js';
@@ -71,6 +72,7 @@ export async function loadImport(options: ImportLoadOptions): Promise<LoadedImpo
   if (connectionAccount === null) {
     exitWithError(t('errorConnectionMissingAccountId', accountId, link.connectionId));
   }
+  warnConnectionHealth(link.connectionId, link.health);
   const account = await fetchAccountById(accountId);
   const card = account !== undefined && isCreditCard(account);
   if (card && (searchFrom !== undefined || searchTo !== undefined)) {

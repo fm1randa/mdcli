@@ -125,6 +125,17 @@ export const enResources: typeof SectionType = {
   syncRunTimeoutOption: () => 'Seconds to wait for a final status after the Sync; 0 does not wait',
   syncConnectionColumn: () => 'Connection',
   syncConnectionAccountColumn: () => 'Connection account',
+  syncLastUpdateColumn: () => 'Last update',
+  syncSuspended: () => 'Sync suspended (cannot load transactions)',
+  syncFinishedWithIssues: (statuses) =>
+    `Sync finished with problems: ${statuses}. The statement may be incomplete.`,
+  importWarnConnectionOutdated: (id) => `Connection ${id} is OUTDATED; the statement may be incomplete.`,
+  importWarnConnectionNotToday: (id, when) =>
+    `Connection ${id} was not updated today (last update ${when}); the statement may be missing recent transactions.`,
+  importWarnConnectionExecution: (id, execution) =>
+    `Connection ${id} last synced with ${execution}; the statement may be incomplete.`,
+  importWarnCannotLoadTransactions: (id) =>
+    `Connection ${id} cannot load transactions for this account (sync suspended); the statement may be incomplete.`,
   syncNoAccount: () => 'No account',
   syncConnectionsHeader: (count) => `Connections (${count})`,
   syncConfirmationOne: (id) =>
