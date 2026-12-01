@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { planRun } from '../src/commands/entries/import/plan.js';
+import { emptyRun, planImport, planRun } from '../src/commands/entries/import/plan.js';
 import type { BankTransactionRow, ImportDocument } from '../src/commands/entries/import/document.js';
 import type { ImportCandidate } from '../src/commands/entries/import/candidates.js';
 import type { Category } from '../src/types/index.js';
@@ -16,6 +16,8 @@ const market: Category = {
   _ordenacao: '1',
   sistema: false,
 };
+
+const transfer: Category = { ...market, id: 30, nome: 'Transferência', nomeRel: 'Transferência', tipo: 't', tipoL: 15 };
 
 function statement(): ImportDocument {
   return {
@@ -126,6 +128,15 @@ describe('import row disposition', () => {
       expect.objectContaining({ integrationId: 'padaria-1' }),
     ]);
     expect(run.imported).toHaveLength(0);
+  });
+
+  test('a row with the other account is imported as a transfer with a transfer category (#366)', () => {
+    const run = emptyRun(statement(), true);
+
+    expect(planImport(bankRow(), { category: transfer, today, transferAccountId: 204 }, run)).toBeNull();
+    expect(run.imported).toEqual([
+      expect.objectContaining({ integrationId: 'padaria-1', categoryId: 30, value: -12.5, transferAccountId: 204 }),
+    ]);
   });
 
   test('one bank transaction cannot be imported and rejected', () => {
