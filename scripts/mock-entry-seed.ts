@@ -18,6 +18,8 @@ type SettledTransferSeed = Omit<Entry, 'dataEfetiva' | 'transferencia' | 'status
   tipo: 't' | 'p';
   dataEfetiva: string;
   transferencia: number;
+  /** The real API sends the destination side's effective value on every settled transfer. */
+  valorEfetivoT: number;
 };
 
 export type SeedEntry = ScheduledSeed | SettledEntrySeed | SettledTransferSeed;
@@ -29,6 +31,7 @@ const SEED_ENTRIES = {
     tipo: 't',
     valor: -1000,
     valorT: 1000,
+    valorEfetivoT: 1000,
     data: '2026-01-15',
     dataPrevista: '2026-01-15',
     dataEfetiva: '2026-01-15',
@@ -97,6 +100,7 @@ const SEED_ENTRIES = {
     tipo: 't',
     valor: -300,
     valorT: 300,
+    valorEfetivoT: 300,
     data: '2025-06-15',
     dataPrevista: '2025-06-15',
     dataEfetiva: '2025-06-15',
@@ -117,6 +121,7 @@ const SEED_ENTRIES = {
     tipo: 't',
     valor: -200,
     valorT: 200,
+    valorEfetivoT: 200,
     data: '2025-06-16',
     dataPrevista: '2025-06-16',
     dataEfetiva: '2025-06-16',
@@ -138,6 +143,7 @@ const SEED_ENTRIES = {
     tipo: 't',
     valor: 150,
     valorT: -150,
+    valorEfetivoT: -150,
     data: '2025-06-17',
     dataPrevista: '2025-06-17',
     dataEfetiva: '2025-06-17',

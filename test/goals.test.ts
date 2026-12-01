@@ -155,6 +155,35 @@ describe('goals show', () => {
     expect(shown.closingBalance).toBe(2500);
   });
 
+  test('--json carries the competence date, installment, notes, document number and tags of a full deposit (#368)', async () => {
+    const result = await cli(['goals', 'show', '7', '--month', '2026-06', '--json']);
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).entries).toEqual([
+      {
+        id: 63,
+        description: 'Aporte Meta Teste',
+        date: '2026-06-05',
+        value: 1000,
+        type: 'transfer',
+        status: 'reconciled',
+        accountId: 204,
+        categoryId: 30,
+        installment: '2/12',
+        repetition: 'installment',
+        seriesId: null,
+        effectiveDate: '2026-06-05',
+        competenceDate: '2026-06-05',
+        transferAccountId: 201,
+        savingsGoalId: 7,
+        tagIds: [501],
+        notes: 'Aporte mensal',
+        documentNumber: 'DOC-63',
+        balance: 2500,
+      },
+    ]);
+  });
+
   test('labels the opening row as the initial balance in the year the goal starts', async () => {
     const initial = await cli(['goals', 'show', '7', '--month', '2026-02', '--json']);
     const before = await cli(['goals', 'show', '7', '--month', '2026-01', '--json']);

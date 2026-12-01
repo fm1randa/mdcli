@@ -22,7 +22,8 @@ const PADARIA = {
   moeda: 1,
   _ca: {
     ait: { d: ['d', 'tok-padaria'] },
-    t: [{ k: { k: 'padaria', v: 'padaria' }, d: [], r: ['categoria'] }],
+    // The real rows always send r as null.
+    t: [{ k: { k: 'padaria', v: 'padaria' }, d: [], r: null }],
     c: { r: { categoria: { v: '20' } } },
   },
 } satisfies BankTransaction;
@@ -62,6 +63,58 @@ const STATEMENT: BankStatementResponse = {
   lancamentos: [PADARIA, MERCADO, DUPLICADO],
 };
 
+const SERIES_AGENDA = { frequencia: 1, intervalo: 'm', quantidade: 12, primeiraData: '2026-08-15' };
+
+/**
+ * Two occurrences of a monthly series (agenda 900), as the real candidate search lists them: the
+ * September one reconciled, the October one scheduled. No statement row here shares their value, so
+ * the verify steps link nothing new; test/entries-import-run-series.test.ts links them.
+ */
+export const SERIES_CANDIDATES = [
+  {
+    id: 5101,
+    descricao: 'Academia Teste',
+    tipo: 'd',
+    valor: -89.9,
+    valorPrevisto: -89.9,
+    valorEfetivo: -89.9,
+    data: '2026-09-15',
+    dataPrevista: '2026-09-15',
+    dataEfetiva: '2026-09-15',
+    dataCompetencia: '2026-09-15',
+    parcela: '2/12',
+    status: 'conciliado',
+    conciliado: true,
+    conta: 201,
+    categoria: 11,
+    tags: [],
+    ndocumento: '',
+    agendaId: 900,
+    agenda: SERIES_AGENDA,
+  },
+  {
+    id: 5102,
+    descricao: 'Academia Teste',
+    tipo: 'd',
+    valor: -89.9,
+    valorPrevisto: -89.9,
+    valorEfetivo: null,
+    data: '2026-10-15',
+    dataPrevista: '2026-10-15',
+    dataEfetiva: null,
+    dataCompetencia: '2026-10-15',
+    parcela: '3/12',
+    status: 'agendado',
+    conciliado: false,
+    conta: 201,
+    categoria: 11,
+    tags: [],
+    ndocumento: '',
+    agendaId: 900,
+    agenda: SERIES_AGENDA,
+  },
+] satisfies Entry[];
+
 /**
  * Entries only the import candidate search (finalidade 3) returns, so the list can link MERCADO
  * without moving the seeded balances other verify steps assert.
@@ -80,6 +133,7 @@ export const IMPORT_CANDIDATES: Entry[] = [
     categoria: 11,
     tags: [],
   },
+  ...SERIES_CANDIDATES,
 ];
 
 const DUPLICATE_ENTRIES = { '2026-10-09': [{ id: 77, valor: -5 }] };
