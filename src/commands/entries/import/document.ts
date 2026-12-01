@@ -49,6 +49,15 @@ export interface ImportSelectionItem {
   transferAccount: string | null;
 }
 
+/**
+ * A selected item as `--plan` and `--edit` write it: the list's contract plus the fields only the
+ * user writes. The list leaves them out, so its `--json` and the plans made from it stay as they were.
+ */
+export interface ImportPlanItem extends ImportSelectionItem {
+  /** Replaces the Entry's `observacoes` (the web's "Observações"); null keeps what the run would send. */
+  notes: string | null;
+}
+
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */
 interface ImportSelectionDocument {
   transactions: ImportSelectionItem[];

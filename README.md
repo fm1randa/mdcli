@@ -467,11 +467,17 @@ mdcli entries import run --account principal --plan plan.json --yes
 # para ela). Cartão de crédito e moedas diferentes ficam de fora, como no
 # entries create
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
+# Observações: "notes" troca as observações da linha (import ou conciliate);
+# "notes": "" apaga as que a preferência "Salvar descrição original como
+# Observações" copiaria. Como no app web, as de um conciliate só vão com essa
+# preferência ligada (ou --notes-from-description); sem ela, o plano é recusado
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "notes": "Presente"}]}
 
 # Ou no $EDITOR, no estilo do git rebase -i: uma linha por transação
 # (<comando> <prefixo> <data> <valor> <categoria> | <descrição>). Um erro reabre
 # o editor com a mensagem; apagar todas as linhas cancela. Uma transferência
-# leva a outra conta depois da categoria: <categoria> -> <conta>
+# leva a outra conta depois da categoria: <categoria> -> <conta>. Uma linha
+# "notes: <texto>" logo abaixo de um import ou conciliate troca as observações
 mdcli entries import run --account principal --edit
 
 # Lista as conexões bancárias e as contas ligadas a cada uma

@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 575bf39 (base: 575bf39e9e101c05b81371390f5cb9cb9418479a; readme-blob: 7df09b7a315aac31bd0173848fcde733a291249d); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 797dd74 (base: 797dd74367c67c48ca178d9393d0ac91262ef2b2; readme-blob: a6a4503ba75eed3622da419425ea252304b9994e); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -470,11 +470,17 @@ mdcli entries import run --account principal --plan plan.json --yes
 # one goes out to it). Credit cards and different currencies are left out, as in
 # entries create
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
+# Notes: "notes" replaces the row's notes (import or conciliate); "notes": ""
+# clears the ones the "Salvar descrição original como Observações" preference
+# would copy. As in the web app, a conciliate's notes are sent only with that
+# preference on (or --notes-from-description); without it, the plan is refused
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "food", "notes": "Presente"}]}
 
 # Or in $EDITOR, in the style of git rebase -i: one line per transaction
 # (<command> <prefix> <date> <value> <category> | <description>). An error
 # reopens the editor with the message; deleting every line cancels. A transfer
-# carries the other account after the category: <category> -> <account>
+# carries the other account after the category: <category> -> <account>. A
+# "notes: <text>" line right below an import or conciliate replaces the notes
 mdcli entries import run --account principal --edit
 
 # Lists the bank connections and the accounts linked to each one

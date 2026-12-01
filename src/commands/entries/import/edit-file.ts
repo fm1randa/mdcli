@@ -5,7 +5,7 @@ import { parseAmount } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
   type ImportDocument,
-  type ImportSelectionItem,
+  type ImportPlanItem,
   type BankTransactionRow,
 } from './document.js';
 import { matchPrefix } from './plan.js';
@@ -14,6 +14,8 @@ import { readEntryId } from './selection.js';
 const ERROR_MARK = '# error: ';
 /** Between the category and the other Account of a transfer: `<category> -> <account>`. */
 const TRANSFER_MARK = ' -> ';
+/** Starts a line under a command line that writes that row's notes (`observacoes`). */
+const NOTES_MARK = 'notes:';
 
 /**
  * The --edit file: one command line per Bank Transaction, candidates as comments above it, help below.
@@ -49,6 +51,7 @@ export function renderEditFile(document: ImportDocument, categories: readonly Ca
     t('importEditTransferCommand'),
     t('importEditConciliateCommand'),
     t('importEditReconciledNote'),
+    t('importEditNotesCommand'),
     t('importEditSkipCommand'),
     t('importEditRejectCommand'),
     t('importEditDateValueNote'),
@@ -100,37 +103,57 @@ const LINE = /^(\S+)\s+(\S+)(?:\s+(\d+))?\s+(\S+)\s+(\S+)(?:\s+(.*?))?\s*$/;
 
 /**
  * The command lines as a selection (the same one `--plan` makes), or every syntax problem found.
- * Comments and blank lines are skipped. The rules shared with `--plan` (value, category, candidates)
- * are checked later by `planSelection`; here only what the line format adds: the bank date.
+ * Comments and blank lines are skipped. A `notes:` line belongs to the command line above it.
+ * The rules shared with `--plan` (value, category, candidates, which actions take notes) are checked
+ * later by `planSelection`; here only what the line format adds: the bank date and where notes go.
  */
 export function parseEditFile(
   text: string,
   bankTransactions: readonly BankTransactionRow[],
-): { items: ImportSelectionItem[]; errors: string[] } {
-  const items: ImportSelectionItem[] = [];
+): { items: ImportPlanItem[]; errors: string[] } {
+  const items: ImportPlanItem[] = [];
   const errors: string[] = [];
   const seen = new Set<BankTransactionRow>();
+  // The item of the last command line; 'failed' when that line was refused, so its notes add no second error.
+  let last: ImportPlanItem | 'failed' | null = null;
   text.split('\n').forEach((raw, index) => {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) return;
+    if (line.startsWith(NOTES_MARK)) {
+      if (last === 'failed') return;
+      const problem = attachNotes(last, line.slice(NOTES_MARK.length).trim(), index + 1);
+      if (problem !== null) errors.push(problem);
+      return;
+    }
     const parsed = parseLine(line, index + 1, bankTransactions);
     if (typeof parsed === 'string') {
       errors.push(parsed);
+      last = 'failed';
     } else if (seen.has(parsed.row)) {
       errors.push(t('importEditMoreThanOneLine', parsed.item.id ?? ''));
+      last = 'failed';
     } else {
       seen.add(parsed.row);
       items.push(parsed.item);
+      last = parsed.item;
     }
   });
   return { items, errors };
+}
+
+/** Sets the notes of the command line above, or says why the `notes:` line has none to go to. */
+function attachNotes(item: ImportPlanItem | null, notes: string, lineNumber: number): string | null {
+  if (item === null) return t('importEditNotesWithoutCommand', t('importEditLine', lineNumber));
+  if (item.notes !== null) return t('importEditNotesTwice', item.id ?? '');
+  item.notes = notes;
+  return null;
 }
 
 function parseLine(
   line: string,
   lineNumber: number,
   bankTransactions: readonly BankTransactionRow[],
-): { row: BankTransactionRow; item: ImportSelectionItem } | string {
+): { row: BankTransactionRow; item: ImportPlanItem } | string {
   const where = t('importEditLine', lineNumber);
   // The line is trimmed, so an empty description leaves the pipe last: "... |".
   const pipe = PIPE.exec(line);
@@ -150,7 +173,7 @@ function parseLine(
   if (date !== row.date) return t('importEditDateMustBeBankDate', id, row.date ?? '-');
   const value = parseAmount(valueText);
   if (value === undefined) return t('importEditValueNotNumber', id, valueText);
-  const item: ImportSelectionItem = {
+  const item: ImportPlanItem = {
     id,
     action,
     category: null,
@@ -158,6 +181,7 @@ function parseLine(
     description: null,
     entry: null,
     transferAccount: null,
+    notes: null,
   };
   if (action === 'import') {
     // Empty: the suggested description, then the bank text (planImport).

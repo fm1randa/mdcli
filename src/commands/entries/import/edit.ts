@@ -6,7 +6,7 @@ import { runInheritedShell } from '../../../lib/sync-child.js';
 import type { Category } from '../../../types/index.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportCandidate } from './candidates.js';
-import type { ImportDocument, BankTransactionRow, ImportSelectionItem } from './document.js';
+import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './document.js';
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './plan.js';
 import { planSelection, selectionCategories } from './selection.js';
@@ -24,6 +24,8 @@ interface EditOptions {
   linkable: (row: BankTransactionRow) => readonly ImportCandidate[];
   /** The Category catalog, read once for the file and every round of checks. */
   catalog: CategoryCatalog;
+  /** "Salvar descrição original como Observações" for this run: notes on `conciliate` need it. */
+  notesSetting: boolean;
 }
 
 /**
@@ -80,7 +82,7 @@ function openEditor(editor: string, file: string): void {
  */
 async function planItems(
   document: ImportDocument,
-  items: readonly ImportSelectionItem[],
+  items: readonly ImportPlanItem[],
   options: EditOptions,
 ): Promise<EditedRun | { errors: string[] }> {
   const { categories, problems: categoryProblems } = await selectionCategories(items, options.catalog);
@@ -98,6 +100,7 @@ async function planItems(
       source: '--edit',
       entryHint: (prefix) => t('importEntryHintEdit', prefix),
       linkable: options.linkable,
+      notesSetting: options.notesSetting,
     });
     return problems.length > 0 ? { errors: problems } : { run, categories: [...categories.values()] };
   } catch (error) {

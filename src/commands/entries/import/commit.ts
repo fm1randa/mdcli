@@ -21,8 +21,8 @@ const DEFAULT_WINDOW_DAYS = 0;
 /**
  * Statement row fields the web sends when it links a Bank Transaction (`g()`, mdb.js 21108-21119):
  * the row's own, not the linked Entry's nor the edited copy (`E.e`). The server applies them to the
- * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` follows `notes` (`bankNotes`);
- * `agrupar` (N Entries) is never sent.
+ * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` comes from the edited copy
+ * (`linkedNotes`); `agrupar` (N Entries) is never sent.
  */
 const LINKED_FIELDS = ['valor', 'centro', 'contato', 'projeto', 'categoria', 'ndocumento', 'descricao', 'tags'];
 
@@ -166,7 +166,8 @@ function commitItems(input: CommitInput): CommitItem[] {
     const reconciled = item.status === 'reconciled';
     const entry: Record<string, unknown> = {
       integrationId: item.integrationId,
-      observacoes: notes(raw),
+      // `v()` copies the edited row (`E.e`), notes included, so written notes win, even empty.
+      observacoes: item.notes ?? notes(raw),
       // Bank fields the web copies from the statement row.
       moeda: raw?.moeda,
       nomePlastico: raw?.nomePlastico,
@@ -200,7 +201,7 @@ function commitItems(input: CommitInput): CommitItem[] {
     const raw = statementRow(item.integrationId);
     const linked: Record<string, unknown> = { data: date };
     for (const field of LINKED_FIELDS) linked[field] = raw?.[field];
-    linked.observacoes = notes(raw);
+    linked.observacoes = item.notes === undefined ? notes(raw) : linkedNotes(item.notes, run.settings.notes.value);
     linked.ids = [item.entryId];
     items.push({ action: 'conciliate', integrationId: item.integrationId, date, payload: webPayload(linked) });
   }
@@ -218,6 +219,14 @@ function commitItems(input: CommitInput): CommitItem[] {
  */
 function bankNotes(raw: Record<string, unknown> | null, on: boolean): string | null {
   return on ? nonEmptyTextOrNull(raw?.descricao) : null;
+}
+
+/**
+ * Written notes on a linked item: the web sends `E.e.observacoes` only with "Salvar descrição original como
+ * Observações" on, and only when not empty (`p.obs && E.e && E.e.observacoes`, mdb.js 21121-21124).
+ */
+function linkedNotes(notes: string, on: boolean): string | null {
+  return on && notes !== '' ? notes : null;
 }
 
 /**
