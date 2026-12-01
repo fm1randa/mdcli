@@ -4,6 +4,7 @@ import type { Account, AccountsResponse, CategoriesResponse } from '../src/types
 import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
+import { rulesRoute } from './mock-rules.js';
 import { ENTRIES_PATH, entriesListRoute, entriesRoute } from './mock-entries.js';
 import { badRequest, idOf, json, latestRelease, notFound, readJsonBody, requiredNumber, unauthorized } from './mock-http.js';
 import { connectionsRoute, recordMockRequest } from './mock-connections.js';
@@ -177,7 +178,7 @@ const server = Bun.serve({
       const goals = goalsRoute(req.method, url);
       if (goals) return goals;
     }
-    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? sessionRoute(req.method, url.pathname) ?? notFound();
+    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? rulesRoute(req.method, url.pathname) ?? sessionRoute(req.method, url.pathname) ?? notFound();
   },
 });
 

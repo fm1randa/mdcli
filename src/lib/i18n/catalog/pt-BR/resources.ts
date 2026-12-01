@@ -46,6 +46,12 @@ export const ptBRResources = {
   confirmDeleteCategory: (name: string, id: string | number, destination: string) =>
     `Excluir a categoria "${name}" (${id}) e mover seus lançamentos para "${destination}"? (y/N) `,
 
+  // --- Rules ---------------------------------------------------------------------
+  rulesDescription: () => 'Regras de preenchimento (só leitura)',
+  rulesListDescription: () => 'Listar as regras de preenchimento, na ordem do web: despesa, receita, transferência e inativas',
+  rulesHeader: (count: number) => `Regras de preenchimento (${count})`,
+  labelKeywords: () => 'Palavras-chave',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Gerenciar as tags',
   tagsListDescription: () => 'Listar todas as tags',

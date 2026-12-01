@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 5bca45b (base: 5bca45bbb898f9287e903f50d3a91f1cbd13790b; readme-blob: 7181ec6221cc1e49de89188143854cacff2d6fd8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 0d40a53 (base: 0d40a532a83bfafe3f9afa28133a753fd7fb9440; readme-blob: e90b178e9ae85917b70202675213122f6a39d452); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -566,6 +566,13 @@ mdcli goals list --all --json
 mdcli goals show 7
 mdcli goals show 7 --month 2026-11 --json
 mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
+
+# Fill rules (read only), in the web order: expense, income, transfer and inactive. Shows
+# the keywords, the category, the account (origin → destination on a transfer; the plastic on
+# a card rule) and the tags by name. --json carries the IDs, the names (null when the
+# registry no longer has the item) and the import description.
+mdcli rules list
+mdcli rules list --json
 
 # List only active tags
 mdcli tags list --active

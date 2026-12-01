@@ -10,3 +10,4 @@ export { fetchConnections, fetchBankTransactions, fetchImportDuplicates, fetchIm
 export { fetchEntry, fetchAllEntries, createEntry, updateEntry, deleteEntry } from './api/entries.js';
 export { fetchSavingsGoals } from './api/savings-goals.js';
 export { saveBudgetGoals } from './api/budget.js';
+export { fetchRules } from './api/rules.js';

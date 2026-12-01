@@ -564,6 +564,13 @@ mdcli goals show 7
 mdcli goals show 7 --month 2026-11 --json
 mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
 
+# Regras de preenchimento (só leitura), na ordem do web: despesa, receita, transferência e
+# inativas. Mostra as palavras-chave, a categoria, a conta (origem → destino numa
+# transferência; o plástico numa regra de cartão) e as tags pelo nome. O --json traz os IDs,
+# os nomes (null quando o cadastro não tem mais o item) e a descrição da importação.
+mdcli rules list
+mdcli rules list --json
+
 # Lista só as tags ativas
 mdcli tags list --active
 
