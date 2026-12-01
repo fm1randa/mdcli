@@ -232,7 +232,7 @@ expect_json_error() { # expect_json_error <regex on .error> <args...> — fails,
 PKG_VERSION=$(bun -e 'console.log((await Bun.file("package.json").json()).version)')
 step "cli --version"        expect_ok "^${PKG_VERSION//./\\.}\$" --version
 step "cli --help"           expect_ok 'accounts' --help
-for c in auth accounts categories tags entries cards sync; do
+for c in auth accounts categories tags rules entries cards sync; do
   step "cli $c --help"      expect_ok 'Usage' "$c" --help
 done
 step "cli sync list --help" expect_ok 'Usage' sync list --help
@@ -478,6 +478,10 @@ step "cli accounts delete inexistente (mock)" expect_fail 'DELETE /v1/cadastros/
 
 # Card / invoice / entries writes — regressions #12/#17 (card dates) and #10/#15
 # (installment/transfer update). Mock only; never the real API.
+# Fill rules (#373): read from GET /v1/regras, in the web order (expense, income,
+# transfer, inactive), with the transfer destination and the card plastic named.
+step "cli rules list (mock)"        expect_ok 'Conta Teste → Poupança Teste' rules list
+step "cli rules list --json (mock)" expect_json 'd.map((r) => r.id).join() === "71,74,72,73,75" && d[3].destinationAccountName === "Poupança Teste" && d[1].plasticName === "Adicional" && d[0].keywords.join("|") === "mercado teste|supermercado" && d[0].tagNames[0] === "Trabalho"' rules list --json
 step "cli cards list (mock)"                 expect_ok 'Cartão Teste' cards list
 step "cli cards invoice (mock)"              expect_ok 'Mercado' cards invoice -a 202 --month 2026-01
 # Bill total (-87.50) must ignore the payment (+100) listed among the items.
