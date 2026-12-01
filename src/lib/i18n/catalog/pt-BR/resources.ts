@@ -128,6 +128,17 @@ export const ptBRResources = {
   syncRunTimeoutOption: () => 'Segundos de espera por um status final depois da sincronização; 0 não espera',
   syncConnectionColumn: () => 'Conexão',
   syncConnectionAccountColumn: () => 'Conta da conexão',
+  syncLastUpdateColumn: () => 'Última atualização',
+  syncSuspended: () => 'Sincronização suspensa (não carrega transações)',
+  syncFinishedWithIssues: (statuses: string) =>
+    `Sincronização concluída com problemas: ${statuses}. O extrato pode estar incompleto.`,
+  importWarnConnectionOutdated: (id: number) => `A conexão ${id} está OUTDATED; o extrato pode estar incompleto.`,
+  importWarnConnectionNotToday: (id: number, when: string) =>
+    `A conexão ${id} não foi atualizada hoje (última atualização ${when}); o extrato pode não ter as transações recentes.`,
+  importWarnConnectionExecution: (id: number, execution: string) =>
+    `A conexão ${id} sincronizou por último com ${execution}; o extrato pode estar incompleto.`,
+  importWarnCannotLoadTransactions: (id: number) =>
+    `A conexão ${id} não pode carregar as transações desta conta (sincronização suspensa); o extrato pode estar incompleto.`,
   syncNoAccount: () => 'Sem conta',
   syncConnectionsHeader: (count: number) => `Conexões (${count})`,
   syncConfirmationOne: (id: number) =>
