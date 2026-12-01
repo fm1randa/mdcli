@@ -4,7 +4,7 @@ import { json } from './mock-http.js';
 // GET /v1/regras: every fill rule, as a bare array. The web app loads it
 // through cadastrosDatasource "regras", the one registry outside /cadastros
 // (mdb.js), with paginate=false. Synthetic values in the real shape
-// (issue #373 dogfooding): a transfer rule carries contaDestino, a card rule
+// (issue #373): a transfer rule carries contaDestino, a card rule
 // plastico; nome holds the keywords and may repeat descricao. Listed out of
 // the web order on purpose: the CLI sorts them as the web does.
 const RULES_PATH = '/api/v1/regras';

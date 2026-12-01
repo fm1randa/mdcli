@@ -4,7 +4,7 @@ import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE 
 import type { RulesResponse } from '../src/types/index.js';
 
 // #373: rules list reads GET /v1/regras, the web app's "Regras de
-// preenchimento", in its real shape (issue #373 dogfooding): IDs for the
+// preenchimento", in its real shape (issue #373): IDs for the
 // category, accounts, plastic and tags, the keywords in nome. Listed out of
 // order: the web shows the expense, income and transfer tabs, then the
 // inactive one, each sorted by descricao.
