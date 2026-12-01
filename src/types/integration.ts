@@ -31,8 +31,10 @@ export interface SyncRequestResponse {
   statusCheckWindow?: number;
 }
 
-/** d expense, r income, t transfer. */
+/** d expense, r income, t transfer: the key of the AI token. */
 type SuggestionKind = 'd' | 'r' | 't';
+/** The `_ca.c` buckets: d expense, r income, te incoming transfer, ts outgoing transfer (web `ja` map). */
+type SuggestionBucketKey = 'd' | 'r' | 'te' | 'ts';
 
 interface SuggestedField {
   v?: unknown;
@@ -62,8 +64,8 @@ interface CategoryAnnotation {
   d?: string;
   /** Learned keywords. The CLI does not read them. */
   t?: readonly LearnedKeyword[];
-  /** Suggested fields by kind. */
-  c?: Partial<Record<SuggestionKind, SuggestionBucket>>;
+  /** Suggested fields by bucket. A transfer reads `te` (value >= 0) or `ts` (value < 0), and `contaT` there. */
+  c?: Partial<Record<SuggestionBucketKey, SuggestionBucket>>;
 }
 
 /** One row of GET /v1/integracao/account/:connectionAccount/transactions. */

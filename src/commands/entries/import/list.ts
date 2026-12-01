@@ -8,6 +8,7 @@ import { logger } from '../../../utils/logger.js';
 import { cell, listCell } from '../../../utils/text.js';
 import { categoryCatalog, type CategoryCatalog } from '../category.js';
 import { fillAiCategories } from './ai.js';
+import { fillTransferCategories } from './transfer.js';
 import { invoiceItems } from './card-invoices.js';
 import { automaticLinks, candidatesFor, readExisting, type ExistingEntry, type ImportCandidate } from './candidates.js';
 import { toImportDocument, type ImportDocument, type BankTransactionRow, type SuggestedCategory } from './document.js';
@@ -117,6 +118,7 @@ export async function fillSuggestions(
 ): Promise<void> {
   const { document, payload } = loaded;
   await fillAiCategories(document, statementRows(payload).map(aiRequest), catalog);
+  await fillTransferCategories(document, catalog);
   await fillCategoryNames(document, catalog);
 }
 
@@ -258,7 +260,7 @@ function printStatement(document: ImportDocument): void {
       cell(bankTransaction.date),
       cell(bankTransaction.value, formatCurrency),
       cell(bankTransaction.bankDescription),
-      cell(categoryLabel(bankTransaction.suggestedCategory)),
+      cell(categoryLabel(bankTransaction.suggestedCategory, bankTransaction.transferAccount)),
       cell(bankTransaction.suggestedDescription),
       listCell(bankTransaction.suggestedTagIds),
       cell(bankTransaction.duplicateOf),
@@ -288,8 +290,10 @@ function actionLabel(row: BankTransactionRow): string {
   return row.action === 'import' && row.category === null ? 'needs-category' : row.action;
 }
 
-function categoryLabel(category: SuggestedCategory | null): string | null {
+/** The suggested category, then ` -> <account>` on a transfer, as the --edit line writes it. */
+function categoryLabel(category: SuggestedCategory | null, transferAccount: string | null): string | null {
   if (category === null) return null;
   const label = category.name ?? String(category.id);
-  return category.source === 'ai' ? `${label} (AI)` : label;
+  const named = category.source === 'ai' ? `${label} (AI)` : label;
+  return transferAccount === null ? named : `${named} -> ${transferAccount}`;
 }

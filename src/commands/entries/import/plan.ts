@@ -17,6 +17,8 @@ interface ImportedItem extends RunReference {
   categoryId: number;
   tagIds: number[];
   status: 'reconciled' | 'scheduled';
+  /** The other Account of a transfer; null for an expense or income. */
+  transferAccountId: number | null;
 }
 
 /** A linked Entry's side. With `sobrescrever` on (`applyOverwrite`), also the fields it replaces. */
@@ -226,6 +228,8 @@ export interface ImportChoice {
   value?: number;
   /** Replaces the suggested description. */
   description?: string;
+  /** The other Account: the row is written as a transfer, with a transfer category. */
+  transferAccountId?: number;
 }
 
 /** Adds a new Entry for the row to `run`, or returns why it cannot be created. */
@@ -239,13 +243,9 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
   if (row.value === null) return t('importNoBankValue');
   if (row.value === 0) return zeroValue();
   const value = choice.value ?? row.value;
-  if (category.tipo === 'd' && value > 0) {
-    return t('errorCategoryExpenseNegative', category.nome);
-  }
-  if (category.tipo === 'r' && value < 0) {
-    return t('errorCategoryIncomePositive', category.nome);
-  }
-  if (category.tipo === 't') return t('errorCategoryIsTransfer', category.nome);
+  const transferAccountId = choice.transferAccountId ?? null;
+  const problem = transferAccountId === null ? categoryProblem(category, value) : transferCategoryProblem(category);
+  if (problem !== null) return problem;
   run.imported.push({
     ...reference(row),
     date,
@@ -254,8 +254,22 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
     categoryId: category.id,
     tagIds: row.suggestedTagIds,
     status: date <= choice.today ? 'reconciled' : 'scheduled',
+    transferAccountId,
   });
   return null;
+}
+
+/** An expense or income: the category's tipo must match the sign, and a transfer category needs the other Account. */
+function categoryProblem(category: Category, value: number): string | null {
+  if (category.tipo === 'd' && value > 0) return t('errorCategoryExpenseNegative', category.nome);
+  if (category.tipo === 'r' && value < 0) return t('errorCategoryIncomePositive', category.nome);
+  if (category.tipo === 't') return t('errorCategoryIsTransfer', category.nome);
+  return null;
+}
+
+/** A transfer takes a transfer category, as the web forces one (mdb.js 20842-20844). */
+function transferCategoryProblem(category: Category): string | null {
+  return category.tipo === 't' ? null : t('errorTransferNeedsTransferCategory', category.nome);
 }
 
 export function reference(row: BankTransactionRow): RunReference {

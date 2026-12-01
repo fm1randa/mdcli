@@ -12,12 +12,14 @@ interface ParsedBankTransaction {
   categoryId: number | null;
   suggestedDescription: string | null;
   suggestedTagIds: number[];
+  transferAccountId: number | null;
 }
 
 export interface SuggestedCategory {
   id: number;
   name: string | null;
-  source: 'rule' | 'ai';
+  /** `transfer`: the default transfer category the web puts on a transfer whose category is not one. */
+  source: 'rule' | 'ai' | 'transfer';
 }
 
 /** The action a plan takes for one Bank Transaction; the list's default action uses the same names. */
@@ -40,6 +42,11 @@ export interface ImportSelectionItem {
   description: string | null;
   /** The Entry to conciliate with, or null. */
   entry: number | null;
+  /**
+   * Account id, alias, or exact name: with `import`, the row is written as a transfer between the
+   * imported Account and this one. The list writes the transfer rule's account (`contaT`).
+   */
+  transferAccount: string | null;
 }
 
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */
@@ -123,6 +130,7 @@ function readBankTransaction(value: unknown): ParsedBankTransaction {
     categoryId: learned.categoryId,
     suggestedDescription: learned.suggestedDescription,
     suggestedTagIds: learned.suggestedTagIds,
+    transferAccountId: learned.transferAccountId,
   };
 }
 
@@ -143,6 +151,7 @@ function toBankTransactionRow(item: ParsedBankTransaction, id: string | null): B
     category: suggestedCategory === null ? null : String(suggestedCategory.id),
     duplicateOf: null,
     entry: null,
+    transferAccount: item.transferAccountId === null ? null : String(item.transferAccountId),
     alreadyConciliated: false,
     candidates: [],
     action: 'import',

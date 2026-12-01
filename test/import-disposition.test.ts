@@ -38,6 +38,7 @@ function bankRow(overrides: Partial<BankTransactionRow> = {}): BankTransactionRo
     value: -12.5,
     description: 'Padaria',
     entry: null,
+    transferAccount: null,
     integrationId: 'padaria-1',
     date: today,
     bankDescription: 'Padaria',

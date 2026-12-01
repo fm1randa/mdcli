@@ -60,6 +60,7 @@ function tx(
     category: null,
     duplicateOf: null,
     entry: null,
+    transferAccount: null,
     alreadyConciliated: false,
     candidates: [],
     action: 'import',

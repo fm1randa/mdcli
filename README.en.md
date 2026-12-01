@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ bb08d6c (base: bb08d6cd060e3a5b793766c770d09a68c2846d36; readme-blob: b6e2cc77a465f70c152d1102988a1cfc75893b41); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 5bca45b (base: 5bca45bbb898f9287e903f50d3a91f1cbd13790b; readme-blob: 7181ec6221cc1e49de89188143854cacff2d6fd8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -454,10 +454,18 @@ mdcli entries import run --account principal --plan plan.json --yes
 # account's last statement date, at most 90 days back).
 # An import row without a category (neither a rule nor the AI suggested one)
 # makes the whole plan be refused.
+# Transfer: "transferAccount" (ID, alias, or name of the other account) imports
+# the row as a transfer, with a transfer category. When the web app's rule marks
+# the transaction as a transfer, the listing already carries the rule's account
+# in "transferAccount" (a positive value comes in from that account, a negative
+# one goes out to it). Credit cards and different currencies are left out, as in
+# entries create
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
 
 # Or in $EDITOR, in the style of git rebase -i: one line per transaction
 # (<command> <prefix> <date> <value> <category> | <description>). An error
-# reopens the editor with the message; deleting every line cancels
+# reopens the editor with the message; deleting every line cancels. A transfer
+# carries the other account after the category: <category> -> <account>
 mdcli entries import run --account principal --edit
 
 # Lists the bank connections and the accounts linked to each one

@@ -12,6 +12,8 @@ import { matchPrefix } from './plan.js';
 import { readEntryId } from './selection.js';
 
 const ERROR_MARK = '# error: ';
+/** Between the category and the other Account of a transfer: `<category> -> <account>`. */
+const TRANSFER_MARK = ' -> ';
 
 /**
  * The --edit file: one command line per Bank Transaction, candidates as comments above it, help below.
@@ -33,8 +35,9 @@ export function renderEditFile(document: ImportDocument, categories: readonly Ca
       }
     }
     const category = suggestedCategoryText(row, categories);
+    const transfer = row.transferAccount === null ? '' : `${TRANSFER_MARK}${row.transferAccount}`;
     const description = row.description ?? '';
-    out.push(`${defaultCommand(row)} ${row.date} ${amount(row.value)} ${category} | ${description}`);
+    out.push(`${defaultCommand(row)} ${row.date} ${amount(row.value)} ${category}${transfer} | ${description}`);
   }
   if (unusable.length > 0) out.push('', t('importEditLeftOut', unusable.join(', ')));
   const name = document.account.name ?? String(document.account.id);
@@ -43,6 +46,7 @@ export function renderEditFile(document: ImportDocument, categories: readonly Ca
     t('importEditImportFor', name, document.statement.start ?? '-', document.statement.end ?? '-'),
     t('importEditCommandsHeader'),
     t('importEditImportCommand'),
+    t('importEditTransferCommand'),
     t('importEditConciliateCommand'),
     t('importEditReconciledNote'),
     t('importEditSkipCommand'),
@@ -153,12 +157,17 @@ function parseLine(
     value,
     description: null,
     entry: null,
+    transferAccount: null,
   };
   if (action === 'import') {
     // Empty: the suggested description, then the bank text (planImport).
     if (description !== '') item.description = description;
-    const category = categoryText.trim();
+    const mark = categoryText.indexOf(TRANSFER_MARK.trim());
+    const category = (mark === -1 ? categoryText : categoryText.slice(0, mark)).trim();
     if (category !== '') item.category = keptSuggestion(row, category) ?? category;
+    const account = mark === -1 ? '' : categoryText.slice(mark + TRANSFER_MARK.trim().length).trim();
+    if (mark !== -1 && account === '') return t('importEditTransferAccountMissing', id);
+    if (account !== '') item.transferAccount = account;
   }
   if (action === 'conciliate' && entryText !== undefined) {
     const read = readEntryId(entryText);
