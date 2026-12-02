@@ -63,4 +63,11 @@ describe('gate scripts come from the base branch', () => {
     expectGateFromBase('prova.yml', 'prova.ts');
     expect(prepareStep('prova.yml')?.run ?? '').toContain('origin/main');
   });
+
+  test('the docs gate runs from the base worktree, never from the pull request (#387)', () => {
+    expectGateFromBase('prova.yml', 'docs-gate.ts');
+    const gate = stepRunning('prova.yml', 'docs-gate.ts');
+    expect(gate?.env?.PR_TITLE).toBe('${{ github.event.pull_request.title }}');
+    expect(gate?.env?.PR_BODY).toBe('${{ github.event.pull_request.body }}');
+  });
 });
