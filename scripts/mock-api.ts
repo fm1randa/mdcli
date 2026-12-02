@@ -1,6 +1,6 @@
 // Local HTTP server that mimics the Meu Dinheiro API for scripts/verify.sh.
 // Uses the same fixtures as the unit tests; never touches the real API.
-import type { Account, AccountsResponse, CategoriesResponse } from '../src/types/index.js';
+import type { Account, AccountsResponse, CategoriesResponse, TagsResponse } from '../src/types/index.js';
 import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
@@ -64,6 +64,14 @@ const MOCK_CATEGORIES: CategoriesResponse = {
     { ...CATEGORIES_RESPONSE.items[4], id: 44, nome: 'Casa', nomeRel: 'Casa', _ordenacao: 'CASA' },
   ],
 };
+
+// Two active tags with the same name (any case): entries create --tags refuses
+// the name as ambiguous, as the import does (#382). 502 Pessoal is inactive.
+const MOCK_TAGS: TagsResponse = [
+  ...TAGS_RESPONSE,
+  { id: 504, nome: 'Mercado', status: true, cor: '00FF00' },
+  { id: 505, nome: 'mercado', status: true, cor: '0000FF' },
+];
 
 const MOCK_ACCOUNTS: AccountsResponse = {
   ...ACCOUNTS_RESPONSE,
@@ -153,7 +161,7 @@ const server = Bun.serve({
       return json<'GET /v1/cadastros/categorias'>(MOCK_CATEGORIES);
     }
     if (url.pathname === TAGS_PATH && req.method === 'GET') {
-      return json<'GET /v1/cadastros/tags'>(TAGS_RESPONSE);
+      return json<'GET /v1/cadastros/tags'>(MOCK_TAGS);
     }
     if (url.pathname.startsWith('/api/v1/cartoes/')) {
       const paid = await invoicePaymentRoute(req, url.pathname);

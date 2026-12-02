@@ -2,11 +2,11 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccountById, fetchCategories, isCreditCard } from '../../lib/api.js';
 import { resolveAccountOrExit } from '../account-id.js';
-import type { Account } from '../../types/index.js';
+import type { Account, Category } from '../../types/index.js';
 
 // tipoL of the system "Transferência" category, the one the web app picks
 // for a new transfer when the user leaves the category empty.
-export const TRANSFER_CATEGORY_TIPO_L = 15;
+const TRANSFER_CATEGORY_TIPO_L = 15;
 
 /**
  * Validates --to-account for `entries create -T transfer` and returns the
@@ -43,11 +43,19 @@ export function transferAccountsProblem(origin: Account, destination: Account): 
   return null;
 }
 
-/** The category the web app defaults a new transfer to. */
+/**
+ * The category the web app defaults a transfer to, in the entry form and in the import (mdb.js 21282,
+ * 46152): the active category of tipoL 15. Null when the catalog has none: there is nothing to default
+ * to, so `entries create -T transfer` without --category refuses, and an import row keeps its own category.
+ */
+export function findTransferCategory(categories: readonly Category[]): Category | null {
+  return categories.find((category) => category.tipoL === TRANSFER_CATEGORY_TIPO_L && category.status) ?? null;
+}
+
+/** The category the web app defaults a new transfer to; exits when the catalog has none. */
 export async function defaultTransferCategory(): Promise<number> {
-  const { items } = await fetchCategories();
-  const category = items.find((c) => c.tipoL === TRANSFER_CATEGORY_TIPO_L && c.status);
-  if (!category) {
+  const category = findTransferCategory((await fetchCategories()).items);
+  if (category === null) {
     exitWithError(t('errorNoTransferCategory'));
   }
   return category.id;

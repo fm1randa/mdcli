@@ -7,9 +7,9 @@
   "no-bare-process-exit": {
     "scripts/**": "exitAfterFlush() lives in the CLI's src/utils/action.ts; the gates are short Bun scripts that print and exit with their own status (risk.ts exits 2)."
   },
-  "no-category-name-resolution": {
-    "test/**": "Tests drive category resolution through the CLI or the single owner; fixtures name categories but do not reimplement the lookup.",
-    "scripts/**": "scripts/ never resolves a category the user named; the mock answers category requests by id."
+  "no-registry-name-resolution": {
+    "test/**": "Tests drive category and tag resolution through the CLI or the single owner; fixtures name records but do not reimplement the lookup.",
+    "scripts/**": "scripts/ never resolves a record the user named; the mock answers category and tag requests by id."
   },
   "no-due-anchor-fallback": {
     "test/**": "Tests build card fixtures that name proximoVencimento to prove the missing-date behavior; production reads go through card-invoice.ts.",
