@@ -2,7 +2,7 @@ import { fetchWebConfig } from '../../../lib/api.js';
 import { t } from '../../../lib/i18n/index.js';
 import { asRecord } from '../../../lib/payload.js';
 import { exitWithError } from '../../../utils/action.js';
-import type { OverwriteSource } from './plan.js';
+import type { OverwriteSource } from './run-document.js';
 
 /**
  * The web's automatic linking setting (`v2_conciliacao.c`, mdb.js 21526-21530): 1 never, 2 the same

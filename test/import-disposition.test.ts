@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { emptyRun, planImport, planRun } from '../src/commands/entries/import/plan.js';
+import { planImport, planRun } from '../src/commands/entries/import/plan.js';
+import { emptyRun, runJson } from '../src/commands/entries/import/run-document.js';
 import type { BankTransactionRow, ImportDocument } from '../src/commands/entries/import/document.js';
 import type { ImportCandidate } from '../src/commands/entries/import/candidates.js';
 import type { Category } from '../src/types/index.js';
@@ -97,7 +98,7 @@ describe('import row disposition', () => {
     });
     const run = planRun(statement(), selection([row]));
 
-    expect(run.conciliated).toEqual([
+    expect(runJson(run).conciliated).toEqual([
       expect.objectContaining({ integrationId: 'padaria-1', entryId: 7 }),
     ]);
     expect(run.imported).toHaveLength(0);

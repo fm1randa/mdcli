@@ -2,7 +2,7 @@ import { fetchWebConfig } from '../../../lib/api.js';
 import { asRecord } from '../../../lib/payload.js';
 import { overwrittenFields, type ExistingEntry } from './candidates.js';
 import type { ImportDocument } from './document.js';
-import type { Overwrite, RunDocument } from './plan.js';
+import type { Overwrite, RunDocument } from './run-document.js';
 
 /** The web default (`getConfig("conciliacao", {o: "d", s: false, sd: false})`), used when the preference cannot be read. */
 const DEFAULT_OVERWRITE: Overwrite = { value: false, description: false, valueSource: 'default', descriptionSource: 'default' };
@@ -57,16 +57,17 @@ export function applyOverwrite(run: RunDocument, overwrite: Overwrite, sources: 
   const { document } = sources;
   for (const item of run.conciliated) {
     // A group (`agrupar`) carries each Entry's own fields; the server's overwrite of it is not previewed.
-    if (item.group !== undefined) continue;
+    const { link } = item;
+    if (link.kind === 'group') continue;
     const index = document.transactions.findIndex((transaction) => transaction.integrationId === item.integrationId);
     if (overwrite.description && (item.before.description === null || item.before.description === '')) {
       item.after.description = document.transactions[index]?.description ?? item.before.description;
     }
     if (!overwrite.value) continue;
-    const entry = sources.existing.get(item.entryId);
+    const entry = sources.existing.get(link.entryId);
     const before = entry?.fields ?? overwrittenFields(null);
-    item.wasReconciled = entry?.reconciled === true;
+    link.wasReconciled = entry?.reconciled === true;
     Object.assign(item.before, before);
-    Object.assign(item.after, item.wasReconciled ? before : overwrittenFields(asRecord(sources.statementRows[index]), before));
+    Object.assign(item.after, link.wasReconciled ? before : overwrittenFields(asRecord(sources.statementRows[index]), before));
   }
 }

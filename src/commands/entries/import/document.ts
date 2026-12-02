@@ -50,19 +50,26 @@ export interface ImportSelectionItem {
 }
 
 /**
- * A selected item as `--plan` and `--edit` write it: the list's contract plus the fields only the
- * user writes. The list leaves them out, so its `--json` and the plans made from it stay as they were.
+ * The Entries a plan item names, read from the file's `entry` or `entries`: none (a `conciliate`
+ * takes the automatically linked one), one, or two or more linked to the one Bank Transaction as
+ * the web's `agrupar`, whose values add up to the bank value. The files refuse both keys at once.
  */
-export interface ImportPlanItem extends ImportSelectionItem {
+export type PlanLink =
+  | { kind: 'none' }
+  | { kind: 'one'; entry: number }
+  | { kind: 'group'; entries: number[] };
+
+/**
+ * A selected item as `--plan` and `--edit` write it: the list's contract, with `entry` read as the
+ * link, plus the fields only the user writes. The list leaves them out, so its `--json` and the plans
+ * made from it stay as they were.
+ */
+export interface ImportPlanItem extends Omit<ImportSelectionItem, 'entry'> {
+  link: PlanLink;
   /** Replaces the Entry's `observacoes` (the web's "Observações"); null keeps what the run would send. */
   notes: string | null;
   /** Tag ids, aliases, or names that replace the suggested tags of an `import`; null keeps the suggestion. */
   tags: string[] | null;
-  /**
-   * Two or more Entries a `conciliate` links to the one Bank Transaction, as the web's `agrupar`;
-   * their values add up to the bank value. Null links one Entry (`entry`).
-   */
-  entries: number[] | null;
 }
 
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */

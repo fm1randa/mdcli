@@ -8,7 +8,7 @@ import {
   type ImportPlanItem,
   type BankTransactionRow,
 } from './document.js';
-import { matchPrefix } from './plan.js';
+import { matchPrefix } from './prefix.js';
 import { readEntryId } from './selection.js';
 
 const ERROR_MARK = '# error: ';
@@ -188,11 +188,10 @@ function parseLine(
     category: null,
     value,
     description: null,
-    entry: null,
     transferAccount: null,
+    link: { kind: 'none' },
     notes: null,
     tags: null,
-    entries: null,
   };
   if (action === 'import') {
     // Empty: the suggested description, then the bank text (planImport).
@@ -212,8 +211,7 @@ function parseLine(
       ids.push(read.entry);
     }
     if (new Set(ids).size !== ids.length) return t('importEditRepeatedEntry', id);
-    if (ids.length === 1) item.entry = ids[0];
-    else item.entries = ids;
+    item.link = ids.length === 1 ? { kind: 'one', entry: ids[0] } : { kind: 'group', entries: ids };
   }
   return { row, item };
 }
