@@ -3,6 +3,7 @@ import { diffAgainst, git, gitQuiet, parseValueFlag, parseValueFlags, repoRoot, 
 import { decideGate } from './fails-on-main-exemption.js';
 import { changesProduct } from './new-tests-fail-on-main.js';
 import { checkProva } from './prova.js';
+import { decideDocs, describeDocs } from './docs-gate.js';
 import { classifyRisk, type RiskReason } from './risk.js';
 import { mergeSurfaces, writeSurface, writeSurfaceAt, type WriteSurface } from './write-surface.js';
 
@@ -112,8 +113,17 @@ const PROVA_GATE: Gate = {
   },
 };
 
+const DOCS_GATE: Gate = {
+  name: 'docs',
+  decide(commit) {
+    const decision = decideDocs(commit.subject, commit.body, commit.diff);
+    const fired = decision.kind !== 'not-feat' && decision.kind !== 'no-visible-text';
+    return { gate: 'docs', fired, detail: describeDocs(decision) };
+  },
+};
+
 /** The registry a new gate joins, with its own decide() over a commit. */
-const GATES: readonly Gate[] = [RISK_GATE, FAILS_ON_MAIN_GATE, PROVA_GATE];
+const GATES: readonly Gate[] = [RISK_GATE, FAILS_ON_MAIN_GATE, PROVA_GATE, DOCS_GATE];
 
 export function replayGates(commits: readonly CommitInput[], gates: readonly Gate[] = GATES): ReplayReport {
   const replayed = commits.map((commit) => ({

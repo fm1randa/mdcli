@@ -63,6 +63,10 @@ _Avoid_: "mode", "basis", "competência" alone for the flag value (the CLI surfa
 A link between a bank and Meu Dinheiro through the web app's bank integration (Integração bancária). A Connection has zero or more Accounts (a checking account and its card can share one). Each bank-side account is a connection account, optionally linked to an Account. **Sync** asks the bank for new data through the Connection (the web's "Atualizar conexão"), at most 3 times a day per connector.
 _Avoid_: "integration" for a single link (the integration is the feature; a Connection is one bank link)
 
+**Connection health**:
+What a Connection says about its last Sync, as `sync list` shows it: the **status** (`UPDATED`, `OUTDATED`, `UPDATING`, `WAITING_USER_INPUT`...), the **execution status** of the last run (`executionStatus`: `SUCCESS`, or e.g. `PARTIAL_SUCCESS`, which finished with problems) with the bank's description (`statusDescription`), and the **last update** (`lastUpdatedAt`). A connection account whose transactions the bank side stopped loading (`canLoadTransactions: false`) is **Sync suspended** (the web's "Sincronização suspensa"). `sync run` warns when a final status ran without `SUCCESS`, and the Import warns on stderr, like the web's import dialog, when the Connection is `OUTDATED`, was not updated today, last ran without `SUCCESS` or has its Sync suspended: the statement may be incomplete.
+_Avoid_: "status" alone for the execution status (a Connection can be `UPDATED` and still `PARTIAL_SUCCESS`)
+
 **Bank Transaction**:
 A movement the bank reported through a Connection that may not be an Entry yet. It has the bank's identifier, a description, a value and a date, but no Entry ID and no Status.
 _Avoid_: "transaction" alone, "entry" (an Entry is what exists in Meu Dinheiro)
@@ -70,6 +74,18 @@ _Avoid_: "transaction" alone, "entry" (an Entry is what exists in Meu Dinheiro)
 **Import**:
 Turning selected Bank Transactions into Entries, each with a Category. As in the web app, an Import is all or nothing: it runs only when every selected Bank Transaction has a Category. A Bank Transaction that matches an existing Entry (same Account and value, date within 2 days) already exists and is not imported again: as in the web, it is linked to at most one such Entry, and each Entry to at most one Bank Transaction. By default the Import offers the new Bank Transactions the Connection reports (its summary, the web's import badge); a Connection read without a Sync rarely has one, and then the Import loads the statement like the web's import button: everything since the Account's last statement date (`dataUltimoExtrato`), or 90 days ago if that is earlier or missing, already imported or not. `--since` loads everything since another date; a plan written by `import list --json` carries that date, and `import run --plan` uses it unless the run passes its own `--since`. The web calls this screen "Conciliação bancária", but importing is not the Reconciled Status: an imported Entry dated today or earlier simply starts as Reconciled.
 _Avoid_: "conciliação", "reconcile" for the act of importing (Reconciled is a Status)
+
+**Group**:
+Linking one Bank Transaction to two or more existing Entries at once, the web's "agrupar": the web accepts it only when the Entries' values, signed, add up to the bank value, so a different sum refuses the plan. The Import never groups on its own; it is chosen by hand, with `"entries": [id, id]` on a `conciliate` in a plan, or comma-separated IDs (`conciliate <prefix> 12345,12346 ...`) in `--edit`. The Entries come from the conciliation search window, and an Entry in a Group is linked to no other Bank Transaction of the run.
+_Avoid_: "split" (that divides one Entry), "merge"
+
+**Import preferences**:
+The import settings the web keeps in the user's preferences (`v2_conciliacao`, `importArq`), which every Import follows: the automatic linking mode (never, the same date, up to 1 day apart, up to 2 days apart, the default), whether Fill rules classify the Bank Transactions, whether AI suggests a category (the web asks it only with Fill rules on), and "Salvar descrição original como Observações". `--auto-link never|same-day|1-day|2-days`, `--rules`/`--no-rules`, `--ai`/`--no-ai` and `--notes-from-description`/`--no-notes-from-description` change one for that run only and never write the preference back; the run reports each value and its source (preference, flag or default).
+_Avoid_: "config" for these (the local config file holds Aliases and the Name cache, not these settings)
+
+**Fill rule**:
+A rule of the web's Regras de preenchimento (`GET /v1/regras`): keywords matched against a Bank Transaction's description that fill its Category, description, Account (origin and destination for a transfer; a plastic for a card rule) and Tags on Import, when the Import preferences have rules on. Each has a type (expense, income or transfer) and can be inactive. `rules list` reads them in the web's order, by type and then the inactive ones, each sorted by description; the CLI does not create or edit them.
+_Avoid_: "regra" (Portuguese only), "category rule" (a Fill rule fills more than the Category)
 
 **Alias**:
 A user-defined short string mapped to exactly one Account, Category, or Tag ID. Stored locally in `~/.config/mdcli/mdcli.config.json`. Aliases are offline — no API call needed to resolve them.

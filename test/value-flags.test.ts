@@ -14,6 +14,7 @@ const CASES: { script: string; argv: string[]; error: string }[] = [
   { script: 'check-private-messages.ts', argv: ['--body-file', '--base', 'HEAD'], error: '--body-file needs a file' },
   { script: 'risk.ts', argv: ['--diff', '--unknown'], error: '--diff needs a file' },
   { script: 'prova.ts', argv: ['--body-file', '--diff', 'x.diff'], error: '--body-file needs a file' },
+  { script: 'docs-gate.ts', argv: ['--title', '--diff', 'x.diff'], error: '--title needs a PR title' },
   { script: 'new-tests-fail-on-main.ts', argv: ['--files', '--repeat', '1'], error: '--files needs a comma-separated list of test files' },
   { script: 'replay-gates.ts', argv: ['--gate', '--json'], error: '--gate needs a name' },
   { script: 'risk-label.ts', argv: ['--report', '--json'], error: '--report needs a file' },

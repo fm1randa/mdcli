@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ cf45024 (base: cf45024baf39a9560f61d3d7c6d420457c69f571; readme-blob: be404c9103620dc80791d8c2f3174fcd040fcf49); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 6539a0a (base: 6539a0a8317739939611e026d859ac5a2971117a; readme-blob: c453713e1192778ad4d2cfc85c92267186064628); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -414,7 +414,10 @@ mdcli entries delete 12345 --scope following
 # they may be reconciled with. Read-only. Without --since, loads what the
 # connection reports as new; without that, the statement since the account's
 # last statement date (at most 90 days ago). The prefix identifies each
-# transaction in the commands below, like a git commit prefix
+# transaction in the commands below, like a git commit prefix. Like the web
+# app's warning, list and run warn on stderr when the statement may be
+# incomplete: the connection is OUTDATED, was not updated today, finished its
+# last run with a problem (e.g. PARTIAL_SUCCESS) or has its Sync suspended
 mdcli entries import list --account principal
 mdcli entries import list --account principal --since 2026-10-01 --json
 
@@ -494,14 +497,20 @@ mdcli entries import run --account principal --plan plan.json --yes
 # several comma-separated IDs (conciliate <prefix> 12345,12346 ...) groups them
 mdcli entries import run --account principal --edit
 
-# Lists the bank connections and the accounts linked to each one
+# Lists the bank connections and the accounts linked to each one, with the
+# connection's status, its last run's status and the bank's description (e.g.
+# UPDATED (PARTIAL_SUCCESS)) and the last update. An account whose transactions
+# the bank does not let load shows as "Sync suspended" ("Sincronização suspensa").
+# --json also carries executionStatus, statusDescription, lastUpdatedAt,
+# nextUpdateAt, the connector and, per account, canLoadTransactions
 mdcli sync list
 
 # Requests an update (sync) of an account's connection, or of all of them. Each
 # connector accepts at most 3 per day, so it asks for confirmation. The CLI waits
 # for the final status (default: 120s, --timeout <seconds>) showing progress,
 # ends with the final status and exits 1 when the connection is still UPDATING
-# at the limit. --timeout 0 only requests the Sync and prints the current status.
+# at the limit. A final status whose run was not SUCCESS warns that it finished
+# with problems. --timeout 0 only requests the Sync and prints the current status.
 mdcli sync run principal
 mdcli sync run all --yes --timeout 300
 mdcli sync run principal --timeout 0
