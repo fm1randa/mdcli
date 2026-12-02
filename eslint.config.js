@@ -153,10 +153,10 @@ export default tseslint.config(
     rules: { "local/no-type-sign-ternary": "error" },
   },
   {
-    // A category name is resolved only in src/lib/category-resolution.ts.
+    // A category or tag name is resolved only in its owner in src/lib/.
     files: ["src/**/*.ts"],
-    ignores: ["src/lib/category-resolution.ts"],
-    rules: { "local/no-category-name-resolution": "error" },
+    ignores: ["src/lib/category-resolution.ts", "src/lib/tag-resolution.ts"],
+    rules: { "local/no-registry-name-resolution": "error" },
   },
   {
     // --since accepts only the last 90 days: tests pass a date relative to today.

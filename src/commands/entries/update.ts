@@ -3,7 +3,7 @@ import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { updateEntry, fetchEntry } from '../../lib/api.js';
-import { resolveTags } from './tags.js';
+import { resolveTagsToWrite } from './tags.js';
 import { describeCategoryTypeMismatch, findCategory, resolveEntryCategory } from './category.js';
 import type { Category, CreateEntryResponse, Entry, UpdateEntryPayload } from '../../types/index.js';
 import { parseEntryType, warnScheduledAlias } from './create.js';
@@ -155,7 +155,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const category = options.category !== undefined ? await resolveEntryCategory(options.category) : null;
   const categoryId = category?.id ?? null;
 
-  const tagIds = options.tags !== undefined ? await resolveTags(options.tags) : undefined;
+  const tagIds = options.tags !== undefined ? await resolveTagsToWrite(options.tags) : undefined;
   const accountId = options.account !== undefined ? await resolveAccountOrExit(options.account) : undefined;
   const toAccountId = options.toAccount !== undefined ? await resolveAccountOrExit(options.toAccount) : undefined;
 

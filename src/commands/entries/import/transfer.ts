@@ -1,20 +1,20 @@
 import { fetchAccountById } from '../../../lib/api.js';
 import { resolveId } from '../../../lib/aliases.js';
 import { t } from '../../../lib/i18n/index.js';
-import { TRANSFER_CATEGORY_TIPO_L, transferAccountsProblem } from '../create-transfer.js';
+import { findTransferCategory, transferAccountsProblem } from '../create-transfer.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportDocument, ImportSelectionItem } from './document.js';
 
 /**
  * A row the rule makes a transfer (it names `contaT`) takes a transfer category: the web replaces a
- * suggestion of another tipo, or none, by the default transfer category, tipoL 15 (mdb.js 20842-20844, 21282).
+ * suggestion of another tipo, or none, by the default transfer category, `findTransferCategory` (mdb.js 20842-20844, 21282).
  */
 export async function fillTransferCategories(document: ImportDocument, catalog: CategoryCatalog): Promise<void> {
   const rows = document.transactions.filter((row) => row.transferAccount !== null);
   if (rows.length === 0) return;
   const categories = await catalog();
-  const fallback = categories.find((category) => category.tipoL === TRANSFER_CATEGORY_TIPO_L && category.status);
-  if (fallback === undefined) return;
+  const fallback = findTransferCategory(categories);
+  if (fallback === null) return;
   for (const row of rows) {
     const suggested = categories.find((category) => category.id === row.suggestedCategory?.id);
     if (suggested?.tipo === 't') continue;

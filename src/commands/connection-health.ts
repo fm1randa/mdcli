@@ -1,19 +1,10 @@
 import chalk from 'chalk';
 import { t } from '../lib/i18n/index.js';
 import { toLocalDateString, today } from '../lib/dates.js';
+import type { ConnectionHealth } from '../lib/payload.js';
 
 /** The executionStatus of a Sync that ran without problems; any other value is not a clean success. */
 const CLEAN_EXECUTION = 'SUCCESS';
-
-/** What the connections payload says about how a Connection last synced. A field it did not send stays null. */
-export interface ConnectionHealth {
-  status: string | null;
-  executionStatus: string | null;
-  statusDescription: string | null;
-  lastUpdatedAt: string | null;
-  /** The connection account's `canLoadTransactions`; false is the web's "Sincronização suspensa". */
-  canLoadTransactions: boolean | null;
-}
 
 /** True when the payload names an executionStatus other than SUCCESS. An absent one is not a problem. */
 export function executionIssue(executionStatus: string | null): boolean {

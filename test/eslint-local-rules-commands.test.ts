@@ -25,7 +25,7 @@ async function localRules(code: string, filePath: string): Promise<string[]> {
   return result.messages.flatMap((m) => (m.ruleId?.startsWith('local/') ? [m.ruleId] : []));
 }
 
-describe('local/no-category-name-resolution', () => {
+describe('local/no-registry-name-resolution', () => {
   // The two copies #182 found: entries create/update (#77) and categories
   // --move-to (#172) each filtered the catalog by active status and name.
   const declarations = 'declare const items: { id: number; nome: string; status: boolean }[];\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;';
@@ -34,12 +34,26 @@ describe('local/no-category-name-resolution', () => {
   const owner = 'src/lib/category-resolution.ts';
 
   test('fires on both old name filters in src/commands', async () => {
-    expect(await localRules(entriesCopy, 'src/commands/entries/category.ts')).toEqual(['local/no-category-name-resolution']);
-    expect(await localRules(categoriesCopy, 'src/commands/categories.ts')).toEqual(['local/no-category-name-resolution']);
+    expect(await localRules(entriesCopy, 'src/commands/entries/category.ts')).toEqual(['local/no-registry-name-resolution']);
+    expect(await localRules(categoriesCopy, 'src/commands/categories.ts')).toEqual(['local/no-registry-name-resolution']);
+  });
+
+  // #382: the import's tag check split the name match and the status check
+  // into two .filter callbacks, which the per-callback scope did not see.
+  const splitFilters = `${declarations}\nexport function check(): number | undefined {\n  const same = items.filter((tag) => sameName(tag.nome, input));\n  const active = same.filter((tag) => tag.status);\n  return active[0]?.id;\n}`;
+  const accountCopy = `${declarations}\ndeclare function isActiveAccount(a: { status: boolean }): boolean;\nexport function pick(): number | undefined {\n  return items.filter((a) => sameName(a.nome, input)).find(isActiveAccount)?.id;\n}`;
+
+  test('fires on a name match and a status check split across callbacks of one function', async () => {
+    expect(await localRules(splitFilters, 'src/commands/entries/import/tags.ts')).toEqual(['local/no-registry-name-resolution']);
+  });
+
+  test('fires on an account name match checked by the account status helper', async () => {
+    expect(await localRules(accountCopy, 'src/commands/account-id.ts')).toEqual(['local/no-registry-name-resolution']);
   });
 
   test('does not fire in the owner or on name matching without a status check', async () => {
     expect(await localRules(categoriesCopy, owner)).toEqual([]);
+    expect(await localRules(splitFilters, 'src/lib/tag-resolution.ts')).toEqual([]);
     expect(await localRules(`${declarations}\nexport const same = sameName('Moradia', input);`, 'src/commands/entries/import/edit-file.ts')).toEqual([]);
   });
 });
