@@ -76,7 +76,7 @@ export function describeDocs(decision: DocsDecision): string {
   }
 }
 
-export function docsGatePasses(decision: DocsDecision): boolean {
+function docsGatePasses(decision: DocsDecision): boolean {
   return decision.kind !== 'missing' && decision.kind !== 'invalid-exemption';
 }
 
