@@ -129,6 +129,22 @@ describe('entries import run: an entry of a group belongs to one row', () => {
     expect(result.stderr).toContain('bbbb2222: entry 4242 is already linked to aaaa1111.');
     expect(mutations(api)).toEqual([]);
   });
+
+  test('a group that names an entry another row already links is refused, whatever the row order', async () => {
+    mockStatement(api, [
+      { integrationId: 'bbbb2222-2222-4000-8000-000000000002', descricao: 'Mercado Parte', valor: -10, data: '2026-10-07', moeda: 1 },
+      { integrationId: TX1, descricao: 'Mercado Ficticio', valor: -30, data: '2026-10-08', moeda: 1 },
+    ]);
+
+    const result = await plan([
+      { id: 'bbbb2222', action: 'conciliate', entry: 4242 },
+      { id: 'aaaa1111', action: 'conciliate', entries: [4242, 4243] },
+    ]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('aaaa1111: entry 4242 is already linked to bbbb2222.');
+    expect(mutations(api)).toEqual([]);
+  });
 });
 
 describe('entries import run --edit: conciliate with several entries', () => {
@@ -143,5 +159,25 @@ describe('entries import run --edit: conciliate with several entries', () => {
     expect(result.exitCode).toBe(0);
     expect(fake.seen(1)).toContain('#   conciliate <prefix> [<entryId>[,<entryId>...]] <date> <value> <category> | <description>');
     expect(linked()).toEqual(GROUPED);
+  });
+
+  test('the same entry twice in one line is refused, even when twice its value is the bank value', async () => {
+    // 4245 (-15) twice adds up to TX1 (-30): only the repeated-entry refusal stops the write.
+    api.on('GET /v2/lancamentos', {
+      list: [candidate({ id: 4245, descricao: 'Metade', valor: -15, dataPrevista: '2026-10-08' })],
+      meta: { total: 1, page: 1, pageSize: 500 },
+    });
+    const line = 'conciliate aaaa1111 4245,4245 2026-10-08 -30 | Mercado Ficticio\n';
+
+    const result = await runCli(['entries', 'import', 'run', '-a', '201', '--since', SINCE, '--edit', '--yes'], {
+      home,
+      api,
+      extraEnv: { EDITOR: fake.script([line, null]) },
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(fake.seen(2)).toStartWith('# error: aaaa1111: the same entry appears twice.\n');
+    expect(result.stderr).toContain('aaaa1111: the same entry appears twice.');
+    expect(mutations(api)).toEqual([]);
   });
 });

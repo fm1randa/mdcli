@@ -98,6 +98,8 @@ A PR labeled `risco` follows the two rules above. A `/tstack:full-send` session 
 
 Do not write tautological tests: a test is tautological when it only re-asserts a mock or stub, re-implements the code under test, asserts constants or types, or cannot fail when the behavior breaks. The `fails-on-main` CI job runs every new or changed test in a `feat`/`fix` PR that changes `src/` or `bin/` against `origin/main` three times and fails when it passes in any run. A behavior-preserving PR is exempt: a title starting with `refactor`, `test` or `chore`, or a visible line `Fails-on-main: isento — <reason>` in the body. The job summary names the exemption and its reason, so the skip is never silent (issue #237).
 
+Every refusal that the `entries import run` plan or edit file adds (`src/commands/entries/import/plan.ts`, `src/commands/entries/import/edit-file.ts`, and their helpers) lands with a behavior test through the CLI against the mock that fails when the refusal is removed: pick inputs that the rest of the plan would accept, so that without the refusal the run writes (#383). The PR's Prova shows that test failing with the refusal removed and passing with it.
+
 A test that asserts a collection is empty passes just as well when the collection or its matcher is broken. Pair every "no hits" assertion with a positive control against the same production constant and a literal expected value, as `test/private-terms.test.ts` does for the guard.
 
 ## Private data
