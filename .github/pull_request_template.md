@@ -19,6 +19,7 @@ Closes #n
 ## Checklist
 
 - [ ] Se a mudança introduz ou altera um termo do domínio, o `GLOSSARY.md` foi atualizado neste PR.
+- [ ] Se o PR é `feat` e muda texto que a CLI mostra (`src/lib/i18n/`, que também guarda o help), o `README.md` e o `README.en.md` (ou o `GLOSSARY.md`) foram atualizados neste PR, ou o corpo traz a linha `Docs: isento — <motivo>`. O check `prova` reprova sem um dos dois.
 
 ## Verificação
 

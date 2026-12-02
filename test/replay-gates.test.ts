@@ -57,14 +57,14 @@ describe('replayGates', () => {
       const verdicts = (sha: string): Record<string, boolean> =>
         Object.fromEntries(bySha.get(sha)!.decisions.map((decision) => [decision.gate, decision.fired]));
 
-      expect(verdicts(shas.risky)).toEqual({ risk: true, 'fails-on-main': true, prova: true });
-      expect(verdicts(shas.comment)).toEqual({ risk: false, 'fails-on-main': false, prova: false });
-      expect(verdicts(shas.docs)).toEqual({ risk: false, 'fails-on-main': false, prova: false });
+      expect(verdicts(shas.risky)).toEqual({ risk: true, 'fails-on-main': true, prova: true, docs: false });
+      expect(verdicts(shas.comment)).toEqual({ risk: false, 'fails-on-main': false, prova: false, docs: false });
+      expect(verdicts(shas.docs)).toEqual({ risk: false, 'fails-on-main': false, prova: false, docs: false });
 
       const riskyDetail = bySha.get(shas.risky)!.decisions.find((decision) => decision.gate === 'risk')!.detail;
       expect(riskyDetail).toContain('src/lib/api.ts (write): data write behavior changed');
       expect(report.fired).toBe(3);
-      expect(report.skipped).toBe(6);
+      expect(report.skipped).toBe(9);
     });
   });
 
@@ -150,7 +150,7 @@ describe('replay-gates CLI', () => {
       });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain('unknown gate: nope (known: risk, fails-on-main, prova)');
+      expect(result.stderr).toContain('unknown gate: nope (known: risk, fails-on-main, prova, docs)');
     });
   });
 });
