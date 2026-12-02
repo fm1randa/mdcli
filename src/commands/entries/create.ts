@@ -4,7 +4,7 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { createEntry, fetchAccountById, isCreditCard } from '../../lib/api.js';
 import { resolveAccountOrExit } from '../account-id.js';
-import { resolveTags } from './tags.js';
+import { resolveTagsToWrite } from './tags.js';
 import { describeCategoryTypeMismatch, resolveEntryCategory } from './category.js';
 import type { CreateEntryPayload } from '../../types/index.js';
 import { describeStatus } from './format.js';
@@ -116,7 +116,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
       exitWithError(describeCategoryTypeMismatch(category.category, tipo));
     }
   }
-  const tagIds = options.tags ? await resolveTags(options.tags) : [];
+  const tagIds = options.tags ? await resolveTagsToWrite(options.tags) : [];
 
   // Credit card accounts reject the payload unless dataCompetencia is present.
   // Regular accounts already work without it, so only cards get the extra field.

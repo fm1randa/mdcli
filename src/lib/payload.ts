@@ -34,3 +34,32 @@ export function idOrNull(value: unknown): number | null {
 export function booleanOrNull(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
 }
+
+/** What the connections payload says about how a Connection last synced. A field it did not send stays null. */
+export interface ConnectionHealth {
+  status: string | null;
+  executionStatus: string | null;
+  statusDescription: string | null;
+  lastUpdatedAt: string | null;
+  /** The connection account's `canLoadTransactions`; false is the web's "Sincronização suspensa". */
+  canLoadTransactions: boolean | null;
+}
+
+/** A connection account's `canLoadTransactions` (`accounts[]` of a Connection). */
+export function canLoadTransactions(account: Record<string, unknown> | null): boolean | null {
+  return booleanOrNull(account?.canLoadTransactions);
+}
+
+/** The health fields of one Connection of GET /v1/integracao/connections and, when given, one of its connection accounts. */
+export function readConnectionHealth(
+  connection: Record<string, unknown>,
+  account: Record<string, unknown> | null,
+): ConnectionHealth {
+  return {
+    status: textOrNull(connection.status),
+    executionStatus: textOrNull(connection.executionStatus),
+    statusDescription: textOrNull(connection.statusDescription),
+    lastUpdatedAt: textOrNull(connection.lastUpdatedAt),
+    canLoadTransactions: canLoadTransactions(account),
+  };
+}

@@ -4,7 +4,7 @@ import noAmbientClock from "./no-ambient-clock.js";
 import noBareProcessExit from "./no-bare-process-exit.js";
 import noBrandCast from "./no-brand-cast.js";
 import disableDirectiveDescription from "./disable-directive-description.js";
-import noCategoryNameResolution from "./no-category-name-resolution.js";
+import noRegistryNameResolution from "./no-registry-name-resolution.js";
 import noTypeSignTernary from "./no-type-sign-ternary.js";
 import noDoubleCast from "./no-double-cast.js";
 import noDueAnchorFallback from "./no-due-anchor-fallback.js";
@@ -31,7 +31,7 @@ export default {
     "no-bare-process-exit": noBareProcessExit,
     "no-brand-cast": noBrandCast,
     "disable-directive-description": disableDirectiveDescription,
-    "no-category-name-resolution": noCategoryNameResolution,
+    "no-registry-name-resolution": noRegistryNameResolution,
     "no-type-sign-ternary": noTypeSignTernary,
     "no-double-cast": noDoubleCast,
     "no-due-anchor-fallback": noDueAnchorFallback,

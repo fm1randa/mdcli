@@ -2,7 +2,7 @@ import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { cell } from '../../utils/text.js';
 import { fetchAccounts, fetchConnections } from '../../lib/api.js';
-import { asRecord, booleanOrNull, integerOrNull, textOrNull } from '../../lib/payload.js';
+import { asRecord, booleanOrNull, canLoadTransactions, integerOrNull, readConnectionHealth, textOrNull } from '../../lib/payload.js';
 import { connectionList } from '../connection.js';
 import { localTimestamp, statusLabel } from '../connection-health.js';
 import type { Account } from '../../types/index.js';
@@ -42,9 +42,10 @@ export function toSyncList(payload: unknown, accounts: Account[]): SyncListConne
     const rows = connection.accounts;
     const accountsOnConnection = Array.isArray(rows) ? rows : [];
     const connector = asRecord(connection.connector);
+    const health = readConnectionHealth(connection, null);
     return {
       id: integerOrNull(connection.id),
-      status: textOrNull(connection.status),
+      status: health.status,
       accounts: accountsOnConnection.map((row): SyncListAccount => {
         const record = asRecord(row);
         const accountId = integerOrNull(record?.conta);
@@ -53,13 +54,13 @@ export function toSyncList(payload: unknown, accounts: Account[]): SyncListConne
           accountId,
           accountName: accountName(accountId, accounts),
           type: textOrNull(record?.type),
-          canLoadTransactions: booleanOrNull(record?.canLoadTransactions),
+          canLoadTransactions: canLoadTransactions(record),
           lastVerifiedAt: textOrNull(record?.lastVerifiedAt),
         };
       }),
-      executionStatus: textOrNull(connection.executionStatus),
-      statusDescription: textOrNull(connection.statusDescription),
-      lastUpdatedAt: textOrNull(connection.lastUpdatedAt),
+      executionStatus: health.executionStatus,
+      statusDescription: health.statusDescription,
+      lastUpdatedAt: health.lastUpdatedAt,
       nextUpdateAt: textOrNull(connection.nextUpdateAt),
       connectorName: textOrNull(connector?.name),
       isOpenFinance: booleanOrNull(connector?.isOpenFinance),
