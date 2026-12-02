@@ -411,7 +411,10 @@ mdcli entries delete 12345 --scope following
 # lançamentos que podem ser conciliados. Só lê. Sem --since, carrega o que a
 # conexão informa como novo; sem isso, o extrato desde a data do último extrato
 # da conta (no máximo 90 dias atrás). O prefixo identifica cada transação nos
-# comandos seguintes, como o de um commit no git
+# comandos seguintes, como o de um commit no git. Como o aviso do app web, o
+# list e o run avisam no stderr quando o extrato pode estar incompleto: a conexão
+# está OUTDATED, não foi atualizada hoje, terminou a última execução com
+# problema (ex.: PARTIAL_SUCCESS) ou está com a sincronização suspensa
 mdcli entries import list --account principal
 mdcli entries import list --account principal --since 2026-10-01 --json
 
@@ -491,13 +494,19 @@ mdcli entries import run --account principal --plan plan.json --yes
 # vários IDs separados por vírgula (conciliate <prefixo> 12345,12346 ...) agrupa
 mdcli entries import run --account principal --edit
 
-# Lista as conexões bancárias e as contas ligadas a cada uma
+# Lista as conexões bancárias e as contas ligadas a cada uma, com o status da
+# conexão, o da última execução e a descrição do banco (ex.: UPDATED
+# (PARTIAL_SUCCESS)) e a última atualização. Uma conta cujas transações o banco
+# não deixa carregar aparece como "Sincronização suspensa". O --json traz também
+# executionStatus, statusDescription, lastUpdatedAt, nextUpdateAt, o conector e,
+# por conta, canLoadTransactions
 mdcli sync list
 
 # Pede a atualização (sync) da conexão de uma conta, ou de todas. Cada conector
 # aceita no máximo 3 por dia, por isso pede confirmação. A CLI espera pelo status
 # final (padrão: 120s, --timeout <segundos>) mostrando o progresso, termina com
-# o status final e sai com código 1 se ainda estiver UPDATING no limite.
+# o status final e sai com código 1 se ainda estiver UPDATING no limite. Um
+# status final cuja execução não foi SUCCESS avisa que terminou com problemas.
 # --timeout 0 só pede a sincronização e imprime o estado atual.
 mdcli sync run principal
 mdcli sync run all --yes --timeout 300
