@@ -6,6 +6,7 @@ import { isPositiveSafeInteger } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
   type ImportPlanItem,
+  type PlanLink,
   type SelectionAction,
 } from './document.js';
 import { readEntryId } from './selection.js';
@@ -122,23 +123,36 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
     counted(t('errorPlanActionOneOf', SELECTION_ACTIONS.join(', ')));
     return null;
   }
-  const item: ImportPlanItem = {
+  const category = readCategory(row.category, counted);
+  const value = readValue(row.value, counted);
+  const description = readDescription(row.description, counted);
+  const entry = readEntry(row.entry, counted);
+  const transferAccount = readTransferAccount(row.transferAccount, counted);
+  const notes = readNotes(row.notes, counted);
+  const tags = readTags(row.tags, counted);
+  const entries = readEntries(row.entries, counted);
+  if (entries !== null && entry !== null) counted(t('errorPlanEntryAndEntries'));
+  if (entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
+  if (action !== 'conciliate' && entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
+  if (action === 'import' && category === null) counted(t('errorPlanCategoryRequired'));
+  if (failed) return null;
+  return {
     id: typeof id === 'string' ? id.trim() : null,
     action,
-    category: readCategory(row.category, counted),
-    value: readValue(row.value, counted),
-    description: readDescription(row.description, counted),
-    entry: readEntry(row.entry, counted),
-    transferAccount: readTransferAccount(row.transferAccount, counted),
-    notes: readNotes(row.notes, counted),
-    tags: readTags(row.tags, counted),
-    entries: readEntries(row.entries, counted),
+    category,
+    value,
+    description,
+    transferAccount,
+    link: readLink(entry, entries),
+    notes,
+    tags,
   };
-  if (item.entries !== null && item.entry !== null) counted(t('errorPlanEntryAndEntries'));
-  if (item.entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
-  if (action !== 'conciliate' && item.entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
-  if (action === 'import' && item.category === null) counted(t('errorPlanCategoryRequired'));
-  return failed ? null : item;
+}
+
+/** The link of an item the checks above accepted, so `entry` and `entries` are never both set here. */
+function readLink(entry: number | null, entries: number[] | null): PlanLink {
+  if (entries !== null) return { kind: 'group', entries };
+  return entry === null ? { kind: 'none' } : { kind: 'one', entry };
 }
 
 function readCategory(input: unknown, report: (problem: string) => void): string | null {

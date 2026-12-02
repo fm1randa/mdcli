@@ -7,19 +7,16 @@ import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem, ImportSelectionItem } from './document.js';
 import {
   checkWrittenValue,
-  emptyRun,
-  failOnProblems,
   formatIds,
-  label,
   linkedCandidate,
-  matchPrefix,
   planConciliate,
   planConciliateGroup,
   planImport,
   planReject,
-  reference,
-  type RunDocument,
 } from './plan.js';
+import { matchPrefix } from './prefix.js';
+import { resolveEach } from './resolve-each.js';
+import { emptyRun, failOnProblems, label, reference, type RunDocument } from './run-document.js';
 
 /** An Entry id read for `conciliate`, or why it is not one: the caller has to handle both. */
 type EntryIdRead = { entry: number } | { error: string };
@@ -65,24 +62,14 @@ export async function importCategory(input: string): Promise<Category> {
  * problem per item whose category is refused. Items with a refused category are left out of `categories`.
  */
 export async function selectionCategories(
-  items: readonly ImportSelectionItem[],
+  items: readonly Pick<ImportSelectionItem, 'id' | 'category'>[],
   catalog: CategoryCatalog = categoryCatalog(),
 ): Promise<{ categories: Map<string, Category>; problems: string[] }> {
-  const categories = new Map<string, Category>();
-  const refused = new Map<string, string>();
-  const problems: string[] = [];
-  for (const item of items) {
-    const input = item.category;
-    if (input === null) continue;
-    if (!categories.has(input) && !refused.has(input)) {
-      const checked = await checkImportCategory(input, catalog);
-      if ('error' in checked) refused.set(input, checked.error);
-      else categories.set(input, checked);
-    }
-    const error = refused.get(input);
-    if (error !== undefined) problems.push(`${item.id}: ${error}`);
-  }
-  return { categories, problems };
+  const { resolved, problems } = await resolveEach(items, (item) => (item.category === null ? [] : [item.category]), async (input) => {
+    const checked = await checkImportCategory(input, catalog);
+    return 'error' in checked ? checked : { value: checked };
+  });
+  return { categories: resolved, problems };
 }
 
 /**
@@ -157,8 +144,8 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
       return planReject(row, run);
     case 'conciliate':
       if (notes !== undefined && !options.notesSetting) return t('errorConciliateNotesNeedSetting');
-      if (item.entries !== null) return planGroup(row, item.entries, options, run, notes);
-      return planLink(row, { entryId: item.entry ?? undefined, notes }, options, run);
+      if (item.link.kind === 'group') return planGroup(row, item.link.entries, options, run, notes);
+      return planLink(row, { entryId: item.link.kind === 'one' ? item.link.entry : undefined, notes }, options, run);
     case 'import': {
       // Only the automatically linked Entry already records it; another candidate is linked by hand or not at all.
       const linked = linkedCandidate(row);
@@ -188,9 +175,14 @@ function planGroup(
   run: RunDocument,
   notes: string | undefined,
 ): string | null {
-  const unknown = ids.filter((id) => !options.existing.has(id));
+  const entries: ExistingEntry[] = [];
+  const unknown: number[] = [];
+  for (const id of ids) {
+    const entry = options.existing.get(id);
+    if (entry === undefined) unknown.push(id);
+    else entries.push(entry);
+  }
   if (unknown.length > 0) return t('errorGroupEntryNotFound', unknown.join(', '));
-  const entries = ids.flatMap((id) => options.existing.get(id)?.candidate ?? []);
   return planConciliateGroup(row, entries, run, notes);
 }
 

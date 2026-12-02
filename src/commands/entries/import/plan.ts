@@ -2,72 +2,9 @@ import { isCalendarDate } from '../../../lib/dates.js';
 import type { Category } from '../../../types/index.js';
 import { roundToCents, toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
-import type { ImportCandidate, OverwrittenFields } from './candidates.js';
+import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
-import { reportedSettings, DEFAULT_PREFERENCES, type ImportSettings } from './preferences.js';
-
-interface RunReference {
-  integrationId: string;
-  prefix: string;
-}
-
-interface ImportedItem extends RunReference {
-  date: string;
-  value: number;
-  description: string | null;
-  categoryId: number;
-  tagIds: number[];
-  status: 'reconciled' | 'scheduled';
-  /** The other Account of a transfer; null for an expense or income. */
-  transferAccountId: number | null;
-  /** Set only when `--plan` or `--edit` writes the notes: the Entry's `observacoes`. */
-  notes?: string;
-}
-
-/** A linked Entry's side. With `sobrescrever` on (`applyOverwrite`), also the fields it replaces. */
-type LinkedSide = { value: number; description: string | null } & Partial<OverwrittenFields>;
-
-interface ConciliatedItem extends RunReference {
-  entryId: number;
-  /** Set only with `sobrescrever` on: whether the linked Entry was already reconciled before this run. */
-  wasReconciled?: boolean;
-  before: LinkedSide;
-  after: LinkedSide;
-  /** Set only when `--plan` or `--edit` writes the notes: the linked item's `observacoes`. */
-  notes?: string;
-  /** Set only when the row links several Entries (the web's `agrupar`): every id, `entryId` first. */
-  group?: number[];
-}
-
-/** Where an overwrite toggle came from: a flag, the saved web preference, or the web default. */
-export type OverwriteSource = 'preferences' | 'default' | 'flag';
-
-/**
- * The two overwrite toggles and the origin of each. `value` is the web's `s` (sobrescrever),
- * `description` is `sd` (sobrescreverDescr); they are independent, so each keeps its own source.
- */
-export interface Overwrite {
-  value: boolean;
-  description: boolean;
-  valueSource: OverwriteSource;
-  descriptionSource: OverwriteSource;
-}
-
-/** What `entries import run` would write (dry run) or wrote. */
-export interface RunDocument {
-  dryRun: boolean;
-  accountId: number;
-  connectionAccount: number;
-  statement: ImportDocument['statement'];
-  overwrite: Overwrite;
-  /** The linking mode, rules, AI and notes settings the run followed, each with its source. */
-  settings: ImportSettings;
-  imported: ImportedItem[];
-  conciliated: ConciliatedItem[];
-  rejected: RunReference[];
-  skipped: (RunReference & { reason: 'duplicate' | 'plan' })[];
-  markImportedError: string | null;
-}
+import { emptyRun, failOnProblems, label, linkedIds, reference, type RunDocument } from './run-document.js';
 
 export interface RunSelection {
   /** Bank Transactions picked with --ids. They get `category`. */
@@ -79,42 +16,6 @@ export interface RunSelection {
   /** Local calendar day. On or before it is Reconciled; after it, Scheduled. */
   today: string;
   dryRun: boolean;
-}
-
-/**
- * Each selected prefix to the one Bank Transaction whose integrationId starts with it, ignoring case.
- * A prefix that matches none, or more than one, is added to `problems`: it fails the whole run.
- */
-export function pickBankTransactions(
-  bankTransactions: readonly BankTransactionRow[],
-  prefixes: readonly string[],
-  flag: string,
-  problems: string[],
-): BankTransactionRow[] {
-  const picked: BankTransactionRow[] = [];
-  for (const prefix of prefixes) {
-    const match = matchPrefix(bankTransactions, prefix, flag);
-    if (typeof match === 'string') problems.push(match);
-    else if (!picked.includes(match)) picked.push(match);
-  }
-  return picked;
-}
-
-export function unmatchedPrefix(prefix: string, flag: string): string {
-  return t('importPrefixNoMatch', flag, prefix);
-}
-
-/** The one Bank Transaction whose integrationId starts with `prefix` (ignoring case), or why there is not one. */
-export function matchPrefix(
-  bankTransactions: readonly BankTransactionRow[],
-  prefix: string,
-  flag: string,
-): BankTransactionRow | string {
-  const head = prefix.toLowerCase();
-  const matches = bankTransactions.filter((row) => row.integrationId?.toLowerCase().startsWith(head) === true);
-  if (matches.length === 0) return unmatchedPrefix(prefix, flag);
-  if (matches.length > 1) return t('importPrefixManyMatches', flag, prefix, matches.length);
-  return matches[0];
 }
 
 /**
@@ -134,35 +35,6 @@ export function planRun(document: ImportDocument, selection: RunSelection): RunD
   }
   failOnProblems(problems);
   return run;
-}
-
-/** A run with nothing in it yet, with the web default overwrite until `applyOverwrite` reads the preference. */
-export function emptyRun(document: ImportDocument, dryRun: boolean): RunDocument {
-  return {
-    dryRun,
-    accountId: document.account.id,
-    connectionAccount: document.connection.connectionAccount,
-    statement: document.statement,
-    overwrite: { value: false, description: false, valueSource: 'default', descriptionSource: 'default' },
-    settings: reportedSettings(DEFAULT_PREFERENCES),
-    imported: [],
-    conciliated: [],
-    rejected: [],
-    skipped: [],
-    markImportedError: null,
-  };
-}
-
-/** The batch is invalid. `problems` has one line per item, each starting with its prefix. */
-export class PlanError extends Error {
-  constructor(readonly problems: readonly string[]) {
-    super(t('errorNothingImported', problems.join('\n')));
-  }
-}
-
-/** One message for the whole batch, so every problem is fixed in one pass. */
-export function failOnProblems(problems: readonly string[]): void {
-  if (problems.length > 0) throw new PlanError(problems);
 }
 
 const noBankDate = (): string => t('importNoBankDate');
@@ -214,7 +86,7 @@ export function planConciliate(
   const kept = { value: entry.value, description: entry.description };
   run.conciliated.push({
     ...reference(row),
-    entryId: entry.id,
+    link: { kind: 'one', entryId: entry.id },
     before: kept,
     after: { ...kept },
     ...(notes === undefined ? {} : { notes }),
@@ -228,7 +100,7 @@ export function planConciliate(
  */
 export function planConciliateGroup(
   row: BankTransactionRow,
-  entries: readonly ImportCandidate[],
+  entries: readonly ExistingEntry[],
   run: RunDocument,
   notes?: string,
 ): string | null {
@@ -236,17 +108,15 @@ export function planConciliateGroup(
   if (placed !== null) return placed;
   if (bankDate(row) === null) return noBankDate();
   if (row.value === null || row.value === 0) return zeroValue();
-  const ids = entries.map((entry) => entry.id);
-  const reused = groupedEntry(run, ids, false);
+  const reused = groupedEntry(run, entries.map((entry) => entry.candidate.id), false);
   if (reused !== null) return reused;
   // Signed, as the web adds the values: Entries of the other sign do not make up the bank value.
-  const sum = roundToCents(entries.reduce((total, entry) => total + entry.value, 0));
+  const sum = roundToCents(entries.reduce((total, entry) => total + entry.candidate.value, 0));
   if (sum !== roundToCents(row.value)) return t('errorGroupSum', sum.toFixed(2), row.value.toFixed(2));
   const kept = { value: sum, description: null };
   run.conciliated.push({
     ...reference(row),
-    entryId: ids[0],
-    group: ids,
+    link: { kind: 'group', entries },
     before: kept,
     after: { ...kept },
     ...(notes === undefined ? {} : { notes }),
@@ -257,8 +127,8 @@ export function planConciliateGroup(
 /** An Entry already linked in this run, by another row: the web moves it, so a plan may not name it twice. */
 function groupedEntry(run: RunDocument, ids: readonly number[], groupsOnly: boolean): string | null {
   for (const item of run.conciliated) {
-    if (groupsOnly && item.group === undefined) continue;
-    const linked = item.group ?? [item.entryId];
+    if (groupsOnly && item.link.kind !== 'group') continue;
+    const linked = linkedIds(item.link);
     const shared = ids.find((id) => linked.includes(id));
     if (shared !== undefined) return t('errorEntryLinkedTwice', shared, item.prefix);
   }
@@ -345,15 +215,6 @@ function categoryProblem(category: Category, value: number): string | null {
 /** A transfer takes a transfer category, as the web forces one (mdb.js 20842-20844). */
 function transferCategoryProblem(category: Category): string | null {
   return category.tipo === 't' ? null : t('errorTransferNeedsTransferCategory', category.nome);
-}
-
-export function reference(row: BankTransactionRow): RunReference {
-  const integrationId = row.integrationId ?? '';
-  return { integrationId, prefix: row.id ?? integrationId };
-}
-
-export function label(row: BankTransactionRow): string {
-  return row.id ?? row.integrationId ?? '?';
 }
 
 export function formatIds(candidates: readonly { id: number }[]): string {

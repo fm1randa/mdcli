@@ -8,7 +8,7 @@ import type { CategoryCatalog } from '../category.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './document.js';
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
-import { PlanError, type RunDocument } from './plan.js';
+import { PlanError, type RunDocument } from './run-document.js';
 import { planSelection, selectionCategories } from './selection.js';
 import { selectionTags } from './tags.js';
 import { selectionTransferAccounts } from './transfer.js';

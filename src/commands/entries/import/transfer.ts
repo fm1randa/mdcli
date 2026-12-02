@@ -4,6 +4,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { findTransferCategory, transferAccountsProblem } from '../create-transfer.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportDocument, ImportSelectionItem } from './document.js';
+import { resolveEach, type Resolution } from './resolve-each.js';
 
 /**
  * A row the rule makes a transfer (it names `contaT`) takes a transfer category: the web replaces a
@@ -29,25 +30,17 @@ export async function fillTransferCategories(document: ImportDocument, catalog: 
  * imported Account itself, or a pair `entries create -T transfer` also refuses (card, currency).
  */
 export async function selectionTransferAccounts(
-  items: readonly ImportSelectionItem[],
+  items: readonly Pick<ImportSelectionItem, 'id' | 'action' | 'transferAccount'>[],
   accountId: number,
 ): Promise<{ transferAccounts: Map<string, number>; problems: string[] }> {
-  const transferAccounts = new Map<string, number>();
-  const refused = new Map<string, string>();
-  const problems: string[] = [];
-  for (const item of items) {
-    // The list writes the rule's account on every transfer row; only an import uses it.
-    const input = item.action === 'import' ? item.transferAccount : null;
-    if (input === null) continue;
-    if (!transferAccounts.has(input) && !refused.has(input)) {
-      const checked = await checkTransferAccount(input, accountId);
-      if (typeof checked === 'string') refused.set(input, checked);
-      else transferAccounts.set(input, checked);
-    }
-    const error = refused.get(input);
-    if (error !== undefined) problems.push(`${item.id}: ${error}`);
-  }
-  return { transferAccounts, problems };
+  // The list writes the rule's account on every transfer row; only an import uses it.
+  const inputsOf = (item: Pick<ImportSelectionItem, 'action' | 'transferAccount'>) =>
+    item.action === 'import' && item.transferAccount !== null ? [item.transferAccount] : [];
+  const { resolved, problems } = await resolveEach(items, inputsOf, async (input): Promise<Resolution<number>> => {
+    const checked = await checkTransferAccount(input, accountId);
+    return typeof checked === 'string' ? { error: checked } : { value: checked };
+  });
+  return { transferAccounts: resolved, problems };
 }
 
 async function checkTransferAccount(input: string, accountId: number): Promise<number | string> {

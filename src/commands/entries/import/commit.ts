@@ -5,9 +5,8 @@ import {
 } from '../../../lib/api.js';
 import { addInterval, compareDates, nowMs } from '../../../lib/dates.js';
 import { t } from '../../../lib/i18n/index.js';
-import type { ExistingEntry } from './candidates.js';
 import type { ImportDocument } from './document.js';
-import type { RunDocument } from './plan.js';
+import type { RunDocument } from './run-document.js';
 import { asRecord, nonEmptyTextOrNull, textOrNull } from '../../../lib/payload.js';
 
 /** The web app's source label for an automatic bank import. */
@@ -37,8 +36,6 @@ export interface CommitInput {
   markImportedWindowDays: number | null;
   /** The account's "Observações" field is on (`ImportPreferences.notesField`). */
   notesField: boolean;
-  /** The Entries of the search window, for the `agrupar` items of a row that links several. */
-  existing: ReadonlyMap<number, ExistingEntry>;
 }
 
 interface CommitItem {
@@ -205,8 +202,8 @@ function commitItems(input: CommitInput): CommitItem[] {
     const linked: Record<string, unknown> = { data: date };
     for (const field of LINKED_FIELDS) linked[field] = raw?.[field];
     linked.observacoes = item.notes === undefined ? notes(raw) : linkedNotes(item.notes, run.settings.notes.value);
-    if (item.group === undefined) linked.ids = [item.entryId];
-    else linked.agrupar = item.group.map((id) => webPayload(input.existing.get(id)?.grouped ?? { id }));
+    if (item.link.kind === 'one') linked.ids = [item.link.entryId];
+    else linked.agrupar = item.link.entries.map((entry) => webPayload(entry.grouped));
     items.push({ action: 'conciliate', integrationId: item.integrationId, date, payload: webPayload(linked) });
   }
   for (const item of run.rejected) {

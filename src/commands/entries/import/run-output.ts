@@ -5,7 +5,7 @@ import { logger } from '../../../utils/logger.js';
 import { t } from '../../../lib/i18n/index.js';
 import { cell, listCell } from '../../../utils/text.js';
 import type { OverwrittenFields } from './candidates.js';
-import type { OverwriteSource, RunDocument } from './plan.js';
+import { linkedIds, type OverwriteSource, type RunDocument } from './run-document.js';
 import { settingNotes, settingOrigin } from './preferences.js';
 import { newTable } from '../../../utils/table.js';
 
@@ -71,7 +71,7 @@ export function printRun(
     for (const item of run.conciliated) {
       table.push([
         item.prefix,
-        (item.group ?? [item.entryId]).join(', '),
+        linkedIds(item.link).join(', '),
         formatCurrency(item.before.value),
         formatCurrency(item.after.value),
         cell(item.before.description),
@@ -105,7 +105,7 @@ export function printRun(
  * Tags are fetched only when a side has one.
  */
 export async function overwrittenNames(run: RunDocument): Promise<OverwrittenNames | null> {
-  const replaced = run.conciliated.filter((item) => item.wasReconciled === false);
+  const replaced = run.conciliated.filter((item) => item.link.kind === 'one' && item.link.wasReconciled === false);
   if (!run.overwrite.value || replaced.length === 0) return null;
   const hasTags = replaced.some((item) => (item.before.tagIds?.length ?? 0) + (item.after.tagIds?.length ?? 0) > 0);
   const [categories, tags] = await Promise.all([fetchCategories(), hasTags ? fetchTags() : Promise.resolve([])]);
@@ -127,21 +127,23 @@ const FIELD_LABELS: readonly [keyof OverwrittenFields, () => string][] = [
 
 /** With `sobrescrever` on: each replaced field before and after, and why a reconciled Entry keeps them. */
 function printOverwritten(items: readonly ConciliatedItem[], names: OverwrittenNames | null): void {
-  const replaced = items.filter((item) => item.wasReconciled === false);
-  for (const item of items) {
-    if (item.wasReconciled !== true) continue;
-    logger.info(t('importReconciledKeepsFields', item.prefix, item.entryId));
+  // Only a single link previews the overwrite (`applyOverwrite`), so only it says whether it was reconciled.
+  const singles = items.flatMap((item) => (item.link.kind === 'one' ? [{ item, link: item.link }] : []));
+  const replaced = singles.filter(({ link }) => link.wasReconciled === false);
+  for (const { item, link } of singles) {
+    if (link.wasReconciled !== true) continue;
+    logger.info(t('importReconciledKeepsFields', item.prefix, link.entryId));
   }
   if (replaced.length === 0) return;
   const table = newTable({
     head: [t('labelPrefix'), t('labelEntry'), t('labelField'), t('labelBefore'), t('labelAfter')],
     style: { head: ['cyan'] },
   });
-  for (const item of replaced) {
+  for (const { item, link } of replaced) {
     for (const [key, label] of FIELD_LABELS) {
       table.push([
         item.prefix,
-        String(item.entryId),
+        String(link.entryId),
         label(),
         fieldText(key, item.before[key], names),
         fieldText(key, item.after[key], names),

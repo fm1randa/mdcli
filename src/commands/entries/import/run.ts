@@ -10,10 +10,13 @@ import { categoryCatalog } from '../category.js';
 import { commitRun } from './commit.js';
 import { applyOverwrite, readOverwrite, resolveOverwrite } from './overwrite.js';
 import { editRun } from './edit.js';
-import { fillSuggestions, linkableOf, loadImport, nothingNewMessage, statementRows, type ImportLoadOptions, type ImportSettingOptions, type LoadedImport } from './list.js';
+import { fillSuggestions, linkableOf, loadImport, statementRows, type ImportLoadOptions, type ImportSettingOptions, type LoadedImport } from './list.js';
+import { nothingNewMessage } from './list-output.js';
 import { parseAutoLink, reportedSettings, type ImportPreferenceFlags } from './preferences.js';
 import type { ImportDocument } from './document.js';
-import { emptyRun, failOnProblems, pickBankTransactions, planRun, unmatchedPrefix, type RunDocument } from './plan.js';
+import { planRun } from './plan.js';
+import { pickBankTransactions, unmatchedPrefix } from './prefix.js';
+import { emptyRun, failOnProblems, runJson, type RunDocument } from './run-document.js';
 import { readPlanFile } from './plan-file.js';
 import { overwrittenNames, printRun } from './run-output.js';
 import { importCategory, planSelection, selectionCategories } from './selection.js';
@@ -55,7 +58,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
   run.settings = reportedSettings(loaded.preferences);
   const { document, account, payload } = loaded;
   if (document.transactions.length === 0) {
-    if (options.json) console.log(JSON.stringify(run, null, 2));
+    if (options.json) console.log(JSON.stringify(runJson(run), null, 2));
     else logger.info(t('importNothingNewWritten', nothingNewMessage(document)));
     return;
   }
@@ -88,11 +91,10 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
       creditCard: account !== undefined && isCreditCard(account),
       markImportedWindowDays: loaded.markImportedWindowDays,
       notesField: loaded.preferences.notesField,
-      existing: loaded.existing,
     });
     if (!options.json) logger.success(t('importWritten', String(context.accountName ?? run.accountId)));
   }
-  if (options.json) console.log(JSON.stringify(run, null, 2));
+  if (options.json) console.log(JSON.stringify(runJson(run), null, 2));
 }
 
 interface PlannedRun {
