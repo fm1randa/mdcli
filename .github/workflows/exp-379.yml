@@ -4,14 +4,14 @@ on:
   push:
     branches: [test/379-browser-flake-root-cause]
 jobs:
-  measure:
+  proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        variant: [cold, prewarm, after-suite]
-        rep: [1, 2, 3, 4, 5]
+        mode: [main-throttled, branch-throttled, branch-cold]
+        rep: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,15 +20,26 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - name: machine
-        run: nproc; free -m; uptime; ls ~/.cache/fontconfig 2>&1 | head -3; /opt/google/chrome/chrome --version || true
-      - name: read chrome install from disk
-        if: matrix.variant == 'prewarm'
-        run: time (find /opt/google/chrome -type f -exec cat {} + > /dev/null)
-      - name: parallel suite first
-        if: matrix.variant == 'after-suite'
-        run: bun test --parallel --path-ignore-patterns='test/browser-*.test.ts' > /dev/null 2>&1 || true
-      - name: launch
-        run: bun scripts/exp-379-launch.ts 3
-      - name: read chrome install again (warm)
-        run: time (find /opt/google/chrome -type f -exec cat {} + > /dev/null)
+      - name: main checkout
+        run: git worktree add --detach ../main origin/main && ln -s "$PWD/node_modules" ../main/node_modules && git -C ../main log --oneline -1
+      - name: root disk
+        run: |
+          disk=/dev/$(lsblk -ndo PKNAME "$(findmnt -nvo SOURCE /)")
+          echo "DISK=$disk" >> "$GITHUB_ENV"
+          echo "root disk: $disk"
+      - name: main, cold and throttled (before)
+        if: matrix.mode == 'main-throttled'
+        working-directory: ../main
+        run: |
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
+          sudo systemd-run --scope -q -p "IOReadBandwidthMax=$DISK 10M" -- sudo -u "$USER" env PATH="$PATH" HOME="$HOME" \
+            bun "$GITHUB_WORKSPACE/scripts/repeat-browser-tests.ts" --runs 3 --cold -- bun test test/browser-
+      - name: branch, cold and throttled (after)
+        if: matrix.mode == 'branch-throttled'
+        run: |
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
+          sudo systemd-run --scope -q -p "IOReadBandwidthMax=$DISK 10M" -- sudo -u "$USER" env PATH="$PATH" HOME="$HOME" \
+            bun scripts/repeat-browser-tests.ts --runs 3 --cold
+      - name: branch, fresh runner, cold runs
+        if: matrix.mode == 'branch-cold'
+        run: bun scripts/repeat-browser-tests.ts --runs 10 --cold

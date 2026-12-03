@@ -18,6 +18,17 @@ export const QUIET_WINDOW_MS = 100;
 /** Chrome's launch deadline, below the hook's so the launch error names the cause before bun kills the hook. */
 export const BROWSER_LAUNCH_TIMEOUT_MS = (TEST_TIMEOUT_MS * 3) / 4;
 
+/**
+ * The warm-up launch before the browser phase, outside any test (#379). The
+ * first Chrome launch on a fresh CI runner pages its ~450 MB install in from a
+ * cold disk: 0.5-8.5 s on an idle runner, past the 15 s launch deadline under
+ * the rest of verify.sh, and 16.7 s at a 10 MB/s read limit, while every later
+ * launch takes ~0.1 s. Three test budgets cover that with room; a warm-up still
+ * running after it is a hang, and the tests then report it with their own
+ * deadline.
+ */
+export const BROWSER_WARMUP_TIMEOUT_MS = TEST_TIMEOUT_MS * 3;
+
 /** Chrome's close deadline in an afterAll hook. */
 export const BROWSER_CLOSE_TIMEOUT_MS = TEST_TIMEOUT_MS / 2;
 
