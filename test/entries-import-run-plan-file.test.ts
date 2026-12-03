@@ -186,6 +186,7 @@ describe('entries import run --plan file checks', () => {
     // -a resolves against the account list (src/lib/reference.ts), and nothing else is read.
     expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas']);
 
+    api.requests.length = 0;
     const malformed = await refused({ account: { name: 'Conta Teste' }, transactions: [{ id: 'aaaa1111', action: 'skip' }] });
     expect(malformed).toContain('"account" must be an object with a numeric "id".');
     expect(api.requests).toHaveLength(0);

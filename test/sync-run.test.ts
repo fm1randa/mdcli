@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, mutations, runCli, type MockApi, type TestHome } from './helpers.js';
 import { AFTER_SYNC, ONE_CONNECTION, openSyncRun, type SyncRun } from './sync-run-harness.js';
+import { ACCOUNTS_RESPONSE, SAVINGS_ACCOUNT } from './fixtures.js';
 
 let api: MockApi;
 let home: TestHome;
@@ -143,6 +144,7 @@ describe('sync run', () => {
 
   test('an account outside every connection fails with no PUT', async () => {
     connections(ONE_CONNECTION, ONE_CONNECTION);
+    api.on('GET /v1/cadastros/contas', { ...ACCOUNTS_RESPONSE, items: [...ACCOUNTS_RESPONSE.items, SAVINGS_ACCOUNT] });
 
     const result = await runCli(['sync', 'run', '204', '--yes', '--json'], { home, api });
 

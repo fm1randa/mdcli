@@ -600,12 +600,12 @@ step "cli entries create cartão -p não concilia (mock)" expect_json 'd.concili
 # Inactive categories (Real use 2026-10-16): a shared name picks the active
 # one; an explicit ID (or a name with no active match) is refused.
 step "cli entries create categoria ativa por nome (mock)" expect_json 'd.categoria === 42' entries create -a 201 -d Aluguel -v 10 -c moradia -D 2026-01-05 --json
-step "cli entries create categoria inativa (mock)" expect_fail 'Category "Moradia" \(41\) is inactive' entries create -a 201 -d Aluguel -v 10 -c 41 -D 2026-01-05
+step "cli entries create categoria inativa (mock)" expect_fail 'The category "Moradia" \(41\) is inactive' entries create -a 201 -d Aluguel -v 10 -c 41 -D 2026-01-05
 step "cli entries update categoria inativa (mock)" expect_fail 'is inactive' entries update 70 -c 41
 # Categories (#170): --move-to refuses an inactive destination and an
 # ambiguous name, before any DELETE (the active+inactive pair is covered by tests).
-step "cli categories delete --move-to inativa (mock)" expect_fail 'Category "Moradia" \(41\) is inactive' categories delete 11 --move-to 41 --dangerously-skip-confirmation
-step "cli categories delete --move-to nome ambíguo (mock)" expect_fail 'matches more than one active category' categories delete 11 --move-to casa --dangerously-skip-confirmation
+step "cli categories delete --move-to inativa (mock)" expect_fail 'The category "Moradia" \(41\) is inactive' categories delete 11 --move-to 41 --dangerously-skip-confirmation
+step "cli categories delete --move-to nome ambíguo (mock)" expect_fail 'belongs to more than one category' categories delete 11 --move-to casa --dangerously-skip-confirmation
 # Real use 2026-10-27: the web app only lists categories of the entry's type
 # (md.js filterCats) and signs the value from the type (Tt); a mismatch is
 # refused before the API, and the chosen type sets the sign and estorno.
@@ -638,7 +638,7 @@ step "cli entries update --account cartão (mock)" expect_json 'd.conta === 205 
 step "cli entries update echoes dataEfetiva (mock)" expect_json 'd.dataEfetiva === "2026-01-14" && d.dataPrevista === "2026-01-12"' entries update 70 -d "Café quente" --json
 step "cli entries update --account cartão data passada (mock)" expect_json 'd.conta === 205 && d.dataCompetencia === "2026-01-14" && d.dataPrevista === "2026-11-16"' entries update 70 --account 205 --json
 step "cli entries update --account cartão sem plástico (mock)" expect_json 'd.conta === 202 && d.plastico === null' entries update 70 --account 202 --json
-step "cli entries update --account inexistente (mock)" expect_fail 'Unknown account: Inexistente' entries update 70 --account Inexistente
+step "cli entries update --account inexistente (mock)" expect_fail 'No account matches "Inexistente"' entries update 70 --account Inexistente
 step "cli entries update --to-account fora de transferência (mock)" expect_fail 'to-account only applies to transfers' entries update 70 --to-account 204
 step "cli entries update transferência --account/--to-account (mock)" expect_json 'd.conta === 204 && d.contaT === 201' entries update 52 --account 204 --to-account 201 --json
 step "cli entries update transferência mesma conta (mock)" expect_fail 'origin and destination would both be account 204' entries update 52 --account 204
@@ -679,7 +679,7 @@ step "cli accounts delete 0x10 recusado (mock)" expect_fail 'Invalid account ID'
 # Maintenance 2026-10-19: money is signed everywhere (create/update/delete
 # showed expenses without the minus) and tag resolution is shared.
 step "cli entries create valor com sinal (mock)" expect_ok 'Value: -R\$.*30,00' entries create -a 201 -d Feira -v 30 -c 10 -D 2026-01-05
-step "cli entries create tag inexistente (mock)" expect_fail 'Unknown tag\(s\): nope' entries create -a 201 -d Feira -v 30 -c 10 -g nope
+step "cli entries create tag inexistente (mock)" expect_fail 'No tag matches "nope"' entries create -a 201 -d Feira -v 30 -c 10 -g nope
 step "cli entries delete (mock)"             expect_ok 'Entry 70 deleted' entries delete 70 --dangerously-skip-confirmation
 step "cli entries delete --json (mock)"      expect_json 'd.deleted === true && d.id === 70' entries delete 70 --dangerously-skip-confirmation --json
 step "cli entries delete inexistente (mock)" expect_fail 'GET /v1/lancamentos/9999\): 404' entries delete 9999 --dangerously-skip-confirmation
