@@ -5,8 +5,8 @@
 // through a path the regex did not spell (#390). The rule resolves the path
 // against the importing file first, then names what is accepted: from
 // src/lib/api.ts, named imports and re-exports of anything but a raw writer;
-// from src/lib/api/request.ts, only types. A namespace import or `export *`
-// of either module would hand every writer on, so it fails too.
+// from src/lib/api/request.ts, only types. A namespace import of the core or
+// `export *` of either module would hand every writer on, so it fails too.
 import path from "node:path";
 
 const RAW_WRITERS = new Set(["apiPost", "apiPut", "apiDelete", "request"]);
@@ -59,7 +59,8 @@ export default {
       for (const specifier of specifiers) {
         if (typeOnly(declaration, specifier)) continue;
         if (specifier.type === "ImportNamespaceSpecifier" || specifier.type === "ImportDefaultSpecifier") {
-          report(specifier, target);
+          // src/lib/api.ts exports no raw writer, so only the core's namespace hands one on.
+          if (target === CORE) report(specifier, target);
           continue;
         }
         const imported = specifier.type === "ImportSpecifier" ? specifier.imported : specifier.local;

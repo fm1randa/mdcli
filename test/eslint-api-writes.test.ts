@@ -54,11 +54,13 @@ describe('local/no-raw-writer-import', () => {
       "import { apiGet } from '../lib/api/request.js';",
       "import { apiPost } from './../lib/./api.js';",
       "export * from '../lib/api/request';",
+      "import * as core from '../lib/api/request.js';",
       "import * as client from '../lib/api.js';",
       "import type { HttpMethod } from '../lib/api/request.js';",
       "import { saveBudgetGoals } from '../commands/../lib/api.js';",
     ].join('\n');
     expect(await hits(command, 'src/commands/budget-write.ts')).toEqual([1, 2, 3, 4, 5]);
+    // The facade exports no raw writer, so its namespace stays allowed.
   });
 
   test('passes the client\'s own imports, where the same imports fail outside it', async () => {
