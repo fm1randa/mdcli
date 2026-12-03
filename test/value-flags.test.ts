@@ -20,6 +20,7 @@ const CASES: { script: string; argv: string[]; error: string }[] = [
   { script: 'risk-label.ts', argv: ['--report', '--json'], error: '--report needs a file' },
   { script: 'private-terms-corpus.ts', argv: ['--head', '--base', 'HEAD'], error: '--head needs a revision' },
   { script: 'check-eslint-disables.ts', argv: ['--head', '--base', 'HEAD'], error: '--head needs a revision' },
+  { script: 'repeat-browser-tests.ts', argv: ['--runs', '--cold'], error: '--runs needs a whole number of at least 1' },
 ];
 
 // The table is checked against the code, not kept by hand (#361): every script
