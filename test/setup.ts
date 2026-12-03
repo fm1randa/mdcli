@@ -51,7 +51,11 @@ process.env.TERM = 'dumb';
 // The default CLI language is pt-BR; pin it explicitly for in-process tests.
 process.env.MDCLI_LANG = 'pt-BR';
 
-// One deadline for every test and hook, from test/timeouts.ts (#293).
+// One deadline for every test and hook, from test/timeouts.ts (#293). A
+// serial `bun test` (bun 1.4.2) keeps this only for the first file it runs and
+// gives the next ones bun's 5 s default, which cut the second browser file's
+// hook at 5 s in CI (#379); `--isolate`, implied by `--parallel` and passed by
+// `bun run test:browser`, reruns this preload for each file.
 setDefaultTimeout(TEST_TIMEOUT_MS);
 
 // A parallel worker refuses synchronous spawns (see test/sync-spawn-guard.ts).

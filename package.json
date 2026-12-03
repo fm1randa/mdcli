@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "knip": "knip",
-    "test": "bun test --parallel --path-ignore-patterns='test/browser-*.test.ts' && bun test test/browser-"
+    "test": "bun test --parallel --path-ignore-patterns='test/browser-*.test.ts' && bun run test:browser",
+    "test:browser": "bun scripts/warm-test-browser.ts && bun test --isolate test/browser-"
   },
   "keywords": [
     "meu-dinheiro",
