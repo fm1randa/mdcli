@@ -134,15 +134,18 @@ describe('local/no-loose-number', () => {
 
 describe('local/no-double-cast', () => {
   test('fires across src and test, including the helpers and library files', async () => {
-    expect(await localRules(DOUBLE_CAST, COMMAND)).toEqual(['local/no-double-cast']);
-    expect(await localRules(DOUBLE_CAST, CARD_INVOICE)).toEqual(['local/no-double-cast']);
-    expect(await localRules(DOUBLE_CAST, ALIASES)).toEqual(['local/no-double-cast']);
-    expect(await localRules(DOUBLE_CAST, PARSE)).toEqual(['local/no-double-cast']);
+    // In src/ each of the two casts is also no-type-assertion's (#390); test/ is exempt from it.
+    const inSrc = ['local/no-double-cast', 'local/no-type-assertion', 'local/no-type-assertion'];
+    expect(await localRules(DOUBLE_CAST, COMMAND)).toEqual(inSrc);
+    expect(await localRules(DOUBLE_CAST, CARD_INVOICE)).toEqual(inSrc);
+    expect(await localRules(DOUBLE_CAST, ALIASES)).toEqual(inSrc);
+    expect(await localRules(DOUBLE_CAST, PARSE)).toEqual(inSrc);
     expect(await localRules(DOUBLE_CAST, TEST)).toEqual(['local/no-double-cast']);
   });
 
   test('does not fire for a single cast', async () => {
-    expect(await localRules('export const v = ({ a: 1 } as { a: number }).a;', COMMAND)).toEqual([]);
+    expect(await localRules('export const v = ({ a: 1 } as { a: number }).a;', TEST)).toEqual([]);
+    expect(await localRules('export const v = ({ a: 1 } as { a: number }).a;', COMMAND)).toEqual(['local/no-type-assertion']);
   });
 });
 
@@ -165,7 +168,7 @@ describe('local/no-due-anchor-fallback', () => {
     '||': 'export const d = acc.proximoVencimento || "2026-01-10";',
     ternary: 'export const d = acc.proximoVencimento ? acc.proximoVencimento : "2026-01-10";',
     'if (!x) throw': 'export function d(reason: string) { if (!acc.proximoVencimento) throw new Error(reason); }',
-    'optional chaining': 'export const d = (acc as typeof acc | undefined)?.proximoVencimento;',
+    'optional chaining': 'declare const maybe: typeof acc | undefined;\nexport const d = maybe?.proximoVencimento;',
     'computed key': 'export const d = acc["proximoVencimento"];',
     destructuring: 'export const { proximoVencimento } = acc;',
   };

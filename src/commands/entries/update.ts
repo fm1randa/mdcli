@@ -66,6 +66,7 @@ async function resolveEntryType(
 
   // Final type: -T > new category's type > current type (p is handled above).
   const currentTipo = existing.tipo ?? 'd';
+  // eslint-disable-next-line local/no-type-assertion -- the transfer type exited above through exitWithError, which tsc cannot see through the category's tipo field.
   const finalType = existing.tipo === 'p' ? 'p' : (requestedType ?? newCategory?.tipo ?? currentTipo) as 'd' | 'r' | 'p';
   if ((finalType === 'd' || finalType === 'r') && newCategory !== null && newCategory.tipo !== finalType) {
     exitWithError(describeCategoryTypeMismatch(newCategory, finalType));

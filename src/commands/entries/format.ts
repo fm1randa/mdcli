@@ -38,7 +38,8 @@ export function describeStatus(status: unknown, plannedDate?: unknown): string {
     return formatStatus(ENTRY_STATUS_LABELS[status]);
   }
   if (status !== null && typeof status === 'object' && 'confirmado' in status) {
-    const { confirmado, conciliado } = status as { confirmado?: boolean; conciliado?: boolean };
+    const { confirmado } = status;
+    const conciliado = 'conciliado' in status ? status.conciliado : undefined;
     if (conciliado) return formatStatus('reconciled');
     if (confirmado) return formatStatus('confirmed');
     // Unconfirmed is pendente up to today and agendado after it.

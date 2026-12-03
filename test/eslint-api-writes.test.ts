@@ -9,13 +9,13 @@ async function hits(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(code, { filePath });
   const fatal = result.messages.find((m) => m.fatal);
   if (fatal) throw new Error(fatal.message);
-  return result.messages.flatMap((m) => (m.ruleId === 'no-restricted-imports' ? [m.line] : []));
+  return result.messages.flatMap((m) => (m.ruleId === 'local/no-raw-writer-import' ? [m.line] : []));
 }
 
 // main when #354 was filed: budget-write.ts posted the budget goals itself.
 const BEFORE = '2891978';
 
-describe('an API write outside src/lib/api', () => {
+describe('local/no-raw-writer-import', () => {
   test(`fails lint on the copy src/commands/budget-write.ts carried at ${BEFORE}`, async () => {
     const path = 'src/commands/budget-write.ts';
     const old = await git(['show', `${BEFORE}:${path}`], ROOT);
@@ -25,7 +25,7 @@ describe('an API write outside src/lib/api', () => {
 
   test('names the fix in its message', async () => {
     const [result] = await eslint.lintText("import { apiPost } from '../lib/api.js';\n", { filePath: 'src/commands/budget-write.ts' });
-    const message = result.messages.find((m) => m.ruleId === 'no-restricted-imports')?.message;
+    const message = result.messages.find((m) => m.ruleId === 'local/no-raw-writer-import')?.message;
     expect(message).toContain('add a named function for the endpoint to its resource module there');
   });
 
@@ -44,6 +44,23 @@ describe('an API write outside src/lib/api', () => {
     expect(await hits("export * from './api.js';\n", 'src/lib/savings-goals.ts')).toEqual([1]);
     // src/types/api.ts is another module named api.
     expect(await hits("export * from './api.js';\n", 'src/types/index.ts')).toEqual([]);
+  });
+
+  // The ban was a regex over the written path, so a path that reached the
+  // request core another way passed (#390). The rule resolves it first.
+  test('resolves the import path before it compares it', async () => {
+    const command = [
+      "import { request as r } from '../lib/api/../api/request.js';",
+      "import { apiGet } from '../lib/api/request.js';",
+      "import { apiPost } from './../lib/./api.js';",
+      "export * from '../lib/api/request';",
+      "import * as core from '../lib/api/request.js';",
+      "import * as client from '../lib/api.js';",
+      "import type { HttpMethod } from '../lib/api/request.js';",
+      "import { saveBudgetGoals } from '../commands/../lib/api.js';",
+    ].join('\n');
+    expect(await hits(command, 'src/commands/budget-write.ts')).toEqual([1, 2, 3, 4, 5]);
+    // The facade exports no raw writer, so its namespace stays allowed.
   });
 
   test('passes the client\'s own imports, where the same imports fail outside it', async () => {

@@ -20,8 +20,15 @@ async function lines(code: string, filePath: string, rule = RULE): Promise<numbe
 
 /** One probe per line: the line numbers the rule reports. */
 async function probe(...code: string[]): Promise<number[]> {
-  const header = 'declare const raw: string;\ndeclare function get(endpoint: string): Promise<unknown>;\ndeclare const res: Response;\ndeclare const db: { get(key: string): unknown };\n';
-  return (await lines(`${header}${code.join('\n')}\n`, PROBE_FILE)).map((line) => line - 4);
+  const header = [
+    'declare const raw: string;',
+    'declare function get(endpoint: string): Promise<unknown>;',
+    'declare const res: Response;',
+    'declare const db: { get(key: string): unknown };',
+    'declare function asRecord(value: unknown): Record<string, unknown> | null;',
+    'declare function lookup(key: string): { id: number } | undefined;',
+  ];
+  return (await lines(`${header.join('\n')}\n${code.join('\n')}\n`, PROBE_FILE)).map((line) => line - header.length);
 }
 
 // main when #362 was filed: every read below cast what it parsed.
@@ -56,22 +63,41 @@ describe('local/no-unchecked-parse', () => {
     )).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   });
 
-  test('passes a read kept as unknown and narrowed, and other casts', async () => {
+  // The rule listed casts over the call, so these took the value typed (#390).
+  test('fails every place the value goes other than a reader, an unknown binding or an unknown return', async () => {
+    expect(await probe(
+      'export const a = JSON.parse(raw) as unknown;',
+      'export const b: { id: number } = JSON.parse(raw);',
+      'export const c = JSON.parse(raw);',
+      'export const d = JSON.parse(raw).id;',
+      "export const e = (await get('/v1/x')) satisfies unknown;",
+      'export const f = { ...JSON.parse(raw) };',
+      'export function g(): { id: number } { return JSON.parse(raw); }',
+      'export const h = (): { id: number } => JSON.parse(raw);',
+      "export const i = (await res.json()) ?? {};",
+      "export let j: { id: number } | undefined;\nj = JSON.parse(raw);",
+    )).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+  });
+
+  test('passes a read handed to a reader, kept as unknown or returned as unknown, and typed lookups', async () => {
     expect(await probe(
       'export const a: unknown = JSON.parse(raw);',
-      'export const b = JSON.parse(raw) as unknown;',
-      "export const c = (await get('/v1/x')) satisfies unknown;",
-      'export const d = String(JSON.parse(raw));',
-      "export const e = ({ id: 1 } as { id: number }).id;",
-      "export const f = raw.split(',') as [string, string];",
-      'export const g = JSON.stringify(raw) as string;',
+      'export const b = String(JSON.parse(raw));',
+      "export const c = asRecord(await get('/v1/x'));",
+      'export function d(): unknown { return JSON.parse(raw); }',
+      'export async function e(): Promise<unknown> { return res.json(); }',
+      'export const f = (): unknown => JSON.parse(raw);',
+      "export let g: unknown;\ng = db.get('k');",
+      "export const h = new Map<string, number>().get('k') ?? 0;",
+      "export const i = lookup('k')?.id;",
+      'export const j = JSON.stringify(raw) as string;',
     )).toEqual([]);
   });
 
   test('names the fix in its message', async () => {
     const [result] = await eslint.lintText('declare const raw: string;\nexport const a = JSON.parse(raw) as { id: number };\n', { filePath: PROBE_FILE });
     const message = result.messages.find((m) => m.ruleId === RULE)?.message;
-    expect(message).toContain('Do not cast what JSON.parse(...) returns: `as` checks nothing at runtime.');
+    expect(message).toContain('Do not use what JSON.parse(...) returns as a typed value: it checks nothing at runtime.');
     expect(message).toContain('narrow it field by field with the readers in src/lib/payload.ts');
   });
 

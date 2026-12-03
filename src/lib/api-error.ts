@@ -20,7 +20,7 @@ export class ApiError extends Error {
 export function parseErrorBody(text: string): unknown {
   if (text === '') return null;
   try {
-    return JSON.parse(text) as unknown;
+    return JSON.parse(text);
   } catch {
     return text;
   }

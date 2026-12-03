@@ -13,19 +13,23 @@ const OCCURRENCE_ID = /^\d+A\d{4}-\d{2}-\d{2}$/;
 
 /** The numeric entry ID in a value the API answered, if it is one: a positive safe integer. */
 export function asEntryId(id: unknown): EntryId | undefined {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: the id was checked just before, and only this module brands an entry ID.
   if (isPositiveSafeInteger(id)) return id as EntryId;
   if (typeof id !== 'string') return undefined;
   const entryId = parseId(id);
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: the id was checked just before, and only this module brands an entry ID.
   return entryId === undefined ? undefined : (entryId as EntryId);
 }
 
 /** An entry ID the API answered as a decimal string of a positive integer, kept as it came. */
 export function asEntryIdText(id: unknown): EntryIdText | undefined {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: the id was checked on this line, and only this module brands an entry ID.
   return typeof id === 'string' && parseId(id) !== undefined ? (id as EntryIdText) : undefined;
 }
 
 /** The occurrence ID the API answers for a card purchase or a future pending entry, if it is one. */
 export function asOccurrenceId(id: unknown): OccurrenceId | undefined {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: the id was checked just before, and only this module brands an occurrence ID.
   return typeof id === 'string' && OCCURRENCE_ID.test(id) ? (id as OccurrenceId) : undefined;
 }
 
@@ -35,5 +39,6 @@ export function asOccurrenceId(id: unknown): OccurrenceId | undefined {
  * occurrence ID it stands for, so this one brand has no shape to check.
  */
 export function answeredOccurrenceId(id: number | string): OccurrenceId {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: the id was checked just before, and only this module brands an occurrence ID.
   return id as OccurrenceId;
 }

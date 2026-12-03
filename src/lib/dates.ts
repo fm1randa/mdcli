@@ -49,12 +49,14 @@ export interface DateRange {
 
 /** The inclusive range from start to end. Null when start is after end. */
 export function dateRange(start: string, end: string): DateRange | null {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: start <= end was checked or holds by construction, and only these functions brand a DateRange.
   return start > end ? null : ({ start, end } as DateRange);
 }
 
 /** January 1 to December 31 of a calendar year. Same year, so start <= end holds. */
 export function yearRange(year: number): DateRange {
   const yyyy = String(year).padStart(4, '0');
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: start <= end was checked or holds by construction, and only these functions brand a DateRange.
   return { start: `${yyyy}-01-01`, end: `${yyyy}-12-31` } as DateRange;
 }
 
@@ -71,6 +73,7 @@ export function monthRange(month: string): DateRange {
     throw new Error(t('errorInvalidInvoiceMonth', month));
   }
   const [year, mon] = dateParts(month);
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: start <= end was checked or holds by construction, and only these functions brand a DateRange.
   return { start: `${month}-01`, end: toLocalDateString(new Date(year, mon, 0)) } as DateRange;
 }
 

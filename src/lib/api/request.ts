@@ -72,8 +72,9 @@ async function getRefreshedAuth(): Promise<AuthConfig> {
 /** Shared response handling for every request: a failure invalidates a
  * possibly stale name-cache use and keeps the API's error body in the message;
  * an empty body (DELETE answers 204) resolves to undefined. `context` (method +
- * endpoint) goes into every error so a bad response points at its request. */
-async function readResponse<T>(response: Response, context: string): Promise<T> {
+ * endpoint) goes into every error so a bad response points at its request. The
+ * body stays `unknown` here: `request` is the one place that names its type. */
+async function readResponse(response: Response, context: string): Promise<unknown> {
   if (!response.ok) {
     const cachedType = popStaleNameCacheUse();
     if (cachedType) invalidateNameCache(cachedType);
@@ -82,10 +83,9 @@ async function readResponse<T>(response: Response, context: string): Promise<T> 
   }
 
   const text = await response.text();
-  if (!text) return undefined as T;
+  if (!text) return undefined;
   try {
-    // eslint-disable-next-line local/no-unchecked-parse -- the API client is the one typed boundary for every endpoint: T is that endpoint's documented response type, and validating each body is outside #362.
-    return JSON.parse(text) as T;
+    return JSON.parse(text);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(t('errorApiInvalidJson', context, reason), { cause: error });
@@ -106,6 +106,11 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Shared auth + fetch + 401-retry + error handling for GET/POST/PUT/DELETE. */
 export async function request<T>(method: HttpMethod, endpoint: string, body?: unknown): Promise<T> {
+  // eslint-disable-next-line local/no-type-assertion -- the API client is the one typed boundary: T is the endpoint's documented response type, named once per endpoint in src/lib/api/**; validating every body is outside #390.
+  return (await send(method, endpoint, body)) as T;
+}
+
+async function send(method: HttpMethod, endpoint: string, body: unknown): Promise<unknown> {
   const auth = getAuth();
   if (!auth) {
     throw new Error(t('errorNotAuthenticated'));
@@ -130,10 +135,10 @@ export async function request<T>(method: HttpMethod, endpoint: string, body?: un
   if (response.status === 401) {
     // Refresh once (shared with concurrent 401s) and retry with the new credentials.
     const retried = await doFetch(await getRefreshedAuth());
-    return readResponse<T>(retried, t('contextAfterRefresh', context));
+    return readResponse(retried, t('contextAfterRefresh', context));
   }
 
-  return readResponse<T>(response, context);
+  return readResponse(response, context);
 }
 
 /** Authenticated GET. A module that imports only this cannot write. */

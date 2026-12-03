@@ -71,6 +71,7 @@ export async function extractSessionFromBrowser(
 
       // Capture loginconfig via setter trap - prevents losing it if page redirects to dashboard
       await page.addInitScript(() => {
+        // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
         const browserWindow = globalThis as typeof globalThis & MdWindow;
         Object.defineProperty(browserWindow, 'loginconfig', {
           set(value: LoginConfigRaw) {
@@ -110,6 +111,7 @@ export async function extractSessionFromBrowser(
         // until the deadline instead of failing the whole extraction.
         const hasLoginConfig = await page
           .evaluate(() => {
+            // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
             const browserWindow = globalThis as typeof globalThis & MdWindow;
             return Boolean(browserWindow.__captured_loginconfig || browserWindow.loginconfig);
           })
@@ -120,6 +122,7 @@ export async function extractSessionFromBrowser(
 
       const loginConfig = await page
         .evaluate((): LoginConfigRaw | null => {
+          // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
           const browserWindow = globalThis as typeof globalThis & MdWindow;
           const config = browserWindow.__captured_loginconfig || browserWindow.loginconfig;
           if (!config) return null;

@@ -4,15 +4,6 @@ import local from "./eslint-rules/index.js";
 
 const API_CLIENT = ["src/lib/api.ts", "src/lib/api/**"];
 
-/** The API's raw writers, imported from a module `regex` names as the client. */
-function apiWrites(regex) {
-  return {
-    regex,
-    importNames: ["apiPost", "apiPut", "apiDelete", "request"],
-    message: "Call the API's write functions only inside src/lib/api/**: add a named function for the endpoint to its resource module there (e.g. saveBudgetGoals in src/lib/api/budget.ts), export it from src/lib/api.ts, and call that instead.",
-  };
-}
-
 const RAW_WRITER = "/^(apiPost|apiPut|apiDelete|request)$/";
 const RAW_WRITER_FIX =
   "add a named function for the endpoint to the resource module in src/lib/api/ (e.g. saveBudgetGoals in src/lib/api/budget.ts), export it from src/lib/api.ts, and have the caller import that function instead.";
@@ -99,12 +90,16 @@ export default tseslint.config(
     rules: { "local/no-double-cast": "error" },
   },
   {
-    // What JSON.parse, .json() or get(...) returns is validated, never cast
-    // (#362). src/lib/api/request.ts types every endpoint's body with one
-    // documented exception; scripts/ and test/ read their own tools' output.
+    // What JSON.parse, .json() or get(...) returns goes into a reader, an
+    // `unknown` binding or an `unknown` return (#362, #390), and a cast is
+    // narrowed or declared instead, `as const` aside (#390). A cast with no
+    // checked replacement (a brand constructor, the API client's endpoint
+    // type) keeps a described eslint-disable. scripts/ and test/ read their
+    // own tools' output.
     files: ["src/**/*.ts", "bin/**/*.ts"],
     rules: {
       "local/no-unchecked-parse": "error",
+      "local/no-type-assertion": "error",
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
     },
   },
@@ -256,20 +251,13 @@ export default tseslint.config(
   {
     // The API client owns every write, one named function per endpoint in its
     // resource module (#326, #354), so scripts/write-surface.ts derives the
-    // writers from src/lib/api/** alone (#348).
+    // writers from src/lib/api/** alone (#348). The rule resolves each import
+    // path before it compares it (#390) and skips the client's own files.
     files: ["src/**/*.ts", "bin/**/*.ts"],
-    ignores: API_CLIENT,
-    rules: { "no-restricted-imports": ["error", { patterns: [apiWrites("(^|/)lib/api(/request)?(\\.js)?$")] }] },
+    rules: { "local/no-raw-writer-import": "error" },
   },
   {
-    // Inside src/lib/ the client is also reached by a relative path; outside
-    // it, ./api.js is another module (src/types/api.ts).
-    files: ["src/lib/**/*.ts"],
-    ignores: API_CLIENT,
-    rules: { "no-restricted-imports": ["error", { patterns: [apiWrites("(^|/)lib/api(/request)?(\\.js)?$|^(\\.\\.?/)+api(/request)?(\\.js)?$")] }] },
-  },
-  {
-    // The import ban above only reads the import path, so a client module
+    // The import ban above only reads what an import names, so a client module
     // could hand a raw writer back out under its own path (#358). Inside the
     // client, a raw writer is imported under its own name and only called.
     files: API_CLIENT,

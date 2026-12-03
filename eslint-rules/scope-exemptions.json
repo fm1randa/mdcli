@@ -7,10 +7,6 @@
   "no-bare-process-exit": {
     "scripts/**": "exitAfterFlush() lives in the CLI's src/utils/action.ts; the gates are short Bun scripts that print and exit with their own status (risk.ts exits 2)."
   },
-  "no-registry-name-resolution": {
-    "test/**": "Tests drive category and tag resolution through the CLI or the single owner; fixtures name records but do not reimplement the lookup.",
-    "scripts/**": "scripts/ never resolves a record the user named; the mock answers category and tag requests by id."
-  },
   "no-due-anchor-fallback": {
     "test/**": "Tests build card fixtures that name proximoVencimento to prove the missing-date behavior; production reads go through card-invoice.ts.",
     "scripts/**": "The mock builds card payloads that name proximoVencimento as the API does; only the CLI's card reads go through card-invoice.ts."
@@ -39,6 +35,14 @@
   "no-raw-spawn": {
     "src/**": "The rule guards the gate infrastructure in scripts/; the CLI's own children (self-update, browser login, the import editor) belong to src/."
   },
+  "no-raw-writer-import": {
+    "test/**": "Tests reach the API only through the CLI against the mock, and test/api-routes.ts names the routes, not the client's writers.",
+    "scripts/**": "The gates and the mock never import the CLI's API client; the mock answers the writes the client sends."
+  },
+  "no-registry-name-resolution": {
+    "test/**": "Tests drive category and tag resolution through the CLI or the single owner; fixtures name records but do not reimplement the lookup.",
+    "scripts/**": "scripts/ never resolves a record the user named; the mock answers category and tag requests by id."
+  },
   "no-short-option-equals": {
     "src/**": "preprocessShortOptions runs only in bin/cli.ts, before commander parses argv.",
     "test/**": "Tests exercise the preprocessing through the real CLI (test/cli-short-option-equals.test.ts), not by importing it.",
@@ -50,6 +54,10 @@
   "no-tautological-expect": {
     "src/**": "The rule guards test assertions; src/ has no expect() calls.",
     "scripts/**": "The rule guards test assertions; scripts/ has no expect() calls."
+  },
+  "no-type-assertion": {
+    "test/**": "Tests read the CLI's --json output and the mock's request bodies through casts in hundreds of assertions; a wrong shape fails the assertion that reads it, and nothing a test casts reaches the CLI.",
+    "scripts/**": "The gates and the mock read their own tools' output (git, gh, the TypeScript checker) and the requests the suite sends; no user file or API answer reaches them."
   },
   "no-type-sign-ternary": {
     "scripts/**": "The mock stores entry values as the request sends them; the sign by type is CLI logic owned by src/commands/entries/type.ts."

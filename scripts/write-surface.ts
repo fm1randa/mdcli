@@ -19,17 +19,21 @@ export interface WriteSurface {
   modules: ReadonlySet<string>;
 }
 
-export const WRITE_API_CALL = /\bapi(?:Post|Put|Delete)\s*[<(]/;
 const WRITE_API_NAME = /^api(?:Post|Put|Delete)$/;
 const WRITE_METHOD = /^(?:POST|PUT|DELETE)$/;
 const API_CLIENT = /^src\/lib\/api(?:\.ts$|\/.+\.ts$)/;
 const VIRTUAL_ROOT = '/repo/';
+const RAW_WRITERS = ['apiPost', 'apiPut', 'apiDelete'];
 
-/** A regex that matches a call to any of `names`, or null when there is none. */
-export function callPattern(names: ReadonlySet<string>): RegExp | null {
-  if (names.size === 0) return null;
-  const alternatives = [...names].map((name) => name.replaceAll(/[.$]/g, '\\$&'));
-  return new RegExp(`(?<![\\w$])(?:${alternatives.join('|')})\\s*[<(]`);
+/**
+ * A changed line that writes, by the two facts that make a declaration a
+ * writer below: it calls a writer (one of `functions`, or apiPost, apiPut,
+ * apiDelete) or names POST, PUT or DELETE as a string. scripts/risk.ts reads
+ * a diff line by line through this one definition, never a regex of its own (#390).
+ */
+export function writeLinePattern(functions: ReadonlySet<string>): RegExp {
+  const alternatives = [...new Set([...RAW_WRITERS, ...functions])].map((name) => name.replaceAll(/[.$]/g, '\\$&'));
+  return new RegExp(`(?<![\\w$])(?:${alternatives.join('|')})\\s*[<(]|(['"\`])(?:POST|PUT|DELETE)\\1`);
 }
 
 /** A declaration that can hold a write: the unit the fixpoint marks. */
@@ -174,7 +178,7 @@ class Collector {
  * identifier text cannot resolve to a writer, so the checker skips it.
  */
 function candidateNames(sources: Iterable<readonly [string, ts.SourceFile]>): Set<string> {
-  const names = new Set(['apiPost', 'apiPut', 'apiDelete']);
+  const names = new Set(RAW_WRITERS);
   for (const [path, source] of sources) {
     if (API_CLIENT.test(path)) {
       const visit = (node: ts.Node): void => {
@@ -219,28 +223,6 @@ function sourceFileOf(name: string, text: string): ts.SourceFile {
   return source;
 }
 
-const DEFAULT_IMPORT = /\bimport\s+[A-Za-z_$][\w$]*\s*(?:,|from\b)/;
-
-const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
-
-/**
- * The API client plus every file whose text names a candidate or takes a
- * default import, grown until no file joins: a file outside it cannot hold a
- * reference to a writer, so the program never parses it. The checker still
- * decides what each name resolves to.
- */
-function relevantFiles(files: ReadonlyMap<string, string>): { relevant: Map<string, string>; candidates: Set<string> } {
-  const relevant = new Map([...files].filter(([path]) => API_CLIENT.test(path)));
-  const tokens = new Map([...files].map(([path, text]) => [path, new Set(text.match(IDENTIFIER))]));
-  for (;;) {
-    const candidates = candidateNames([...relevant].map(([path, text]) => [path, sourceFileOf(VIRTUAL_ROOT + path, text)]));
-    const names = (path: string): boolean => [...candidates].some((name) => tokens.get(path)?.has(name) === true);
-    const joined = [...files].filter(([path, text]) => !relevant.has(path) && (names(path) || DEFAULT_IMPORT.test(text)));
-    if (joined.length === 0) return { relevant, candidates };
-    for (const [path, text] of joined) relevant.set(path, text);
-  }
-}
-
 function programOf(files: ReadonlyMap<string, string>): ts.Program {
   const relative = (name: string): string | undefined =>
     name.startsWith(VIRTUAL_ROOT) ? name.slice(VIRTUAL_ROOT.length) : undefined;
@@ -279,10 +261,14 @@ function programOf(files: ReadonlyMap<string, string>): ts.Program {
  * declares or references a writer is a write module.
  */
 function surfaceOf(files: ReadonlyMap<string, string>): WriteSurface {
-  const { relevant, candidates } = relevantFiles(files);
-  const program = programOf(relevant);
+  // Every src file enters the program: a text prefilter left out a barrel
+  // (`export * from './api.js'`) that named no writer, so the checker could not
+  // resolve a call through it (#390). The candidates only bound which
+  // identifiers the checker resolves.
+  const candidates = candidateNames([...files].map(([path, text]) => [path, sourceFileOf(VIRTUAL_ROOT + path, text)]));
+  const program = programOf(files);
   const collector = new Collector(program.getTypeChecker(), candidates);
-  for (const path of relevant.keys()) {
+  for (const path of files.keys()) {
     const source = program.getSourceFile(VIRTUAL_ROOT + path);
     if (source !== undefined) collector.collect(path, source);
   }

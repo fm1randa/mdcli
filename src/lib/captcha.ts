@@ -29,7 +29,7 @@ export async function detectRecaptchaChallenge(page: CaptchaPage): Promise<boole
     })()
   `);
 
-  return hasChallenge as boolean;
+  return hasChallenge === true;
 }
 
 async function extractSitekey(page: CaptchaPage): Promise<string | null> {
@@ -57,7 +57,7 @@ async function extractSitekey(page: CaptchaPage): Promise<string | null> {
     })()
   `);
 
-  if (sitekey) return sitekey as string;
+  if (typeof sitekey === 'string' && sitekey) return sitekey;
 
   const pageContent = await page.content();
   const match = pageContent.match(RECAPTCHA_SITEKEY_PATTERN);

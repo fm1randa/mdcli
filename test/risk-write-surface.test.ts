@@ -237,6 +237,55 @@ describe('risk write surface', () => {
     });
   });
 
+  // The text prefilter left the barrel out of the program: it names no
+  // writer, so the checker could not resolve the call through it, and a change
+  // that does not name the writer passed as safe (#390).
+  test('keeps a module that writes through an export * barrel in the write surface', async () => {
+    const limitDiff = [
+      'diff --git a/src/commands/archive.ts b/src/commands/archive.ts',
+      'index 1111111..2222222 100644',
+      '--- a/src/commands/archive.ts',
+      '+++ b/src/commands/archive.ts',
+      '@@ -1,2 +1,2 @@',
+      ' import { archiveThing, fetchArchive } from \'../lib/archive.js\';',
+      '-export const LIMIT = 1;',
+      '+export const LIMIT = 2;',
+      '',
+    ].join('\n');
+    const command = (call: string): string =>
+      ["import { archiveThing, fetchArchive } from '../lib/archive.js';", 'export const LIMIT = 2;', `export const run = (id: number) => ${call}(id);`, ''].join('\n');
+    const files = { 'src/lib/api/archive.ts': ARCHIVE_API, 'src/lib/archive.ts': "export * from './api/archive.js';\n" };
+    const expectations: Array<{ call: string; code: number; reasons: RiskReport['reasons'] }> = [
+      { call: 'archiveThing', code: 2, reasons: [{ topic: 'write', path: 'src/commands/archive.ts', detail: 'unclassified change in a sensitive file' }] },
+      { call: 'fetchArchive', code: 0, reasons: [] },
+    ];
+    for (const expected of expectations) {
+      await withRepo({ ...files, 'src/commands/archive.ts': command(expected.call) }, async (repo, rev) => {
+        const { code, report } = await risk(['--base', rev, '--diff', writeDiffFile(repo, limitDiff)], repo);
+        expect({ call: expected.call, code, reasons: report.reasons }).toEqual(expected);
+      });
+    }
+  });
+
+  test('reads a changed line through the write surface, not a regex of its own (#390)', () => {
+    // An untyped request('POST', ...) inside an output call matched none of
+    // the regexes risk.ts kept beside the surface, so the line passed as output.
+    const added = (line: string): string => [
+      'diff --git a/src/commands/report.ts b/src/commands/report.ts',
+      'index 1111111..2222222 100644',
+      '--- a/src/commands/report.ts',
+      '+++ b/src/commands/report.ts',
+      '@@ -1,1 +1,2 @@',
+      ' export {};',
+      `+${line}`,
+      '',
+    ].join('\n');
+    const write = classifyRisk(added("console.log(await request('POST', '/v1/arquivo', {}));"), { writeFunctions: new Set() });
+    expect(write.reasons).toEqual([{ topic: 'write', path: 'src/commands/report.ts', detail: 'data write behavior changed' }]);
+    const read = classifyRisk(added("console.log(await request('GET', '/v1/arquivo'));"), { writeFunctions: new Set() });
+    expect(read).toEqual({ risky: false, reasons: [] });
+  });
+
   test('treats a change in the write surface derivation as a security surface', () => {
     const diff = [
       'diff --git a/scripts/write-surface.ts b/scripts/write-surface.ts',

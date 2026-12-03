@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { behaviorIndexes, fileChangesBehavior, parseDiff, type DiffFile } from './behavior-change.js';
 import { DEFAULT_BASE, diffAgainst, parseRevisionFlag, parseValueFlag, repoRoot, revisionExists } from './git.js';
-import { callPattern, mergeSurfaces, WRITE_API_CALL, writeSurface, writeSurfaceAt, type WriteSurface } from './write-surface.js';
+import { mergeSurfaces, writeLinePattern, writeSurface, writeSurfaceAt, type WriteSurface } from './write-surface.js';
 
 type RiskTopic = 'auth' | 'write' | 'security';
 
@@ -68,9 +68,6 @@ const TEST_PATH = /^(?:test\/|.*\.(?:test|spec)\.[cm]?[jt]sx?$)/;
 const AUTH_BEHAVIOR =
   /\b(?:Mdapikey|Mduid|Authorization|Bearer|mdauthtoken|apiKey|captchaApiKey|opItem|password|credential|credentials|login|logout|session|cookie|token)\b/i;
 
-const WRITE_REQUEST = /\brequest\s*<[^>]*>\s*\(\s*['"](?:POST|PUT|DELETE)['"]/;
-const WRITE_METHOD = /\bmethod\s*[:=]\s*['"](?:POST|PUT|DELETE)['"]/;
-
 const OUTPUT_ONLY =
   /\b(?:flushStdout|exitAfterFlush|process\.exit|console\.(?:log|error|warn|info|debug)|logger\.\w+|chalk\.\w+)\b/;
 
@@ -78,12 +75,9 @@ function commentStyle(path: string): 'js' | 'shell' {
   return path.endsWith('.sh') || path.endsWith('.yml') || path.endsWith('.yaml') ? 'shell' : 'js';
 }
 
-function topicOf(text: string, writeCall: RegExp | null): RiskTopic | null {
+function topicOf(text: string, writeLine: RegExp): RiskTopic | null {
   if (AUTH_BEHAVIOR.test(text)) return 'auth';
-  if (writeCall?.test(text) === true || WRITE_API_CALL.test(text) || WRITE_REQUEST.test(text) || WRITE_METHOD.test(text)) {
-    return 'write';
-  }
-  return null;
+  return writeLine.test(text) ? 'write' : null;
 }
 
 function sensitivity(path: string, writeModules: ReadonlySet<string> | undefined): RiskTopic[] {
@@ -134,7 +128,7 @@ function defaultWriteFunctions(): ReadonlySet<string> {
 export function classifyRisk(diff: string, options: RiskOptions = {}): RiskReport {
   const reasons: RiskReason[] = [];
   const seen = new Set<string>();
-  const writeCall = callPattern(options.writeFunctions ?? defaultWriteFunctions());
+  const writeLine = writeLinePattern(options.writeFunctions ?? defaultWriteFunctions());
   for (const file of parseDiff(diff)) {
     const surface = securityDetail(file.path);
     if (surface !== undefined) {
@@ -147,7 +141,7 @@ export function classifyRisk(diff: string, options: RiskOptions = {}): RiskRepor
     for (const hunk of file.hunks) {
       for (const index of behaviorIndexes(hunk, { ignoreTypeOnly: true })) {
         const line = hunk[index];
-        const topic = topicOf(line.text, writeCall);
+        const topic = topicOf(line.text, writeLine);
         if (topic) {
           addReason(reasons, seen, { topic, path: file.path, detail: sensitiveDetail(topic) });
         } else if (!OUTPUT_ONLY.test(line.text)) {

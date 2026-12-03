@@ -131,7 +131,7 @@ export function formatConflicts(conflicts: readonly BudgetConflict[], month: str
  */
 export function renderConflicts(body: unknown): string[] | null {
   if (!body || typeof body !== 'object' || !('conflitos' in body)) return null;
-  const conflitos = (body as { conflitos?: unknown }).conflitos;
+  const conflitos = body.conflitos;
   if (!Array.isArray(conflitos) || conflitos.length === 0) return null;
   return conflitos.map((entry) => (typeof entry === 'string' ? entry : JSON.stringify(entry)));
 }

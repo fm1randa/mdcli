@@ -60,6 +60,7 @@ function pushKind(table: ReturnType<typeof newTable>, kindName: string, kind: Ki
 function printBudget(report: BudgetReport): void {
   const regime = t(report.regime === 'cash' ? 'budgetRegimeCash' : 'budgetRegimeAccrual');
   logger.header(t('budgetHeader', report.period.start, report.period.end, regime));
+  // eslint-disable-next-line local/no-type-assertion -- Object.keys types its keys as string; budgets is keyed by BudgetKind only, and the loop keeps the report's key order.
   for (const kind of Object.keys(report.budgets) as BudgetKind[]) {
     const section = report.budgets[kind];
     if (!section) continue;

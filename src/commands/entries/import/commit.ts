@@ -76,8 +76,7 @@ export async function commitRun(input: CommitInput): Promise<void> {
     const maxDate = page.reduce((max, row) => (row.date > max ? row.date : max), page[0].date);
     const floor = addInterval(maxDate, -windowDays, 'd');
     const ids = page
-      .filter((row) => row.integrationId !== null && row.date >= floor)
-      .map((row) => row.integrationId as string);
+      .flatMap((row) => (row.integrationId !== null && row.date >= floor ? [row.integrationId] : []));
     if (ids.length > 0) {
       try {
         await markBankTransactionsImported({ account: run.connectionAccount, ids, date: maxDate });
