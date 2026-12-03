@@ -4,7 +4,6 @@ import type { ptBREntryLabels as SectionType } from '../pt-BR/entry-labels.js';
 export const enEntryLabels: typeof SectionType = {
   notReturnedByApi: () => '(not returned by the API)',
   errorJsonOrRaw: () => 'Use either --json or --raw, not both.',
-  errorUnknownTags: (list) => `Unknown tag(s): ${list}`,
   scopeThisAndFollowing: () => 'this and the following occurrences',
   scopeThisOnly: () => 'this occurrence only',
   scopeOptionDescription: (verb) =>
@@ -35,8 +34,6 @@ export const enEntryLabels: typeof SectionType = {
   errorPendingOrConfirmed: () => 'Use either --pending or --confirmed, not both.',
   errorInvalidDate: () => 'Invalid date. Use YYYY-MM-DD (e.g., 2026-10-03).',
   errorInvalidDateWithValue: (value) => `Invalid date "${value}". Use YYYY-MM-DD (e.g., 2026-10-03).`,
-  warningAccountNotFoundInList: (id) =>
-    `Account ${id} was not found in the account list. Creating the entry without the credit card fields.`,
   errorInvoiceOnlyCards: () => '--invoice only applies to credit card accounts.',
   warningCardPurchaseStatus: (flag) =>
     `Card purchases have no pending or confirmed state: the purchase goes to the invoice unreconciled. ${flag} was ignored.`,
@@ -65,11 +62,6 @@ export const enEntryLabels: typeof SectionType = {
     '--times is for a fixed series; --installments <n> already sets how many installments there are.',
   errorFirstInstallmentPastLast: (installment, total) =>
     `--first-installment ${installment} is past the last installment (${total}).`,
-  errorUnknownCategoryForEntry: (input) =>
-    `Unknown category: ${input}. See available categories with: mdcli categories list --active`,
-  errorCategoryInactive: (name, id) =>
-    `Category "${name}" (${id}) is inactive, so the web app hides it from new entries. ` +
-    'Use an active category (see: mdcli categories list --active) or reactivate it in Meu Dinheiro.',
   errorCategoryEntryTypeMismatch: (name, id, categoryType, entryType) =>
     `Category "${name}" (${id}) is ${categoryType}, but the entry type is ${entryType}. ` +
     "The web app only offers categories that match the entry's type: use -c with a category of that type " +
@@ -111,9 +103,6 @@ export const enEntryLabels: typeof SectionType = {
     `Entry ${id} belongs to a recurring series (${repetition}), but the server no longer links it to the series (like the first occurrence, or one already confirmed or reconciled), so it changes on its own. To change the series, use --scope following on a scheduled occurrence.`,
   errorTransferToOrdinary: () =>
     'A transfer cannot be turned into an expense or an income. Delete it and create the entry you want.',
-  errorAccountInactive: (name, id) =>
-    `Account "${name}" (${id}) is inactive, so the web app does not offer it. ` +
-    'Use an active account (see: mdcli accounts list --active) or reactivate it in Meu Dinheiro.',
   errorTransferSameAccounts: (id) =>
     `A transfer needs two different accounts: origin and destination would both be account ${id}.`,
   errorReconcileCardPurchase: () =>

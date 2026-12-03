@@ -24,15 +24,6 @@ export function isActiveAccount(account: { status: boolean; encerrada: boolean }
   return account.status && !account.encerrada;
 }
 
-/**
- * Offered by the web app's account selectors (mdwSelect, contas: status !==
- * false), so an entry may move to it. A closed account that is still enabled
- * passes: this is not {@link isActiveAccount}.
- */
-export function isSelectableAccount(account: { status: boolean }): boolean {
-  return account.status !== false;
-}
-
 export function normalizeAccounts(response: AccountsResponse): NormalizedAccount[] {
   return response.items.map((acc) => ({
     id: acc.id,

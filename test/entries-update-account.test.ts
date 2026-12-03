@@ -108,7 +108,7 @@ describe('entries update --account between regular accounts, as the web edit for
     const result = await runCli(['entries', 'update', '70', '--account', 'Antiga'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Account "Antiga" (211) is inactive');
+    expect(result.stderr).toContain('The account "Antiga" (211) is inactive');
     expect(mutations(api)).toEqual([]);
   });
 
@@ -170,7 +170,7 @@ describe('entries update --account on a transfer', () => {
       const result = await runCli(['entries', 'update', '51', option, '211'], { home, api });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain('Account "Antiga" (211) is inactive');
+      expect(result.stderr).toContain('The account "Antiga" (211) is inactive');
     }
     expect(mutations(api)).toEqual([]);
   });

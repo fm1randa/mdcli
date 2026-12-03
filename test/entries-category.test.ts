@@ -63,7 +63,7 @@ describe('entries create with an inactive category', () => {
     const result = await runCli([...CREATE, '-c', 'Aluguel antigo'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Category "Aluguel antigo" (52) is inactive');
+    expect(result.output).toContain('The category "Aluguel antigo" (52) is inactive');
     expect(result.output).toContain('mdcli categories list --active');
     expect(mutations(api)).toHaveLength(0);
   });
@@ -72,7 +72,7 @@ describe('entries create with an inactive category', () => {
     const result = await runCli([...CREATE, '-c', '50'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Category "Moradia" (50) is inactive');
+    expect(result.output).toContain('The category "Moradia" (50) is inactive');
     expect(mutations(api)).toHaveLength(0);
   });
 
@@ -80,7 +80,7 @@ describe('entries create with an inactive category', () => {
     const result = await runCli([...CREATE, '-c', 'casa'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Category "Moradia" (50) is inactive');
+    expect(result.output).toContain('The category "Moradia" (50) is inactive');
     expect(mutations(api)).toHaveLength(0);
   });
 
@@ -118,7 +118,7 @@ describe('entries create with an unknown category', () => {
     const result = await runCli([...CREATE, '-c', 'naoexiste'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Unknown category');
+    expect(result.output).toContain('No category matches "naoexiste". See: mdcli categories list');
     const reads = api.requests.filter((r) => r.method === 'GET' && r.path === '/v1/cadastros/categorias');
     expect(reads).toHaveLength(1);
   });

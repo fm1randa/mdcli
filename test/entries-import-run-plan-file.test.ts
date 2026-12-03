@@ -177,13 +177,14 @@ describe('entries import run --plan file checks', () => {
     expect(listRow.exitCode).toBe(0);
   });
 
-  test('a plan whose account differs from -a, or has no id, is refused before any request', async () => {
+  test('a plan whose account differs from -a, or has no id, is refused before reading the statement', async () => {
     const other = await refused({
       account: { id: 202, name: 'Cartão Teste' },
       transactions: [{ id: 'aaaa1111', action: 'skip' }],
     });
     expect(other).toContain('the plan is for account 202, but the run is for account 201.');
-    expect(api.requests).toHaveLength(0);
+    // -a resolves against the account list (src/lib/reference.ts), and nothing else is read.
+    expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas']);
 
     const malformed = await refused({ account: { name: 'Conta Teste' }, transactions: [{ id: 'aaaa1111', action: 'skip' }] });
     expect(malformed).toContain('"account" must be an object with a numeric "id".');

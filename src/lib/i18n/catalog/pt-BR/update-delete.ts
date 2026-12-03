@@ -51,10 +51,6 @@ export const ptBREntriesUpdateDelete = {
     'É necessário informar ao menos um ID de conta ou alias. Use --account <id> ou --account <id1,id2,...>',
   errorNoActiveAccounts: () =>
     'Nenhuma conta ativa encontrada. Use --account <id> para consultar uma conta inativa ou encerrada.',
-  errorUnknownAccounts: (list: string) => `Conta(s) desconhecida(s): ${list}`,
-  errorUnknownCategories: (list: string) => `Categoria(s) desconhecida(s): ${list}`,
-  errorUnknownCategoriesExclude: (list: string) =>
-    `Categoria(s) desconhecida(s) em --exclude-category: ${list}`,
   errorInvalidValue: (value: string) =>
     `Valor inválido "${value}". Use um número como 10, 10.50 ou 10,50.`,
   errorJsonOrCsv: () => 'Use --json ou --csv, mas não os dois.',

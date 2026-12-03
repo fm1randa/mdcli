@@ -51,10 +51,6 @@ export const enEntriesUpdateDelete: typeof SectionType = {
     'At least one account ID or alias is required. Use --account <id> or --account <id1,id2,...>',
   errorNoActiveAccounts: () =>
     'No active account found. Use --account <id> to read an inactive or closed account.',
-  errorUnknownAccounts: (list) => `Unknown account(s): ${list}`,
-  errorUnknownCategories: (list) => `Unknown category(ies): ${list}`,
-  errorUnknownCategoriesExclude: (list) =>
-    `Unknown category(ies) in --exclude-category: ${list}`,
   errorInvalidValue: (value) =>
     `Invalid value "${value}". Use a number like 10, 10.50 or 10,50.`,
   errorJsonOrCsv: () => 'Use either --json or --csv, not both.',

@@ -8,8 +8,7 @@ import { t } from '../lib/i18n/index.js';
 import { isYearMonth, monthRange, today } from '../lib/dates.js';
 import { fetchCategories, saveBudgetGoals } from '../lib/api.js';
 import { ApiError } from '../lib/api-error.js';
-import { resolveId } from '../lib/aliases.js';
-import { resolveCategoryReference } from '../lib/category-resolution.js';
+import { resolveReferenceOrExit } from '../lib/reference.js';
 import { loadBudget } from '../lib/budget.js';
 import {
   buildSavePayload,
@@ -95,16 +94,13 @@ async function resolveWrite(options: WriteFlags, value: number): Promise<{ write
 }
 
 async function resolveGoalCategory(input: string, items: Category[]): Promise<GoalCategory> {
-  const resolution = resolveCategoryReference(input, await resolveId('categories', input), items);
-  if (resolution.kind === 'ambiguous') exitWithError(t('errorCategoryNameAmbiguous', input, resolution.ids.join(', ')));
-  if (resolution.kind === 'inactive') exitWithError(t('errorCategoryInactiveDestination', resolution.category.nome, resolution.category.id));
-  if (resolution.kind !== 'resolved') exitWithError(t('errorCategoryNotFound', input));
-  if (resolution.category.tipo === 't') exitWithError(t('errorBudgetTransfer', resolution.category.nome));
+  const category = await resolveReferenceOrExit('categories', input, 'write', items);
+  if (category.tipo === 't') exitWithError(t('errorBudgetTransfer', category.nome));
   return {
-    id: resolution.category.id,
-    name: resolution.category.nomeRel || resolution.category.nome,
-    tipo: resolution.category.tipo,
-    parentId: resolution.category.pai ?? null,
+    id: category.id,
+    name: category.nomeRel || category.nome,
+    tipo: category.tipo,
+    parentId: category.pai ?? null,
   };
 }
 

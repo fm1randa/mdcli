@@ -1,6 +1,5 @@
 import type { AuthConfig, AuthMethod } from '../../types/index.js';
-import { getAuth, getAuthMethod, setAuth, getOpItem, invalidateNameCache } from '../config.js';
-import { popStaleNameCacheUse } from '../cache-invalidation.js';
+import { getAuth, getAuthMethod, setAuth, getOpItem } from '../config.js';
 import { captureAuthHeadless } from '../browser-auth.js';
 import { extractSessionFromBrowser } from '../browser-session/index.js';
 import { t } from '../i18n/index.js';
@@ -76,8 +75,6 @@ async function getRefreshedAuth(): Promise<AuthConfig> {
  * body stays `unknown` here: `request` is the one place that names its type. */
 async function readResponse(response: Response, context: string): Promise<unknown> {
   if (!response.ok) {
-    const cachedType = popStaleNameCacheUse();
-    if (cachedType) invalidateNameCache(cachedType);
     const errorText = await response.text();
     throw new ApiError(t('errorApiRequestFailed', context, response.status, response.statusText, errorText), response.status, parseErrorBody(errorText));
   }

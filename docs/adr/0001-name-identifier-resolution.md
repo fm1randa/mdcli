@@ -1,5 +1,7 @@
 # 0001: Name-based identifier resolution with persistent on-disk cache
 
+**Status**: superseded by [0003](0003-single-reference-resolution.md). The name order (ID, Alias, name) stands; the on-disk cache is gone.
+
 Users can pass a real Account, Category, or Tag name (the API's `nome` field) to `--account`, `--category`, or `--tag` in addition to numeric IDs and user-defined Aliases. Resolving a name requires the full entity list, so we cache the `nome → id` maps in `~/.config/mdcli/mdcli.config.json` with a 30-day TTL, and auto-invalidate the cache when a request returns a non-2xx within 60 seconds of the last lookup that used a cached mapping.
 
 **Considered Options**

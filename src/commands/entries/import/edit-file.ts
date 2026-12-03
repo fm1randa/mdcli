@@ -1,4 +1,4 @@
-import { sameName } from '../../../lib/name-cache.js';
+import { recordsNamed, sameName } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
 import type { Category } from '../../../types/index.js';
 import { parseAmount } from '../../../utils/parse.js';
@@ -68,8 +68,7 @@ function suggestedCategoryText(row: BankTransactionRow, categories: readonly Cat
   if (suggested === null) return '';
   const name = suggested.name;
   if (name === null) return String(suggested.id);
-  const same = categories.filter((category) => sameName(category.nome, name));
-  return same.length > 1 ? String(suggested.id) : name;
+  return recordsNamed(categories, name).length > 1 ? String(suggested.id) : name;
 }
 
 /** The command, the id and, on conciliate, the automatically linked Entry. */

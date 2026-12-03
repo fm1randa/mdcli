@@ -3,7 +3,7 @@ import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { updateEntry, fetchEntry } from '../../lib/api.js';
-import { resolveTagsToWrite } from './tags.js';
+import { resolveReferenceListOrExit, resolveReferenceOrExit } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, findCategory, resolveEntryCategory } from './category.js';
 import type { Category, CreateEntryResponse, Entry, UpdateEntryPayload } from '../../types/index.js';
 import { parseEntryType, warnScheduledAlias } from './create.js';
@@ -15,7 +15,6 @@ import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-
 import { parseEntryId } from './entry-id.js';
 import { buildEntryStatus } from './status.js';
 import { parseAmount } from '../../utils/parse.js';
-import { resolveAccountOrExit } from '../account-id.js';
 import { moveEntry, moveTransfer } from './update-account.js';
 
 /** The type rules outcome for an ordinary (non-transfer) entry. */
@@ -40,10 +39,10 @@ async function resolveEntryType(
   entryId: number,
   existing: Entry,
   requestedType: 'd' | 'r' | 't' | undefined,
-  replacementCategory: { id: number; category: Category | null } | null,
+  replacementCategory: Category | null,
   findCategory: (id: number) => Promise<Category | null>,
 ): Promise<ResolvedEntryType> {
-  const newCategory = replacementCategory?.category ?? null;
+  const newCategory = replacementCategory;
 
   // Invoice payments (tipo p) are locked: cannot change type, only transfer category.
   if (existing.tipo === 'p') {
@@ -156,9 +155,10 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const category = options.category !== undefined ? await resolveEntryCategory(options.category) : null;
   const categoryId = category?.id ?? null;
 
-  const tagIds = options.tags !== undefined ? await resolveTagsToWrite(options.tags) : undefined;
-  const accountId = options.account !== undefined ? await resolveAccountOrExit(options.account) : undefined;
-  const toAccountId = options.toAccount !== undefined ? await resolveAccountOrExit(options.toAccount) : undefined;
+  const tagIds = options.tags !== undefined ? (await resolveReferenceListOrExit('tags', options.tags, 'write')).map((tag) => tag.id) : undefined;
+  // Read: naming the entry's current account is not a move; update-account.ts refuses moving to an inactive one.
+  const accountId = options.account !== undefined ? (await resolveReferenceOrExit('accounts', options.account, 'read')).id : undefined;
+  const toAccountId = options.toAccount !== undefined ? (await resolveReferenceOrExit('accounts', options.toAccount, 'read')).id : undefined;
 
   let value: number | undefined;
   if (options.value !== undefined) {

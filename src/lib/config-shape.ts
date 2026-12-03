@@ -1,4 +1,4 @@
-import type { Alias, AliasMap, AuthConfig, AuthMethod, MdcliConfig, NameCache, NameCacheEntry } from '../types/index.js';
+import type { Alias, AliasMap, AuthConfig, AuthMethod, MdcliConfig } from '../types/index.js';
 import { asRecord, numberOrNull, textOrNull } from './payload.js';
 
 // mdcli.config.json is user-editable: every field is checked here, and one
@@ -43,30 +43,6 @@ function parseAliases(value: unknown): AliasMap | null {
   return accounts && categories && tags ? { accounts, categories, tags } : null;
 }
 
-function parseNameCacheEntry(value: unknown): NameCacheEntry | null {
-  const entry = asRecord(value);
-  const cachedAt = textOrNull(entry?.cachedAt);
-  const names = asRecord(entry?.byName);
-  if (cachedAt === null || names === null) return null;
-  const byName: Record<string, number> = {};
-  for (const [name, raw] of Object.entries(names)) {
-    const id = numberOrNull(raw);
-    if (id === null) return null;
-    byName[name] = id;
-  }
-  return { byName, cachedAt };
-}
-
-function parseNameCache(value: unknown): NameCache | null {
-  const raw = asRecord(value);
-  const cache: NameCache = {};
-  for (const type of ['accounts', 'categories', 'tags'] as const) {
-    const entry = parseNameCacheEntry(raw?.[type]);
-    if (entry) cache[type] = entry;
-  }
-  return Object.keys(cache).length > 0 ? cache : null;
-}
-
 /** The config a parsed mdcli.config.json holds, keeping only the fields that
  * match MdcliConfig; anything else (not an object, a wrong field) is dropped. */
 export function parseConfig(value: unknown): MdcliConfig {
@@ -81,8 +57,6 @@ export function parseConfig(value: unknown): MdcliConfig {
   if (lastUpdated !== null) config.lastUpdated = lastUpdated;
   const aliases = parseAliases(raw.aliases);
   if (aliases) config.aliases = aliases;
-  const nameCache = parseNameCache(raw.nameCache);
-  if (nameCache) config.nameCache = nameCache;
   const opItem = textOrNull(raw.opItem);
   if (opItem !== null) config.opItem = opItem;
   const captchaApiKey = textOrNull(raw.captchaApiKey);

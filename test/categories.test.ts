@@ -235,17 +235,14 @@ describe('categories delete', () => {
   });
 });
 
-describe('categories with an obsolete name cache', () => {
-  // The index can outlive the catalog (30-day TTL): it still points at an ID the
-  // catalog no longer lists. The active category of that name is the destination.
+describe('categories with a name cache left by an older mdcli', () => {
+  // Older versions kept a nome → id index in the config (30-day TTL) that could
+  // point at an ID the catalog no longer lists. A name resolves against the live
+  // catalog now (#393), so the leftover index is ignored.
   beforeEach(() => {
     home.cleanup();
-    home = createHome({
-      ...MANUAL_AUTH,
-      nameCache: {
-        categories: { byName: { moradia: 999 }, cachedAt: new Date().toISOString() },
-      },
-    });
+    const leftover = { nameCache: { categories: { byName: { moradia: 999 }, cachedAt: new Date().toISOString() } } };
+    home = createHome({ ...MANUAL_AUTH, ...leftover });
     api.on('GET /v1/cadastros/categorias', {
       ...CATEGORIES_RESPONSE,
       items: [...CATEGORIES_RESPONSE.items, activeMoradia],

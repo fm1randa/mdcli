@@ -17,10 +17,7 @@ let home: TestHome;
 beforeEach(() => {
   api = startMockApi();
   api.on('GET /v1/cadastros/contas', ACCOUNTS_RESPONSE);
-  home = createHome({
-    ...MANUAL_AUTH,
-    nameCache: { accounts: { byName: { conta: 201 }, cachedAt: new Date().toISOString() } },
-  });
+  home = createHome(MANUAL_AUTH);
 });
 
 afterEach(() => {
@@ -184,14 +181,6 @@ describe('accounts create', () => {
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('Unknown account type "bitcoin"');
     expect(mutations(api)).toHaveLength(0);
-  });
-
-  test('clears the account name cache so the new name resolves right away', async () => {
-    api.on('POST /v1/cadastros/contas', { ...CHECKING_ACCOUNT, id: 2002 });
-
-    await runCli(['accounts', 'create', '--name', 'Nova', '--type', '100'], { home, api });
-
-    expect(home.readConfig().nameCache?.accounts).toBeUndefined();
   });
 });
 

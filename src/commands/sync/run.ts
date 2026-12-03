@@ -6,7 +6,7 @@ import { exitAfterFlush, exitWithError } from '../../utils/action.js';
 import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { promptConfirmation } from '../../utils/prompt.js';
-import { resolveAccountOrExit } from '../account-id.js';
+import { resolveReferenceOrExit } from '../../lib/reference.js';
 import { accountConnection, connectionList } from '../connection.js';
 import { printSyncList, toSyncList, type SyncListConnection } from './list.js';
 import type { SyncRequestResponse } from '../../types/index.js';
@@ -38,7 +38,7 @@ function everyConnectionId(payload: unknown): number[] {
 }
 
 async function accountConnectionIds(target: string): Promise<number[]> {
-  const accountId = await resolveAccountOrExit(target);
+  const accountId = (await resolveReferenceOrExit('accounts', target, 'read')).id;
   const { connectionId } = await accountConnection(accountId);
   return [connectionId];
 }

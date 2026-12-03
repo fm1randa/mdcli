@@ -116,6 +116,7 @@ describe('sync run all', () => {
       ],
     });
     expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /v1/cadastros/contas',
       'GET /v1/integracao/connections',
       'PUT /v1/integracao/connection/update/502',
       'GET /v1/integracao/connections',

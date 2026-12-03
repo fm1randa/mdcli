@@ -131,7 +131,6 @@ export const enAuth: typeof SectionType = {
   errorInvalidAccountId: () => 'Invalid account ID. Must be a number.',
   errorAccountNotFound: (id) => `Account ${id} not found.`,
   errorAccountNotFoundInList: (id) => `Account ${id} was not found in the account list.`,
-  errorUnknownAccount: (input) => `Unknown account: ${input}`,
   errorInvalidCurrency: () => 'Invalid currency. Must be a number.',
   errorUnknownAccountType: (type) => `Unknown account type "${type}". Run "mdcli accounts types" to see valid options.`,
   errorNoAccountChanges: () =>

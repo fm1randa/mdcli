@@ -14,6 +14,7 @@ import { enImportFields } from './catalog/en/import-fields.js';
 import { enInternals } from './catalog/en/internals.js';
 import { enBudget } from './catalog/en/budget.js';
 import { enGoals } from './catalog/en/goals.js';
+import { enReference } from './catalog/en/reference.js';
 
 /** The English catalog. Typed by the pt-BR catalog, so a missing key fails typecheck. */
 export const enCatalog: Catalog = {
@@ -32,4 +33,5 @@ export const enCatalog: Catalog = {
   ...enInternals,
   ...enBudget,
   ...enGoals,
+  ...enReference,
 };

@@ -129,7 +129,6 @@ export const ptBRAuth = {
   errorInvalidAccountId: () => 'ID da conta inválido. Deve ser um número.',
   errorAccountNotFound: (id: number) => `Conta ${id} não encontrada.`,
   errorAccountNotFoundInList: (id: number) => `A conta ${id} não foi encontrada na lista de contas.`,
-  errorUnknownAccount: (input: string) => `Conta desconhecida: ${input}`,
   errorInvalidCurrency: () => 'Moeda inválida. Deve ser um número.',
   errorUnknownAccountType: (type: string) =>
     `Tipo de conta desconhecido "${type}". Execute "mdcli accounts types" para ver as opções.`,

@@ -54,6 +54,7 @@ describe('sync run', () => {
     expect(puts[0]?.body).toEqual({ force: true });
     expect(puts[0]?.query.toString()).toBe('');
     expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /v1/cadastros/contas',
       'GET /v1/integracao/connections',
       'PUT /v1/integracao/connection/update/501',
       'GET /v1/integracao/connections',
@@ -109,7 +110,7 @@ describe('sync run', () => {
       expect(result.stdout).toContain('Each connector accepts at most 3 Syncs per day.');
       expect(result.stdout).toContain('Sync cancelled.');
       expect(mutations(api)).toHaveLength(0);
-      expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/integracao/connections']);
+      expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas', 'GET /v1/integracao/connections']);
     }
   });
 
@@ -149,7 +150,7 @@ describe('sync run', () => {
     expect(result.stdout).toBe('');
     expect(JSON.parse(result.stderr)).toEqual({ error: 'Account 204 is not linked to any connection.' });
     expect(mutations(api)).toHaveLength(0);
-    expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/integracao/connections']);
+    expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas', 'GET /v1/integracao/connections']);
   });
 
   test('an account in more than one connection fails with no PUT', async () => {
@@ -167,10 +168,10 @@ describe('sync run', () => {
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('Account 201 is linked to more than one connection (501, 502).');
     expect(mutations(api)).toHaveLength(0);
-    expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/integracao/connections']);
+    expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas', 'GET /v1/integracao/connections']);
   });
 
-  test('resolves an alias offline and an exact account name', async () => {
+  test('resolves an alias and an exact account name against the account list', async () => {
     const aliased = createHome({
       ...MANUAL_AUTH,
       aliases: { accounts: [{ id: 202, name: 'cartao' }], categories: [], tags: [] },
@@ -182,7 +183,7 @@ describe('sync run', () => {
       expect(alias.exitCode).toBe(0);
       expect(alias.stderr).toContain('Connection 501 is UPDATING. Run sync list again to see the result.');
       expect(alias.stdout).not.toContain('Run sync list again');
-      expect(api.requests[0]?.path).toBe('/v1/integracao/connections');
+      expect(api.requests.slice(0, 2).map((r) => r.path)).toEqual(['/v1/cadastros/contas', '/v1/integracao/connections']);
       expect(mutations(api).map((r) => r.path)).toEqual(['/v1/integracao/connection/update/501']);
       expect(JSON.parse(alias.stdout).connections[0].id).toBe(501);
 
@@ -204,7 +205,7 @@ describe('sync run', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('Unknown account: nope');
+    expect(result.stderr).toContain('No account matches "nope". See: mdcli accounts list');
     expect(mutations(api)).toHaveLength(0);
     expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/cadastros/contas']);
   });

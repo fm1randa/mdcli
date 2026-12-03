@@ -26,36 +26,62 @@ async function localRules(code: string, filePath: string): Promise<string[]> {
 }
 
 describe('local/no-registry-name-resolution', () => {
-  // The two copies #182 found: entries create/update (#77) and categories
-  // --move-to (#172) each filtered the catalog by active status and name.
-  const declarations = 'declare const items: { id: number; nome: string; status: boolean }[];\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;';
-  const entriesCopy = `${declarations}\nexport const active = items.find((c) => c.status && sameName(c.nome, input));`;
-  const categoriesCopy = `${declarations}\nexport const active = items.filter((c) => c.status && sameName(c.nome, input));`;
-  const owner = 'src/lib/category-resolution.ts';
+  // Accepted outside src/lib/reference.ts (#393): a record's nome shown, stored or
+  // sorted, never compared; the Aliases never read. Every copy below passes as
+  // long as it sits in the owner.
+  const RULE = 'local/no-registry-name-resolution';
+  const OWNER = 'src/lib/reference.ts';
+  const declarations = 'declare const items: { id: number; nome: string; status: boolean }[];\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;\ndeclare function nameKey(a: string): string;\ndeclare function t(key: string, ...args: unknown[]): string;';
 
-  test('fires on both old name filters in src/commands', async () => {
-    expect(await localRules(entriesCopy, 'src/commands/entries/category.ts')).toEqual(['local/no-registry-name-resolution']);
-    expect(await localRules(categoriesCopy, 'src/commands/categories.ts')).toEqual(['local/no-registry-name-resolution']);
-  });
+  const copies = {
+    // #77/#172/#182: entries and categories --move-to filtered by status and name.
+    'the entries copy (#182)': 'export const active = items.find((c) => c.status && sameName(c.nome, input));',
+    'the categories copy (#182)': 'export const active = items.filter((c) => c.status && sameName(c.nome, input));',
+    // #382: name match and status check split across two callbacks.
+    'the split import copy (#382)': 'export function check(): number | undefined {\n  const same = items.filter((tag) => sameName(tag.nome, input));\n  return same.filter((tag) => tag.status)[0]?.id;\n}',
+    // #393: a hand-rolled lookup with no status check, which the old rule let through.
+    'a hand-rolled lookup with no status check': 'export const id = items.find((a) => a.nome.toLowerCase() === input.toLowerCase())?.id;',
+    'the operands reversed': 'export const id = items.find((a) => input === a.nome)?.id;',
+    'a computed key': "export const id = items.find((a) => a['nome'] === input)?.id;",
+    'a template key': 'export const id = items.find((a) => a[`nome`] === input)?.id;',
+    'an optional chain': 'export const hit = items[0]?.nome === input;',
+    'a non-null assertion and a ternary': 'export const hit = (items[0]!.nome ?? \'\') !== input ? 1 : 2;',
+    'a wrapping call': 'export const id = items.find((a) => nameKey(a.nome) == nameKey(input))?.id;',
+    'a string match method': 'export const id = items.find((a) => a.nome.toLowerCase().includes(input))?.id;',
+    'the name as a match argument': 'export const id = items.find((a) => input.startsWith(a.nome))?.id;',
+    'a bare sameName on a record': 'export const id = items.find((a) => sameName(a.nome, input))?.id;',
+  };
+  for (const [name, code] of Object.entries(copies)) {
+    test(`fires on ${name}, and not in the owner`, async () => {
+      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([RULE]);
+      expect(await localRules(`${declarations}\n${code}`, OWNER)).toEqual([]);
+    });
+  }
 
-  // #382: the import's tag check split the name match and the status check
-  // into two .filter callbacks, which the per-callback scope did not see.
-  const splitFilters = `${declarations}\nexport function check(): number | undefined {\n  const same = items.filter((tag) => sameName(tag.nome, input));\n  const active = same.filter((tag) => tag.status);\n  return active[0]?.id;\n}`;
-  const accountCopy = `${declarations}\ndeclare function isActiveAccount(a: { status: boolean }): boolean;\nexport function pick(): number | undefined {\n  return items.filter((a) => sameName(a.nome, input)).find(isActiveAccount)?.id;\n}`;
+  const aliasReads = {
+    'a getAliases import': "import { getAliases } from '../lib/aliases.js';\nexport const id = getAliases('tags').find((alias) => alias.name === 'x')?.id;",
+    'a renamed getAliases import': "import { getAliases as aliases } from '../lib/aliases.js';\nexport const list = aliases('accounts');",
+  };
+  for (const [name, code] of Object.entries(aliasReads)) {
+    test(`fires on ${name}`, async () => {
+      expect(await localRules(code, COMMAND)).toEqual([RULE]);
+    });
+  }
 
-  test('fires on a name match and a status check split across callbacks of one function', async () => {
-    expect(await localRules(splitFilters, 'src/commands/entries/import/tags.ts')).toEqual(['local/no-registry-name-resolution']);
-  });
-
-  test('fires on an account name match checked by the account status helper', async () => {
-    expect(await localRules(accountCopy, 'src/commands/account-id.ts')).toEqual(['local/no-registry-name-resolution']);
-  });
-
-  test('does not fire in the owner or on name matching without a status check', async () => {
-    expect(await localRules(categoriesCopy, owner)).toEqual([]);
-    expect(await localRules(splitFilters, 'src/lib/tag-resolution.ts')).toEqual([]);
-    expect(await localRules(`${declarations}\nexport const same = sameName('Moradia', input);`, 'src/commands/entries/import/edit-file.ts')).toEqual([]);
-  });
+  const displays = {
+    'a message argument': "export const m = t('x', items[0]?.nome);",
+    'a template literal': 'export const m = `${items[0]?.nome}`;',
+    'a name map': 'export const names = new Map(items.map((a) => [a.id, a.nome]));',
+    'a sort': 'export const sorted = [...items].sort((a, b) => (a.nome.toLowerCase() < b.nome.toLowerCase() ? -1 : 1));',
+    'a fallback': 'export const label = items[0]?.nome ?? String(items[0]?.id);',
+    'an id lookup that shows the name': 'export const name = items.find((a) => a.id === 1)?.nome;',
+    'two plain strings through sameName': "export const same = sameName('Moradia', input);",
+  };
+  for (const [name, code] of Object.entries(displays)) {
+    test(`does not fire on ${name}`, async () => {
+      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([]);
+    });
+  }
 });
 
 describe('local/no-ambient-clock', () => {

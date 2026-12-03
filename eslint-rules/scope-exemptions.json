@@ -40,8 +40,8 @@
     "scripts/**": "The gates and the mock never import the CLI's API client; the mock answers the writes the client sends."
   },
   "no-registry-name-resolution": {
-    "test/**": "Tests drive category and tag resolution through the CLI or the single owner; fixtures name records but do not reimplement the lookup.",
-    "scripts/**": "scripts/ never resolves a record the user named; the mock answers category and tag requests by id."
+    "test/**": "Tests drive reference resolution through the CLI or src/lib/reference.ts; fixtures and assertions compare record names to check output, not to resolve a reference.",
+    "scripts/**": "scripts/ never resolves a record the user named; the mock answers account, category and tag requests by id."
   },
   "no-short-option-equals": {
     "src/**": "preprocessShortOptions runs only in bin/cli.ts, before commander parses argv.",

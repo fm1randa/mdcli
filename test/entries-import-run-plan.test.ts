@@ -236,7 +236,7 @@ describe('entries import run --plan --dry-run', () => {
 
     const stderr = await refused({ transactions: [{ id: 'aaaa1111', action: 'import', category: 60 }] });
 
-    expect(stderr).toContain('Category "Antiga" (60) is inactive');
+    expect(stderr).toContain('The category "Antiga" (60) is inactive');
   });
 
   test('the table names each category and the skipped reason', async () => {

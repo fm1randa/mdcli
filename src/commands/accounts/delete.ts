@@ -4,7 +4,6 @@ import { exitAfterFlush, exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { promptConfirmation } from '../../utils/prompt.js';
 import { fetchAccounts, normalizeAccounts, deleteAccount } from '../../lib/api.js';
-import { invalidateNameCache } from '../../lib/config.js';
 import { parseId } from '../../utils/parse.js';
 
 
@@ -36,7 +35,6 @@ export async function deleteAccountAction(id: string, options: DeleteAccountOpti
   }
 
   await deleteAccount(accountId);
-  invalidateNameCache('accounts');
 
   if (options.json) {
     console.log(JSON.stringify({ deleted: true, id: accountId }, null, 2));

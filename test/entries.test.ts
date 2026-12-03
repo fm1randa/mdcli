@@ -67,7 +67,7 @@ describe('entries list', () => {
     const result = await runCli(['entries', 'list', '-a', 'nope'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Unknown account(s): nope');
+    expect(result.output).toContain('No account matches "nope". See: mdcli accounts list');
   });
 
   test('--no-invoices sends faturas: false', async () => {

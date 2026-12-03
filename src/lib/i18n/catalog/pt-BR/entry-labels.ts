@@ -2,7 +2,6 @@
 export const ptBREntryLabels = {
   notReturnedByApi: () => '(não retornado pela API)',
   errorJsonOrRaw: () => 'Use --json ou --raw, mas não os dois.',
-  errorUnknownTags: (list: string) => `Tag(s) desconhecida(s): ${list}`,
   scopeThisAndFollowing: () => 'esta e as seguintes',
   scopeThisOnly: () => 'apenas esta',
   scopeOptionDescription: (verb: string) =>
@@ -33,8 +32,6 @@ export const ptBREntryLabels = {
   errorPendingOrConfirmed: () => 'Use --pending ou --confirmed, mas não os dois.',
   errorInvalidDate: () => 'Data inválida. Use AAAA-MM-DD (ex.: 2026-10-03).',
   errorInvalidDateWithValue: (value: string) => `Data inválida "${value}". Use AAAA-MM-DD (ex.: 2026-10-03).`,
-  warningAccountNotFoundInList: (id: number) =>
-    `A conta ${id} não foi encontrada na lista de contas. Criando o lançamento sem os campos de cartão de crédito.`,
   errorInvoiceOnlyCards: () => '--invoice só se aplica a contas de cartão de crédito.',
   warningCardPurchaseStatus: (flag: string) =>
     `Compras no cartão não têm estado pendente ou confirmado: a compra vai para a fatura não conciliada. ${flag} foi ignorado.`,
@@ -63,11 +60,6 @@ export const ptBREntryLabels = {
     '--times é para séries fixas; --installments <n> já define quantas parcelas existem.',
   errorFirstInstallmentPastLast: (installment: number, total: number) =>
     `--first-installment ${installment} passa da última parcela (${total}).`,
-  errorUnknownCategoryForEntry: (input: string) =>
-    `Categoria desconhecida: ${input}. Veja as categorias disponíveis com: mdcli categories list --active`,
-  errorCategoryInactive: (name: string, id: number) =>
-    `A categoria "${name}" (${id}) está inativa, então o app web a esconde de novos lançamentos. ` +
-    'Use uma categoria ativa (veja: mdcli categories list --active) ou reative-a no Meu Dinheiro.',
   errorCategoryEntryTypeMismatch: (
     name: string,
     id: number,
@@ -114,9 +106,6 @@ export const ptBREntryLabels = {
     `O lançamento ${id} pertence a uma série recorrente (${repetition}), mas o servidor não o vincula mais à série (como a primeira ocorrência, ou uma já confirmada ou conciliada), então ele muda sozinho. Para alterar a série, use --scope following numa ocorrência agendada.`,
   errorTransferToOrdinary: () =>
     'Uma transferência não pode se tornar uma despesa ou uma receita. Exclua-a e crie o lançamento que deseja.',
-  errorAccountInactive: (name: string, id: number) =>
-    `A conta "${name}" (${id}) está inativa, então o app web não a oferece. ` +
-    'Use uma conta ativa (veja: mdcli accounts list --active) ou reative-a no Meu Dinheiro.',
   errorTransferSameAccounts: (id: number) =>
     `Uma transferência precisa de duas contas diferentes: origem e destino seriam a conta ${id}.`,
   errorReconcileCardPurchase: () =>

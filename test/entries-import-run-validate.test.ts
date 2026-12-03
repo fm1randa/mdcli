@@ -77,14 +77,14 @@ describe('entries import run category checks', () => {
 
     const stderr = await refused(['--ids', 'aaaa', '-c', '60']);
 
-    expect(stderr).toContain('Category "Antiga" (60) is inactive');
+    expect(stderr).toContain('The category "Antiga" (60) is inactive');
   });
 
   test('a transfer category or an unknown name fails', async () => {
     statement([bank(TX1)]);
 
     expect(await refused(['--ids', 'aaaa', '-c', '30'])).toContain('transfer category');
-    expect(await refused(['--ids', 'aaaa', '-c', 'Nada'])).toContain('Unknown category: Nada');
+    expect(await refused(['--ids', 'aaaa', '-c', 'Nada'])).toContain('No category matches "Nada". See: mdcli categories list');
   });
 
   test('the sign must match the category type, and the whole batch is reported at once', async () => {

@@ -2,8 +2,7 @@ import { Command } from 'commander';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, fetchCategories, isActiveAccount } from '../../lib/api.js';
-import { resolveIds } from '../../lib/aliases.js';
-import { resolveTags } from './tags.js';
+import { resolveReferenceListOrExit } from '../../lib/reference.js';
 import type { Account, EntriesParams } from '../../types/index.js';
 import { getCurrentMonthRange, isCalendarDate } from '../../lib/dates.js';
 import { parseAmount, parseInteger } from '../../utils/parse.js';
@@ -127,12 +126,9 @@ async function resolveAccounts(account: string | undefined): Promise<{ accountId
   }
   if (account === '') exitWithError(t('errorAccountRequired'));
 
-  const accountResult = await resolveIds('accounts', account);
-  if (accountResult.unresolved.length > 0) {
-    exitWithError(t('errorUnknownAccounts', accountResult.unresolved.join(', ')));
-  }
-  if (accountResult.ids.length === 0) exitWithError(t('errorAccountRequired'));
-  return { accountIds: accountResult.ids, accounts: (await fetchAccounts()).items };
+  const { items } = await fetchAccounts();
+  const selected = await resolveReferenceListOrExit('accounts', account, 'read', items);
+  return { accountIds: selected.map((item) => item.id), accounts: items };
 }
 
 export type ListParams = Omit<EntriesParams, 'page' | 'pageSize'>;
@@ -144,14 +140,10 @@ export async function resolveEntryFilters(options: FilterOptions): Promise<{ par
 
   let categoryIds: number[] | undefined;
   if (options.category) {
-    const categoryResult = await resolveIds('categories', options.category);
-    if (categoryResult.unresolved.length > 0) {
-      exitWithError(t('errorUnknownCategories', categoryResult.unresolved.join(', ')));
-    }
-    categoryIds = categoryResult.ids;
+    categoryIds = (await resolveReferenceListOrExit('categories', options.category, 'read')).map((category) => category.id);
   }
 
-  const tagIds = options.tag ? await resolveTags(options.tag) : undefined;
+  const tagIds = options.tag ? (await resolveReferenceListOrExit('tags', options.tag, 'read')).map((tag) => tag.id) : undefined;
 
   let value: number | undefined;
   if (options.value !== undefined) {
@@ -184,13 +176,8 @@ export async function resolveExcludedCategories(input: string | undefined): Prom
   const excluded = new Set<number>();
   if (!input) return excluded;
 
-  const result = await resolveIds('categories', input);
-  if (result.unresolved.length > 0) {
-    exitWithError(t('errorUnknownCategoriesExclude', result.unresolved.join(', ')));
-  }
-
   const { items } = await fetchCategories();
-  const pending = [...result.ids];
+  const pending = (await resolveReferenceListOrExit('categories', input, 'read', items)).map((category) => category.id);
   for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     if (excluded.has(id)) continue;
     excluded.add(id);

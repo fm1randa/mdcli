@@ -1,5 +1,6 @@
 import chalk from 'chalk';
-import { fetchAccounts, fetchPlastics, isCreditCard, isSelectableAccount } from '../../lib/api.js';
+import { fetchAccounts, fetchPlastics, isCreditCard } from '../../lib/api.js';
+import { inactiveRecordError, isActiveRecord } from '../../lib/reference.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { today } from '../../lib/dates.js';
@@ -20,10 +21,13 @@ async function accountLookup(): Promise<(id: number) => Account> {
   };
 }
 
-/** Refuses an account the entry moves to that the web app would not offer. */
+/**
+ * Refuses an account the entry moves to that the web app would not offer. `entries update` resolves
+ * -a/--to-account as a read, so naming the entry's own inactive account is not a move and passes.
+ */
 function refuseUnselectableDestination(account: Account): void {
-  if (!isSelectableAccount(account)) {
-    exitWithError(t('errorAccountInactive', account.nome, account.id));
+  if (!isActiveRecord(account)) {
+    exitWithError(inactiveRecordError('accounts', account));
   }
 }
 

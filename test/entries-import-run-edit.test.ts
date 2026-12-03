@@ -164,7 +164,7 @@ describe('entries import run --edit', () => {
 
     expect(result.exitCode).toBe(1);
     expect(fake.calls()).toBe(2);
-    expect(fake.seen(2)).toContain('# error: aaaa1111: Category "Antiga" (60) is inactive');
+    expect(fake.seen(2)).toContain('# error: aaaa1111: The category "Antiga" (60) is inactive');
     expect(result.stderr).toContain('Category "Antiga" (60) is inactive');
     expect(mutations(api)).toHaveLength(0);
     expect(existsSync(fake.editedPath())).toBe(false);

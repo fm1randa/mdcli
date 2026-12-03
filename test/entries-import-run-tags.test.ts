@@ -111,9 +111,9 @@ describe('entries import run --plan: tags', () => {
     const result = await plan([{ id: 'bbbb2222', action: 'import', category: 10, tags: ['Inexistente', 'Pessoal', 999] }]);
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('bbbb2222: unknown tag: "Inexistente".');
-    expect(result.stderr).toContain('bbbb2222: the tag "Pessoal" is inactive.');
-    expect(result.stderr).toContain('bbbb2222: unknown tag: "999".');
+    expect(result.stderr).toContain('bbbb2222: No tag matches "Inexistente". See: mdcli tags list');
+    expect(result.stderr).toContain('bbbb2222: The tag "Pessoal" (502) is inactive');
+    expect(result.stderr).toContain('bbbb2222: No tag matches "999". See: mdcli tags list');
     expect(mutations(api)).toEqual([]);
   });
 
@@ -143,7 +143,7 @@ describe('entries import run --edit: tags lines', () => {
     expect(fake.seen(1)).toContain(
       '#   tags: <tag>, <tag>   (below import) replaces the suggested tags (ID, alias, or name); empty clears them\n',
     );
-    expect(fake.seen(2)).toStartWith('# error: bbbb2222: unknown tag: "Sumida".\n');
+    expect(fake.seen(2)).toStartWith('# error: bbbb2222: No tag matches "Sumida". See: mdcli tags list\n');
     expect(imported()).toEqual([importedTx2([503, 501])]);
   });
 });

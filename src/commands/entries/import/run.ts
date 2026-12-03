@@ -1,5 +1,5 @@
 import { isCreditCard } from '../../../lib/api.js';
-import { resolveAccountOrExit } from '../../account-id.js';
+import { resolveReferenceOrExit } from '../../../lib/reference.js';
 import { today } from '../../../lib/dates.js';
 import type { Category } from '../../../types/index.js';
 import { exitAfterFlush, exitWithError } from '../../../utils/action.js';
@@ -162,7 +162,7 @@ async function fromFlags(options: ImportRunOptions, today: string, flags: Import
 /** --plan <file>: each item says its own action. The file is checked before any request. */
 async function fromPlan(options: ImportRunOptions, path: string, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun> {
   const { accountId: planAccountId, since: planSince, transactions: items } = readPlanFile(path);
-  const accountId = await resolveAccountOrExit(options.account);
+  const accountId = (await resolveReferenceOrExit('accounts', options.account, 'read')).id;
   if (planAccountId !== null && planAccountId !== accountId) {
     exitWithError(t('errorPlanAccountMismatch', String(planAccountId), String(accountId)));
   }

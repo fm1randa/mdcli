@@ -148,9 +148,9 @@ export default tseslint.config(
     rules: { "local/no-type-sign-ternary": "error" },
   },
   {
-    // A category or tag name is resolved only in its owner in src/lib/.
+    // An account, category or tag reference is resolved only in src/lib/reference.ts (#393).
     files: ["src/**/*.ts"],
-    ignores: ["src/lib/category-resolution.ts", "src/lib/tag-resolution.ts"],
+    ignores: ["src/lib/reference.ts"],
     rules: { "local/no-registry-name-resolution": "error" },
   },
   {
