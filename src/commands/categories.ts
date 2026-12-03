@@ -10,9 +10,8 @@ import {
   updateCategory,
   deleteCategory,
 } from '../lib/api.js';
-import { buildAliasCommand, resolveId } from '../lib/aliases.js';
-import { resolveCategoryReference } from '../lib/category-resolution.js';
-import { invalidateNameCache } from '../lib/config.js';
+import { buildAliasCommand } from '../lib/aliases.js';
+import { resolveReferenceOrExit } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
 import type { Category } from '../types/index.js';
 import { parseId } from '../utils/parse.js';
@@ -31,22 +30,10 @@ function parseTypeName(input: string): CategoryTypeName | null {
 }
 
 
-async function resolveCategory(input: string, categories: Category[]): Promise<Category> {
-  const resolution = resolveCategoryReference(input, await resolveId('categories', input), categories);
-
-  switch (resolution.kind) {
-    case 'resolved':
-      return resolution.category;
-    case 'ambiguous':
-      return exitWithError(t('errorCategoryNameAmbiguous', input, resolution.ids.join(', ')));
-    case 'inactive':
-      return exitWithError(t('errorCategoryInactiveDestination', resolution.category.nome, resolution.category.id));
-    case 'unlisted':
-    case 'unresolved':
-      return exitWithError(t('errorCategoryNotFound', input));
-  }
+/** A category a write points at (--parent, --move-to): src/lib/reference.ts refuses an inactive one. */
+function resolveCategory(input: string, categories: Category[]): Promise<Category> {
+  return resolveReferenceOrExit('categories', input, 'write', categories);
 }
-
 
 function formatType(type: string): string {
   const colors: Record<string, typeof chalk.red> = {
@@ -165,7 +152,6 @@ async function createCategoryAction(options: CreateCategoryOptions): Promise<voi
     tipo,
     pai: parent ? String(parent.id) : 0,
   });
-  invalidateNameCache('categories');
 
   if (options.json) {
     console.log(JSON.stringify(category, null, 2));
@@ -224,7 +210,6 @@ async function updateCategoryAction(id: string, options: UpdateCategoryOptions):
     pai: existing.pai ?? 0,
     status,
   });
-  invalidateNameCache('categories');
 
   if (options.json) {
     console.log(JSON.stringify(category, null, 2));
@@ -288,7 +273,6 @@ async function deleteCategoryAction(id: string, options: DeleteCategoryOptions):
   }
 
   await deleteCategory(categoryId, destination.id);
-  invalidateNameCache('categories');
 
   if (options.json) {
     console.log(JSON.stringify({ deleted: true, id: categoryId, movedTo: destination.id }, null, 2));

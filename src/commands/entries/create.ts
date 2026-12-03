@@ -2,9 +2,8 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { createEntry, fetchAccountById, isCreditCard } from '../../lib/api.js';
-import { resolveAccountOrExit } from '../account-id.js';
-import { resolveTagsToWrite } from './tags.js';
+import { createEntry, isCreditCard } from '../../lib/api.js';
+import { resolveReferenceListOrExit, resolveReferenceOrExit } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, resolveEntryCategory } from './category.js';
 import type { CreateEntryPayload } from '../../types/index.js';
 import { describeStatus } from './format.js';
@@ -102,7 +101,8 @@ export async function createAction(options: CreateOptions): Promise<void> {
   const finalValue = sign === 0 ? value : sign * Math.abs(value);
   const schedule = parseSchedule(options, finalValue, dateStr);
 
-  const accountId = await resolveAccountOrExit(options.account);
+  const account = await resolveReferenceOrExit('accounts', options.account, 'write');
+  const accountId = account.id;
 
   let categoryId: number | null = null;
   if (options.category) {
@@ -110,21 +110,16 @@ export async function createAction(options: CreateOptions): Promise<void> {
     categoryId = category.id;
     // The web app's picker only offers categories of the entry's type, and
     // changing the type clears the category (md.js, filterCats/changeTipo): a
-    // mismatched pair never reaches the API there. An ID the catalog does not
-    // list has no type to compare, so it still goes to the API.
-    if (tipo !== 't' && category.category !== null && category.category.tipo !== tipo) {
-      exitWithError(describeCategoryTypeMismatch(category.category, tipo));
+    // mismatched pair never reaches the API there.
+    if (tipo !== 't' && category.tipo !== tipo) {
+      exitWithError(describeCategoryTypeMismatch(category, tipo));
     }
   }
-  const tagIds = options.tags ? await resolveTagsToWrite(options.tags) : [];
+  const tagIds = options.tags ? (await resolveReferenceListOrExit('tags', options.tags, 'write')).map((tag) => tag.id) : [];
 
   // Credit card accounts reject the payload unless dataCompetencia is present.
   // Regular accounts already work without it, so only cards get the extra field.
-  const account = await fetchAccountById(accountId);
-  if (!account) {
-    logger.warning(t('warningAccountNotFoundInList', accountId));
-  }
-  const isCardAccount = account ? isCreditCard(account) : false;
+  const isCardAccount = isCreditCard(account);
   if (options.invoice && !isCardAccount) {
     exitWithError(t('errorInvoiceOnlyCards'));
   }
@@ -140,7 +135,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
   }
 
   const destinationId = tipo === 't'
-    ? await resolveTransferDestination(account, accountId, options.toAccount ?? '')
+    ? await resolveTransferDestination(account, options.toAccount ?? '')
     : null;
   if (destinationId !== null && categoryId === null) {
     categoryId = await defaultTransferCategory();
@@ -153,7 +148,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
   // date as dataCompetencia, the invoice due date as dataPrevista, and leaves
   // them unreconciled. Sending the purchase date as dataPrevista pins them
   // to the nearest (often already closed) invoice instead (#17).
-  const cardDueDate = account && isCardAccount
+  const cardDueDate = isCardAccount
     ? await resolveCardDueDate(account, dateStr, options.invoice)
     : null;
 

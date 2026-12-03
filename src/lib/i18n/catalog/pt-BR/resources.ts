@@ -22,7 +22,6 @@ export const ptBRResources = {
   categoryDeleted: (id: string | number, destination: string) =>
     `Categoria ${id} excluída; seus lançamentos agora pertencem a "${destination}".`,
   errorInvalidCategoryId: () => 'ID da categoria inválido. Deve ser um número.',
-  errorCategoryNotFound: (input: string) => `Categoria "${input}" não encontrada. Veja: mdcli categories list`,
   errorCategoryIdNotFound: (id: number) => `Categoria ${id} não encontrada.`,
   errorInvalidCategoryType: (value: string) => `Tipo inválido "${value}". Use expense, income ou transfer.`,
   errorInvalidCategoryTypeParent: (value: string) => `Tipo inválido "${value}". Use expense ou income.`,
@@ -38,11 +37,6 @@ export const ptBRResources = {
     `A categoria "${name}" tem subcategorias. Exclua ou mova-as primeiro.`,
   errorMoveToSameCategory: () => '--move-to deve ser uma categoria diferente.',
   errorMoveToSameType: (name: string) => `--move-to deve ser do mesmo tipo de "${name}".`,
-  errorCategoryInactiveDestination: (name: string, id: number) =>
-    `A categoria "${name}" (${id}) está inativa, então o app web a esconde dos seletores de categoria. ` +
-    'Use uma categoria ativa (veja: mdcli categories list --active) ou reative-a no Meu Dinheiro.',
-  errorCategoryNameAmbiguous: (name: string, ids: string) =>
-    `O nome "${name}" corresponde a mais de uma categoria ativa (${ids}). Informe o ID exato da categoria desejada.`,
   confirmDeleteCategory: (name: string, id: string | number, destination: string) =>
     `Excluir a categoria "${name}" (${id}) e mover seus lançamentos para "${destination}"? (y/N) `,
 
@@ -120,7 +114,6 @@ export const ptBRResources = {
   errorInvoiceAlreadyClosed: (name: string, due: string) => `A fatura de ${name} com vencimento ${due} já está fechada.`,
   errorInvoiceNotClosed: (name: string, due: string) => `A fatura de ${name} com vencimento ${due} não está fechada.`,
   errorInvoiceWriteJsonNeedsSkip: () => '--json não pergunta. Use --dry-run ou --dangerously-skip-confirmation.',
-  errorAccountNotFoundById: (id: number) => `Conta não encontrada: ${id}`,
   errorNotCreditCard: (id: number) => `A conta ${id} não é um cartão de crédito`,
 
   // --- Sync ----------------------------------------------------------------------

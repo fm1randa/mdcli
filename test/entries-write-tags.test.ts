@@ -52,7 +52,7 @@ describe('entries create/update --tags', () => {
       for (const input of ['Pessoal', '502', 'pes']) {
         const result = await run(input);
         expect(result.exitCode).toBe(1);
-        expect(result.stderr).toContain(`the tag "${input}" is inactive.`);
+        expect(result.stderr).toContain('The tag "Pessoal" (502) is inactive, so the web app does not offer it. Use an active tag (see: mdcli tags list --active)');
       }
       expect(mutations(api)).toEqual([]);
     });
@@ -61,7 +61,7 @@ describe('entries create/update --tags', () => {
       const result = await run('MERCADO');
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain('the name "MERCADO" belongs to more than one active tag (504, 505): use the ID.');
+      expect(result.stderr).toContain('The name "MERCADO" belongs to more than one tag (504, 505): use the ID. See: mdcli tags list');
       expect(mutations(api)).toEqual([]);
     });
 
@@ -69,7 +69,7 @@ describe('entries create/update --tags', () => {
       const result = await run('999');
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain('Unknown tag(s): 999');
+      expect(result.stderr).toContain('No tag matches "999". See: mdcli tags list');
       expect(mutations(api)).toEqual([]);
     });
   }

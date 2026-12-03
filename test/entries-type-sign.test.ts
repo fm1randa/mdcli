@@ -160,11 +160,12 @@ describe('entries update refuses a type and a category that disagree', () => {
     expect(sentBody()).toMatchObject({ tipo: 'd', categoria: 10, valor: -1700 });
   });
 
-  test('-T with an unknown replacement category leaves category validation to the API', async () => {
+  test('-T with a replacement category the catalog does not list is refused before the PUT', async () => {
     const result = await runCli(['entries', 'update', '70', '-T', 'expense', '-c', '999999'], { home, api });
 
-    expect(result.exitCode).toBe(0);
-    expect(sentBody()).toMatchObject({ tipo: 'd', categoria: 999999, valor: -1700 });
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain('No category matches "999999". See: mdcli categories list');
+    expect(mutations(api)).toHaveLength(0);
   });
 });
 

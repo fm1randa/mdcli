@@ -81,22 +81,19 @@ _Avoid_: "split" (that divides one Entry), "merge"
 
 **Import preferences**:
 The import settings the web keeps in the user's preferences (`v2_conciliacao`, `importArq`), which every Import follows: the automatic linking mode (never, the same date, up to 1 day apart, up to 2 days apart, the default), whether Fill rules classify the Bank Transactions, whether AI suggests a category (the web asks it only with Fill rules on), and "Salvar descrição original como Observações". `--auto-link never|same-day|1-day|2-days`, `--rules`/`--no-rules`, `--ai`/`--no-ai` and `--notes-from-description`/`--no-notes-from-description` change one for that run only and never write the preference back; the run reports each value and its source (preference, flag or default).
-_Avoid_: "config" for these (the local config file holds Aliases and the Name cache, not these settings)
+_Avoid_: "config" for these (the local config file holds Aliases, not these settings)
 
 **Fill rule**:
 A rule of the web's Regras de preenchimento (`GET /v1/regras`): keywords matched against a Bank Transaction's description that fill its Category, description, Account (origin and destination for a transfer; a plastic for a card rule) and Tags on Import, when the Import preferences have rules on. Each has a type (expense, income or transfer) and can be inactive. `rules list` reads them in the web's order, by type and then the inactive ones, each sorted by description; the CLI does not create or edit them.
 _Avoid_: "regra" (Portuguese only), "category rule" (a Fill rule fills more than the Category)
 
 **Alias**:
-A user-defined short string mapped to exactly one Account, Category, or Tag ID. Stored locally in `~/.config/mdcli/mdcli.config.json`. Aliases are offline — no API call needed to resolve them.
+A user-defined short string mapped to exactly one Account, Category, or Tag ID. Stored locally in `~/.config/mdcli/mdcli.config.json`. The ID an Alias maps to is still checked against the live registry, like any Identifier.
 _Avoid_: "shortcut", "nickname"
 
 **Identifier**:
-The value a user passes to `--account`, `--category`, or `--tag`. It can be a numeric ID, an Alias, or the entity's real name (e.g. the Account's `nome` from the API). All three are accepted on the same flag; the resolver decides which.
+The value a user passes to `--account`, `--category`, or `--tag`. It can be a numeric ID, an Alias, or the entity's real name (e.g. the Account's `nome` from the API). All three are accepted on the same flag; `src/lib/reference.ts`, the one resolver for every registry, decides which.
 _Avoid_: "input", "argument" (too generic)
-
-**Name cache**:
-A persistent on-disk map of `nome → id` for Accounts, Categories, and Tags. Lives alongside Aliases in the same config file. The cache exists so that resolving an Identifier by name does not require an API call on every CLI invocation.
 
 **Release**:
 A published version of mdcli: a CalVer version (e.g. `2026.10.13`) marked by a git tag `v2026.10.13` and a GitHub Release with notes. Only a Release reaches users; commits merged to `main` without a Release do not.
@@ -119,22 +116,24 @@ _Avoid_: "auto-upgrade", "sync with main"
 
 The order in which an **Identifier** is resolved is fixed and intentional:
 
-1. **Numeric** — if the string is a positive integer in plain digits (`201`; not `''`, `0`, `1e3` or `0x10`), treat it as the API ID directly. Fastest, fully offline, no ambiguity. Anything else falls through to the next steps.
-2. **Alias** — look up the string in the local Alias map for the relevant entity type. Still offline.
-3. **Name** — if a non-numeric string matches no Alias, fetch the entity list from the API (or read the Name cache) and do a case-insensitive exact match against the `nome` field. This step is the only one that may hit the network.
+1. **Numeric** — if the string is a positive integer in plain digits (`201`; not `''`, `0`, `1e3` or `0x10`), it is the API ID. Anything else falls through to the next steps.
+2. **Alias** — look up the string in the local Alias map for the relevant entity type.
+3. **Name** — if a non-numeric string matches no Alias, do a case-insensitive exact match against the `nome` field of every record.
+
+Every step checks the live registry (the API list, read once per command), with one rule for every Account, Category and Tag (`src/lib/reference.ts`, ADR 0003): an ID or Alias the list lacks is unknown; a name prefers the active records, and two active namesakes are ambiguous; a write (an Entry, a Category's parent or `--move-to`, a budget goal, an Import) refuses an inactive record, while a filter accepts it. Each refusal has one message that names the listing command.
 
 Aliases intentionally win over names so that short user-chosen shortcuts are never silently overridden by a real Account/Category/Tag name.
 
 ## Example dialogue
 
 > **Dev:** "If a user types `--account 201`, does that hit the network?"
-> **Domain expert:** "No — numeric Identifiers are taken at face value as the API ID. No Alias lookup, no Name cache."
+> **Domain expert:** "It reads the account list once, to check that 201 exists (and, for a write, that it is active). No Alias lookup."
 >
 > **Dev:** "What if they type `--account principal` and they have an Alias `principal` for account `201` but also own a real account named 'principal'?"
 > **Domain expert:** "The Alias wins. The user can rename or remove the Alias to fall through to name resolution."
 >
 > **Dev:** "What if they rename an account in the Meu Dinheiro web UI and the cached name still points to the old ID?"
-> **Domain expert:** "The Name cache is auto-invalidated when a request fails with a non-2xx within 60 seconds of the last name lookup that used it (`src/lib/cache-invalidation.ts`); a failure after that window leaves the cache alone. The user doesn't need to run any manual refresh."
+> **Domain expert:** "There is no cached name anymore: every name is matched against the list the API returns for that command (ADR 0003). The user doesn't need to run any manual refresh."
 
 ## Flagged ambiguities
 

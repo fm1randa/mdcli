@@ -1,83 +1,81 @@
-// A registry record (category, tag, account) is resolved by name only in its
-// owner: src/lib/category-resolution.ts or src/lib/tag-resolution.ts
-// (2026-11-04: entries and categories --move-to each grew the same "prefer the
-// active category" filter, and #77 and #172 gave them different failures for
-// the same name; #382: the import and entries create resolved tags apart).
-// Bans matching a name and checking a status in the same top-level function,
-// which is how every copy reimplemented the resolution, even when the two
-// halves sit in separate callbacks (two chained .filter calls).
-// Same-name matching without a status check (the --edit file) is not a
-// resolution and stays allowed.
+// A registry record (account, category, tag) is found from what the user typed
+// only in src/lib/reference.ts (#393). Every earlier copy (#77, #172, #182,
+// #369, #371, #378, #382) matched a record's `nome` against the input, read the
+// Aliases, or both, and each grew its own answer for a name with two owners, an
+// inactive record or an unknown ID.
+//
+// The accepted forms, outside the owner:
+// - a record's `nome` is shown, stored or sorted, never compared: it may not sit
+//   inside an operand of `===`, `!==`, `==` or `!=`, nor inside the receiver or an
+//   argument of a string match (`includes`, `startsWith`, `endsWith`, `indexOf`,
+//   `match`, `search`, `test`, `sameName`), within the same function;
+// - the Aliases are read only by the owner: no import of `getAliases`.
+// The owner exports `sameName` and `recordsNamed` for display code (the --edit
+// file) that needs the same matching without resolving a reference.
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+const EQUALITY = new Set(["===", "!==", "==", "!="]);
+const MATCH_METHODS = new Set(["includes", "startsWith", "endsWith", "indexOf", "match", "search", "test", "sameName"]);
 
-// The account registry checks its status through these helpers (src/lib/normalize.ts).
-const STATUS_HELPERS = new Set(["isActiveAccount", "isSelectableAccount"]);
-
-function sameNameCall(node) {
-  return (
-    node.type === "CallExpression" &&
-    node.callee.type === "Identifier" &&
-    node.callee.name === "sameName"
-  );
-}
-
-function isStatusCheck(node) {
-  if (node.type === "MemberExpression") {
-    return (
-      (node.computed && node.property.type === "Literal" && node.property.value === "status") ||
-      (!node.computed && node.property.type === "Identifier" && node.property.name === "status")
-    );
+function staticName(node) {
+  if (!node.computed && node.property.type === "Identifier") return node.property.name;
+  if (node.computed && node.property.type === "Literal" && typeof node.property.value === "string") return node.property.value;
+  if (node.computed && node.property.type === "TemplateLiteral" && node.property.expressions.length === 0) {
+    return node.property.quasis[0].value.cooked;
   }
-  // Called or passed as a callback (.find(isActiveAccount)).
-  return node.type === "Identifier" && STATUS_HELPERS.has(node.name);
+  return null;
 }
 
-function checksStatus(node) {
-  const seen = new Set();
-  const stack = [node];
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (current === null || typeof current !== "object" || seen.has(current)) continue;
-    seen.add(current);
-    if (Array.isArray(current)) {
-      stack.push(...current);
-      continue;
-    }
-    if (isStatusCheck(current)) return true;
-    for (const [key, value] of Object.entries(current)) {
-      if (key !== "parent") stack.push(value);
-    }
+function isNomeRead(node) {
+  return node.type === "MemberExpression" && staticName(node) === "nome";
+}
+
+/** The callee name of a call: `f(...)` or `x.f(...)`. */
+function calleeName(call) {
+  if (call.callee.type === "Identifier") return call.callee.name;
+  if (call.callee.type === "MemberExpression") return staticName(call.callee);
+  return null;
+}
+
+/** Whether `node` is a match whose operands include `child`. */
+function matchesThrough(node, child) {
+  if (node.type === "BinaryExpression") return EQUALITY.has(node.operator);
+  if (node.type === "CallExpression" && MATCH_METHODS.has(calleeName(node) ?? "")) {
+    return node.arguments.includes(child) || node.callee === child;
+  }
+  if (node.type === "MemberExpression" && node.object === child) {
+    const call = node.parent;
+    return call?.type === "CallExpression" && call.callee === node && MATCH_METHODS.has(staticName(node) ?? "");
   }
   return false;
-}
-
-/** The outermost function around the node, or the Program for a module-level call. */
-function topLevelScope(node) {
-  let scope = null;
-  let current = node.parent;
-  while (current && current.type !== "Program") {
-    if (FUNCTION_TYPES.has(current.type)) scope = current;
-    current = current.parent;
-  }
-  return scope ?? current;
 }
 
 export default {
   meta: {
     type: "problem",
-    docs: { description: "Ban reimplementing registry name resolution outside its owner" },
+    docs: { description: "Find a registry record from user input only in src/lib/reference.ts" },
     messages: {
       owner:
-        "Resolve a record by name through its owner: resolveCategoryReference (src/lib/category-resolution.ts) or resolveTagReference (src/lib/tag-resolution.ts). An active name wins, an ambiguous name is refused, an inactive record is refused.",
+        "Resolve an account, category or tag through src/lib/reference.ts (resolveReference, checkReference, resolveReferenceOrExit, resolveReferenceListOrExit): ID, then Alias, then name, one rule for inactive and ambiguous records. To show whether a name is shared, use recordsNamed.",
+      aliases: "Only src/lib/reference.ts reads the Aliases to resolve a reference; call its resolver instead of getAliases.",
     },
     schema: [],
   },
   create(context) {
     return {
-      CallExpression(node) {
-        if (!sameNameCall(node)) return;
-        const scope = topLevelScope(node);
-        if (scope && checksStatus(scope)) context.report({ node, messageId: "owner" });
+      ImportSpecifier(node) {
+        const imported = node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
+        if (imported === "getAliases") context.report({ node, messageId: "aliases" });
+      },
+      MemberExpression(node) {
+        if (!isNomeRead(node)) return;
+        let child = node;
+        for (let current = node.parent; current && !FUNCTION_TYPES.has(current.type) && current.type !== "Program"; current = current.parent) {
+          if (matchesThrough(current, child)) {
+            context.report({ node, messageId: "owner" });
+            return;
+          }
+          child = current;
+        }
       },
     };
   },

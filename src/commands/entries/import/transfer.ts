@@ -1,5 +1,4 @@
-import { fetchAccountById } from '../../../lib/api.js';
-import { resolveId } from '../../../lib/aliases.js';
+import { checkReference, readRegistry, type RegistryRecord } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
 import { findTransferCategory, transferAccountsProblem } from '../create-transfer.js';
 import type { CategoryCatalog } from '../category.js';
@@ -36,19 +35,21 @@ export async function selectionTransferAccounts(
   // The list writes the rule's account on every transfer row; only an import uses it.
   const inputsOf = (item: Pick<ImportSelectionItem, 'action' | 'transferAccount'>) =>
     item.action === 'import' && item.transferAccount !== null ? [item.transferAccount] : [];
+  let accounts: readonly RegistryRecord['accounts'][] | null = null;
   const { resolved, problems } = await resolveEach(items, inputsOf, async (input): Promise<Resolution<number>> => {
-    const checked = await checkTransferAccount(input, accountId);
+    accounts ??= await readRegistry('accounts');
+    const checked = checkTransferAccount(input, accountId, accounts);
     return typeof checked === 'string' ? { error: checked } : { value: checked };
   });
   return { transferAccounts: resolved, problems };
 }
 
-async function checkTransferAccount(input: string, accountId: number): Promise<number | string> {
-  const id = await resolveId('accounts', input);
-  const destination = id === null ? undefined : await fetchAccountById(id);
-  if (id === null || destination === undefined) return t('errorUnknownAccount', input);
-  if (id === accountId) return t('errorTransferSameAccounts', id);
-  const origin = await fetchAccountById(accountId);
+function checkTransferAccount(input: string, accountId: number, accounts: readonly RegistryRecord['accounts'][]): number | string {
+  const checked = checkReference('accounts', input, accounts, 'write');
+  if ('error' in checked) return checked.error;
+  const destination = checked.record;
+  if (destination.id === accountId) return t('errorTransferSameAccounts', destination.id);
+  const origin = accounts.find((account) => account.id === accountId);
   if (origin === undefined) return t('errorAccountNotFoundInList', accountId);
-  return transferAccountsProblem(origin, destination) ?? id;
+  return transferAccountsProblem(origin, destination) ?? destination.id;
 }

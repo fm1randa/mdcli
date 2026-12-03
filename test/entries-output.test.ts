@@ -98,7 +98,7 @@ describe('unknown tags', () => {
       const result = await runCli(args, { home, api });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain('Unknown tag(s): nope');
+      expect(result.stderr).toContain('No tag matches "nope". See: mdcli tags list');
       expect(mutations(api)).toHaveLength(0);
     });
   }

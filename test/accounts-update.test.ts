@@ -16,10 +16,7 @@ let home: TestHome;
 beforeEach(() => {
   api = startMockApi();
   api.on('GET /v1/cadastros/contas', ACCOUNTS_RESPONSE);
-  home = createHome({
-    ...MANUAL_AUTH,
-    nameCache: { accounts: { byName: { conta: 201 }, cachedAt: new Date().toISOString() } },
-  });
+  home = createHome(MANUAL_AUTH);
 });
 
 afterEach(() => {

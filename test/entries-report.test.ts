@@ -197,7 +197,7 @@ describe('--exclude-category', () => {
     const result = await runCli(['entries', 'summary', ...PERIOD, '-x', 'Viagens'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Unknown category(ies) in --exclude-category: Viagens');
+    expect(result.output).toContain('No category matches "Viagens". See: mdcli categories list');
     expect(api.requests.some((r) => r.path === '/v2/lancamentos')).toBe(false);
   });
 

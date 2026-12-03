@@ -6,7 +6,6 @@ import { t } from './i18n/index.js';
 import type { Alias, AliasMap, AliasType } from '../types/index.js';
 import { parseId } from '../utils/parse.js';
 import { newTable } from '../utils/table.js';
-import { getNameIndex, nameKey } from './name-cache.js';
 
 function loadAliases(): AliasMap {
   const config = getFullConfig();
@@ -81,59 +80,6 @@ export function removeAlias(type: AliasType, identifier: string): { success: boo
   list.splice(index, 1);
   saveAliases(aliases);
   return { success: true };
-}
-
-export async function resolveId(type: AliasType, input: string): Promise<number | null> {
-  const num = parseId(input);
-  if (num !== undefined) {
-    return num;
-  }
-
-  const aliases = loadAliases()[type];
-  const alias = aliases.find((a) => a.name === input);
-  if (alias) {
-    return alias.id;
-  }
-
-  const index = await getNameIndex(type);
-  return index[nameKey(input)] ?? null;
-}
-
-export async function resolveIds(type: AliasType, input: string): Promise<{ ids: number[]; unresolved: string[] }> {
-  const parts = input.split(',').map((s) => s.trim());
-  const ids: number[] = [];
-  const remaining: string[] = [];
-
-  for (const part of parts) {
-    const num = parseId(part);
-    if (num !== undefined) {
-      ids.push(num);
-      continue;
-    }
-    const alias = loadAliases()[type].find((a) => a.name === part);
-    if (alias) {
-      ids.push(alias.id);
-      continue;
-    }
-    remaining.push(part);
-  }
-
-  if (remaining.length === 0) {
-    return { ids, unresolved: [] };
-  }
-
-  const index = await getNameIndex(type);
-  const unresolved: string[] = [];
-  for (const part of remaining) {
-    const id = index[nameKey(part)];
-    if (id !== undefined) {
-      ids.push(id);
-    } else {
-      unresolved.push(part);
-    }
-  }
-
-  return { ids, unresolved };
 }
 
 /** The entity name each alias command is built for. */

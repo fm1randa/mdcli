@@ -155,6 +155,7 @@ describe('sync run waiting', () => {
       error: 'API request failed (PUT /v1/integracao/connection/update/501): 500 Internal Server Error - {"message":"limit"}',
     });
     expect(api.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /v1/cadastros/contas',
       'GET /v1/integracao/connections',
       'PUT /v1/integracao/connection/update/501',
     ]);

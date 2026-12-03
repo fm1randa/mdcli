@@ -39,8 +39,6 @@ export function isCreditCard(account: Account): boolean {
   return account.tipo === 'CARTAOCREDITO';
 }
 
-export const fetchAccountById = async (id: number): Promise<Account | undefined> => (await fetchAccounts()).items.find((a) => a.id === id);
-
 export async function fetchTags(): Promise<TagsResponse> {
   return request<TagsResponse>('GET', '/v1/cadastros/tags?paginate=false');
 }

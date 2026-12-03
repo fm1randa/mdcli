@@ -39,7 +39,7 @@ test('an inactive tag named by ID or Alias fails the plan, and nothing is writte
   const result = await runCli(['entries', 'import', 'run', '-a', '201', '--since', SINCE, '--plan', path, '--yes'], { home, api });
 
   expect(result.exitCode).toBe(1);
-  expect(result.stderr).toContain('bbbb2222: the tag "502" is inactive.');
-  expect(result.stderr).toContain('bbbb2222: the tag "pes" is inactive.');
+  const inactive = 'bbbb2222: The tag "Pessoal" (502) is inactive, so the web app does not offer it.';
+  expect(result.stderr.split('\n').filter((line) => line.startsWith(inactive))).toHaveLength(2);
   expect(mutations(api)).toEqual([]);
 });

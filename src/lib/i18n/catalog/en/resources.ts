@@ -23,7 +23,6 @@ export const enResources: typeof SectionType = {
   categoryUpdated: (name) => `Category "${name}" updated successfully!`,
   categoryDeleted: (id, destination) => `Category ${id} deleted; its entries now belong to "${destination}".`,
   errorInvalidCategoryId: () => 'Invalid category ID. Must be a number.',
-  errorCategoryNotFound: (input) => `Category "${input}" not found. See: mdcli categories list`,
   errorCategoryIdNotFound: (id) => `Category ${id} not found.`,
   errorInvalidCategoryType: (value) => `Invalid type "${value}". Use expense, income, or transfer.`,
   errorInvalidCategoryTypeParent: (value) => `Invalid type "${value}". Use expense or income.`,
@@ -38,11 +37,6 @@ export const enResources: typeof SectionType = {
   errorCategoryHasChildren: (name) => `Category "${name}" has subcategories. Delete or move them first.`,
   errorMoveToSameCategory: () => '--move-to must be a different category.',
   errorMoveToSameType: (name) => `--move-to must be the same type as "${name}".`,
-  errorCategoryInactiveDestination: (name, id) =>
-    `Category "${name}" (${id}) is inactive, so the web app hides it from the category pickers. ` +
-    'Use an active category (see: mdcli categories list --active) or reactivate it in Meu Dinheiro.',
-  errorCategoryNameAmbiguous: (name, ids) =>
-    `The name "${name}" matches more than one active category (${ids}). Pass the exact category ID.`,
   confirmDeleteCategory: (name, id, destination) =>
     `Delete category "${name}" (${id}) and move its entries to "${destination}"? (y/N) `,
 
@@ -117,7 +111,6 @@ export const enResources: typeof SectionType = {
   errorInvoiceAlreadyClosed: (name, due) => `The invoice of ${name} due ${due} is already closed.`,
   errorInvoiceNotClosed: (name, due) => `The invoice of ${name} due ${due} is not closed.`,
   errorInvoiceWriteJsonNeedsSkip: () => '--json does not prompt. Use --dry-run or --dangerously-skip-confirmation.',
-  errorAccountNotFoundById: (id) => `Account not found: ${id}`,
   errorNotCreditCard: (id) => `Account ${id} is not a credit card`,
 
   // --- Sync ----------------------------------------------------------------------

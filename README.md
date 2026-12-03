@@ -168,11 +168,15 @@ mdcli auth logout --all
 
 `--account`, `--category` e `--tag` aceitam três formas, tentadas nesta ordem:
 
-1. **ID numérico** — ex.: `--account 201`. O mais rápido, sem precisar de rede.
+1. **ID numérico** — ex.: `--account 201`.
 2. **Alias** — um nome curto que você associou a um ID com `mdcli accounts alias add`. Fica salvo localmente em `~/.config/mdcli/mdcli.config.json`.
-3. **Nome exato** — o nome real da entidade, como mostrado por `mdcli accounts list`, comparado sem diferenciar maiúsculas de minúsculas. Os nomes são buscados em um cache em disco de 30 dias, invalidado automaticamente quando uma requisição que usou um ID do cache retorna um status fora da faixa 2xx.
+3. **Nome exato** — o nome real da entidade, como mostrado por `mdcli accounts list`, comparado sem diferenciar maiúsculas de minúsculas.
 
-Quando a mesma string corresponde a um alias e a um nome, o alias vence, então seus atalhos sempre têm prioridade.
+Quando a mesma string corresponde a um alias e a um nome, o alias vence, então seus atalhos sempre têm prioridade. As três formas são conferidas na lista atual da API, a mesma regra para contas, categorias e tags:
+
+- Um ID ou alias que a lista não tem é recusado (`Nenhuma conta corresponde a "999". Veja: mdcli accounts list`).
+- Um nome de duas ou mais entidades ativas é recusado com os IDs, para você escolher um (`O nome "Mercado" é de mais de uma tag (504, 505): informe o ID.`). Se só uma das homônimas está ativa, ela vence.
+- Ao gravar (criar ou alterar lançamento, `--parent`, `--move-to`, orçamento, import), uma entidade inativa é recusada, como no app web, que só oferece as ativas. Nos filtros (`entries list -a/-c/-g`, `--exclude-category`) ela vale, porque lançamentos antigos a mantêm.
 
 ```bash
 # Autentica (por padrão, extrai a sessão do Chrome)

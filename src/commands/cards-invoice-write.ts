@@ -5,8 +5,8 @@ import { promptConfirmation } from '../utils/prompt.js';
 import { formatCurrency, roundToCents } from '../utils/currency.js';
 import { t } from '../lib/i18n/index.js';
 import { calendarDay, dueDateInMonth, isCalendarDate, parseInvoiceMonth, shiftDueDate } from '../lib/dates.js';
-import { closeCardInvoice, fetchAccountById, fetchCardInvoice, isCreditCard, reopenCardInvoice } from '../lib/api.js';
-import { resolveAccountOrExit } from './account-id.js';
+import { closeCardInvoice, fetchCardInvoice, isCreditCard, reopenCardInvoice } from '../lib/api.js';
+import { resolveReferenceOrExit } from '../lib/reference.js';
 import { resolveCardOrExit } from './card-account.js';
 import { cardDueAnchor, ownDueDate } from './entries/card-invoice.js';
 import type { Account, CardInvoiceResponse, CloseInvoiceRequest, ReopenInvoiceRequest } from '../types/index.js';
@@ -43,11 +43,9 @@ async function payingAccount(card: Account, from: string | undefined): Promise<n
     if (card.contada === undefined) exitWithError(t('errorInvoiceCloseNoPayingAccount', card.id));
     return card.contada;
   }
-  const id = await resolveAccountOrExit(from);
-  const account = await fetchAccountById(id);
-  if (!account) exitWithError(t('errorAccountNotFoundById', id));
-  if (isCreditCard(account)) exitWithError(t('errorInvoiceClosePaidByCard', id));
-  return id;
+  const account = await resolveReferenceOrExit('accounts', from, 'write');
+  if (isCreditCard(account)) exitWithError(t('errorInvoiceClosePaidByCard', account.id));
+  return account.id;
 }
 
 export async function closeInvoiceAction(_options: CloseFlags, command: Command): Promise<void> {

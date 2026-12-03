@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 6539a0a (base: 6539a0a8317739939611e026d859ac5a2971117a; readme-blob: c453713e1192778ad4d2cfc85c92267186064628); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 4b03de5 (base: 4b03de5cb8845109e6568b98dd7c7f60c8c94c01; readme-blob: fd348499b9bece232af304e61b9c365da89f8d25); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -171,11 +171,15 @@ mdcli auth logout --all
 
 `--account`, `--category`, and `--tag` accept three forms, tried in this order:
 
-1. **Numeric ID** — e.g. `--account 201`. Fastest, no network needed.
+1. **Numeric ID** — e.g. `--account 201`.
 2. **Alias** — a short name you've mapped to an ID via `mdcli accounts alias add`. Stored locally in `~/.config/mdcli/mdcli.config.json`.
-3. **Exact name** — the entity's real name as shown by `mdcli accounts list`, matched case-insensitively. Names are looked up via a 30-day on-disk cache and auto-invalidated when a request using a cached ID returns a non-2xx.
+3. **Exact name** — the entity's real name as shown by `mdcli accounts list`, matched case-insensitively.
 
-Aliases win over names when both match the same string, so your shortcuts always take priority.
+Aliases win over names when both match the same string, so your shortcuts always take priority. All three forms are checked against the API's current list, with the same rule for accounts, categories, and tags:
+
+- An ID or alias the list does not have is refused (`No account matches "999". See: mdcli accounts list`).
+- A name that two or more active entities share is refused with their IDs, so you can pick one (`The name "Mercado" belongs to more than one tag (504, 505): use the ID.`). When only one of the namesakes is active, it wins.
+- When writing (creating or updating an entry, `--parent`, `--move-to`, budget, import), an inactive entity is refused, like the web app, which only offers active ones. Filters (`entries list -a/-c/-g`, `--exclude-category`) accept it, since old entries keep it.
 
 ```bash
 # Authenticate (extracts session from Chrome by default)

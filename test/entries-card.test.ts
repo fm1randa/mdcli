@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, EMPTY_ENTRIES_RESPONSE, SAMPLE_ENTRIES, cardInvoice, entriesPage } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, EMPTY_ENTRIES_RESPONSE, TAGS_RESPONSE, SAMPLE_ENTRIES, cardInvoice, entriesPage } from './fixtures.js';
 import type { CardInvoiceEntry } from '../src/types/index.js';
 import { serveCreate } from './entry-routes.js';
 import type { InvoiceProjection } from './api-routes.js';
@@ -135,6 +135,7 @@ describe('entries list on a card', () => {
 
   describe('applies the filters the API would to invoice items', () => {
     beforeEach(() => {
+      api.on('GET /v1/cadastros/tags', TAGS_RESPONSE);
       api.on('GET /v1/cartoes/202/fatura/2026-01-16', invoice('2026-01-16', [
         { id: 81, descricao: 'Mercado', valor: -87.5, data: '2026-01-05', categoria: 11 },
         { id: 82, descricao: 'Geladeira', valor: -300, data: '2026-01-06', categoria: 10, parcela: '1/3', tags: [501] },

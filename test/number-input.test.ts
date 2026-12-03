@@ -74,7 +74,7 @@ describe('ID arguments', () => {
     const result = await runCli(['entries', 'create', '-a', '', '-d', 'X', '-c', '10', '-v', '5'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Unknown account: ');
+    expect(result.stderr).toContain('No account matches "". See: mdcli accounts list');
     expect(mutations(api)).toHaveLength(0);
   });
 });

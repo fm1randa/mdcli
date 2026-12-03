@@ -3,7 +3,6 @@ import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, isCreditCard, updateAccount } from '../../lib/api.js';
-import { invalidateNameCache } from '../../lib/config.js';
 import type { UpdateAccountPayload } from '../../types/index.js';
 import { resolveAccountType } from './create.js';
 import { formatCurrency } from '../../utils/currency.js';
@@ -115,7 +114,6 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
   }
 
   const account = await updateAccount(accountId, payload);
-  invalidateNameCache('accounts');
 
   if (options.json) {
     console.log(JSON.stringify(account, null, 2));

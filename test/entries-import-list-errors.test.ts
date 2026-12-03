@@ -121,7 +121,7 @@ describe('entries import list errors', () => {
     const result = await cli(['entries', 'import', 'list', '-a', 'nope', '--since', SINCE, '--json']);
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
-    expect(JSON.parse(result.stderr)).toEqual({ error: 'Unknown account: nope' });
+    expect(JSON.parse(result.stderr)).toEqual({ error: 'No account matches "nope". See: mdcli accounts list' });
     expect(calledTransactions()).toBe(false);
     expect(mutations(api)).toHaveLength(0);
   });

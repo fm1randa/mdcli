@@ -32,29 +32,14 @@ export function readEntryId(input: number | string): EntryIdRead {
 }
 
 /**
- * The same refusal as `entries create` for an inactive category, plus no unknown ids.
- * A transfer category is checked by the plan, which knows whether the item names a transfer Account.
- * The catalog is read once for every category of the run.
+ * The category of --ids, which never names a transfer Account: the same refusals as `entries create`
+ * (src/lib/reference.ts), plus a transfer category. Exits on the first refusal.
  */
-async function checkImportCategory(
-  input: string,
-  catalog: CategoryCatalog,
-): Promise<Category | { error: string }> {
-  const checked = await checkEntryCategory(input, catalog);
-  if ('error' in checked) return checked;
-  const category = (await catalog()).find((item) => item.id === checked.id);
-  if (category === undefined) {
-    return { error: t('errorUnknownCategoryForEntry', input) };
-  }
-  return category;
-}
-
-/** `checkImportCategory` for --ids, which never names a transfer Account: exits on the first refusal. */
 export async function importCategory(input: string): Promise<Category> {
-  const checked = await checkImportCategory(input, categoryCatalog());
+  const checked = await checkEntryCategory(input);
   if ('error' in checked) exitWithError(checked.error);
-  if (checked.tipo === 't') exitWithError(t('errorImportTransferCategory', checked.nome, checked.id));
-  return checked;
+  if (checked.record.tipo === 't') exitWithError(t('errorImportTransferCategory', checked.record.nome, checked.record.id));
+  return checked.record;
 }
 
 /**
@@ -66,8 +51,8 @@ export async function selectionCategories(
   catalog: CategoryCatalog = categoryCatalog(),
 ): Promise<{ categories: Map<string, Category>; problems: string[] }> {
   const { resolved, problems } = await resolveEach(items, (item) => (item.category === null ? [] : [item.category]), async (input) => {
-    const checked = await checkImportCategory(input, catalog);
-    return 'error' in checked ? checked : { value: checked };
+    const checked = await checkEntryCategory(input, catalog);
+    return 'error' in checked ? checked : { value: checked.record };
   });
   return { categories: resolved, problems };
 }

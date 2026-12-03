@@ -1,4 +1,4 @@
-import { fetchAccountById, fetchBankTransactions, fetchImportCandidates, fetchImportDuplicates, isCreditCard } from '../../../lib/api.js';
+import { fetchBankTransactions, fetchImportCandidates, fetchImportDuplicates, isCreditCard } from '../../../lib/api.js';
 import type { Account } from '../../../types/index.js';
 import { exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
@@ -13,7 +13,7 @@ import { toImportDocument, type ImportDocument, type BankTransactionRow, type Su
 import { printStatement } from './list-output.js';
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
 import { aiEnabled, parseAutoLink, readImportPreferences, resolveImportPreferences, settingNotes, type ImportPreferenceFlags, type ImportPreferences } from './preferences.js';
-import { resolveAccountOrExit } from '../../account-id.js';
+import { resolveReferenceOrExit } from '../../../lib/reference.js';
 import { accountConnection } from '../../connection.js';
 import { warnConnectionHealth } from '../../connection-health.js';
 import { asRecord, nonEmptyTextOrNull } from '../../../lib/payload.js';
@@ -75,15 +75,15 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
 
   const day = today();
   const requested = explicitSince(options.since, day);
-  const accountId = await resolveAccountOrExit(options.account);
+  const account = await resolveReferenceOrExit('accounts', options.account, 'read');
+  const accountId = account.id;
   const link = await accountConnection(accountId);
   const { connectionAccount } = link;
   if (connectionAccount === null) {
     exitWithError(t('errorConnectionMissingAccountId', accountId, link.connectionId));
   }
   warnConnectionHealth(link.connectionId, link.health);
-  const account = await fetchAccountById(accountId);
-  const card = account !== undefined && isCreditCard(account);
+  const card = isCreditCard(account);
   if (card && (searchFrom !== undefined || searchTo !== undefined)) {
     exitWithError(t('errorCardSearchWindow'));
   }
@@ -91,12 +91,12 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
   // but a GET rarely has one (the web gets it from the sync PUT, which the CLI never sends on its own).
   // Without it, load what the web's import button loads: everything since a date, already imported or not.
   const summary = requested === undefined ? summaryStatement(link.summary) : null;
-  const since = summary === null ? (requested ?? defaultSince(account?.dataUltimoExtrato, day)) : null;
+  const since = summary === null ? (requested ?? defaultSince(account.dataUltimoExtrato, day)) : null;
   const payload: unknown = since === null ? summary : await fetchBankTransactions(connectionAccount, since);
   const preferences = resolveImportPreferences(await readImportPreferences(), flags);
   const document = toImportDocument({
     accountId,
-    accountName: account?.nome ?? null,
+    accountName: account.nome,
     connectionId: link.connectionId,
     connectionAccount,
     source: since === null ? 'summary' : 'statement',

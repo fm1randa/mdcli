@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { addAlias, getAliases, removeAlias, resolveId, resolveIds, updateAlias } from '../src/lib/aliases.js';
+import { addAlias, getAliases, removeAlias, updateAlias } from '../src/lib/aliases.js';
 
 const configDir = process.env.MDCLI_CONFIG_DIR!;
 
@@ -72,25 +72,6 @@ describe('getAliases / addAlias / updateAlias / removeAlias', () => {
     expect(removeAlias('accounts', 'missing')).toEqual({
       success: false,
       error: 'Nenhum alias encontrado para "missing"',
-    });
-  });
-});
-
-describe('resolveId / resolveIds (offline paths)', () => {
-  // These paths return before name-cache (and api.ts) load, so this file stays
-  // safe to run before api-refresh.test.ts in CI's alphabetical order.
-  test('numeric identifiers win without looking up aliases', async () => {
-    expect(await resolveId('accounts', '202')).toBe(202);
-  });
-
-  test('aliases resolve offline', async () => {
-    expect(await resolveId('accounts', 'principal')).toBe(201);
-  });
-
-  test('resolveIds splits a comma list of ids and aliases', async () => {
-    expect(await resolveIds('accounts', '201, principal, 203')).toEqual({
-      ids: [201, 201, 203],
-      unresolved: [],
     });
   });
 });

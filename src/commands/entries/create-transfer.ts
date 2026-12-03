@@ -1,7 +1,7 @@
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchAccountById, fetchCategories, isCreditCard } from '../../lib/api.js';
-import { resolveAccountOrExit } from '../account-id.js';
+import { fetchCategories, isCreditCard } from '../../lib/api.js';
+import { resolveReferenceOrExit } from '../../lib/reference.js';
 import type { Account, Category } from '../../types/index.js';
 
 // tipoL of the system "Transferência" category, the one the web app picks
@@ -13,17 +13,13 @@ const TRANSFER_CATEGORY_TIPO_L = 15;
  * destination account ID. The web app sends a transfer as one entry naming
  * contaOrigem/contaDestino; it refuses the same account on both sides.
  */
-export async function resolveTransferDestination(origin: Account | undefined, originId: number, toAccount: string): Promise<number> {
-  const destinationId = await resolveAccountOrExit(toAccount);
-  if (destinationId === originId) {
+export async function resolveTransferDestination(origin: Account, toAccount: string): Promise<number> {
+  const destination = await resolveReferenceOrExit('accounts', toAccount, 'write');
+  if (destination.id === origin.id) {
     exitWithError(t('errorTransferSameAccount'));
   }
-  const destination = await fetchAccountById(destinationId);
-  if (!origin || !destination) {
-    exitWithError(t('errorAccountNotFoundInList', origin ? destinationId : originId));
-  }
   checkTransferAccounts(origin, destination);
-  return destinationId;
+  return destination.id;
 }
 
 /** Transfers the CLI cannot write the way the web app does; shared with update. */
