@@ -21,9 +21,13 @@ import { newTable } from '../utils/table.js';
 const TYPE_CODES = { expense: 'd', income: 'r', transfer: 't' } as const;
 type CategoryTypeName = keyof typeof TYPE_CODES;
 
+function isTypeName(value: string): value is CategoryTypeName {
+  return value in TYPE_CODES;
+}
+
 function parseTypeName(input: string): CategoryTypeName | null {
   const normalized = input.toLowerCase();
-  return normalized in TYPE_CODES ? (normalized as CategoryTypeName) : null;
+  return isTypeName(normalized) ? normalized : null;
 }
 
 

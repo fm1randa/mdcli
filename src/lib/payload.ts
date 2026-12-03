@@ -3,6 +3,7 @@ import { parseId } from '../utils/parse.js';
 
 export function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  // eslint-disable-next-line local/no-type-assertion -- typeof object narrows to object, which tsc does not index by string; the guard above rules out null and arrays.
   return value as Record<string, unknown>;
 }
 

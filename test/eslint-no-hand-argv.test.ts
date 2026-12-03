@@ -74,6 +74,36 @@ describe('local/no-hand-argv', () => {
     expect(await hits(`${PRELUDE}${code}`, AREAS[0])).toEqual([]);
   });
 
+  // A separate step read the next flag as the value and passed: the --lang
+  // reader in src/lib/i18n/index.ts carried it when #390 was filed.
+  test('fires on a read past the loop counter in src, test, scripts and bin', async () => {
+    const loop = (body: string): string => `for (let index = 0; index < argv.length; index += 1) {\n  ${body}\n}`;
+    const forms = [
+      loop('const next = argv[index + 1];'),
+      loop('const next = argv.at(index + 1);'),
+      loop("if (argv[index] === '--lang') { const value = argv[1 + index]; index += 1; }"),
+      'declare const state: { argv: string[] };\nfor (let i = 0; i <= state.argv.length; i++) { const v = state.argv[i - 1]; }',
+    ];
+    // Each form reads on its second line, line 4 after the two-line prelude.
+    for (const code of forms) {
+      for (const area of AREAS) expect({ code, area, lines: await hits(`${PRELUDE}${code}`, area) }).toEqual({ code, area, lines: [4] });
+    }
+    const old = await git(['show', '23c5a0c:src/lib/i18n/index.ts'], ROOT);
+    expect(old).toContain('const next = argv[index + 1];');
+    expect(await hits(old, 'src/lib/i18n/index.ts')).toEqual([56]);
+  });
+
+  test('does not fire on a read at the counter, at an index without it, or outside the loop body', async () => {
+    const code = [
+      'for (let i = 0; i < argv.length; i += 1) { const arg = argv[i]; const first = argv[0]; const at = argv.at(i); }',
+      'declare const tokens: string[];\nfor (let start = 0; start < tokens.length; start += 1) { const end = start + 2; const last = tokens[end - 1]; }',
+      'for (let i = 0; i < argv.length; i += 1) { const other = marks[i + 1]; }',
+      'for (let i = 0; argv[i + 1] !== undefined && i < argv.length; i += 1) { const arg = argv[i]; }',
+      'for (let i = 0; i < argv.length; i += 1) { const pairs = argv.map((arg, j) => argv[j + 1]); }',
+    ].join('\n');
+    expect(await hits(`${PRELUDE}declare const marks: string[];\n${code}`, AREAS[0])).toEqual([]);
+  });
+
   test('the message names the forms and the parser that replaces them', async () => {
     const [result] = await eslint.lintText(`${PRELUDE}export const v = argv.at(++index);\n`, { filePath: AREAS[0] });
     const message = result.messages.find((m) => m.ruleId === RULE)?.message ?? '';

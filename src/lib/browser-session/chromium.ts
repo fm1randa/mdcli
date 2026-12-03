@@ -28,7 +28,7 @@ export function getChromeCookieValue(cookieName: string, domain: string): string
 
     // immutable=1 reads the file without taking a lock Chrome already holds
     const db = new Database(`${pathToFileURL(cookiesPath).href}?immutable=1`, { readonly: true });
-    const row = db.query(
+    const row: unknown = db.query(
       'SELECT encrypted_value FROM cookies WHERE name = ? AND host_key = ?'
     ).get(cookieName, domain);
     db.close();

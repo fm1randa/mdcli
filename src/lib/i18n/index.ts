@@ -19,7 +19,9 @@ const DEFAULT_LANGUAGE: Language = 'pt-BR';
 const CATALOGS: Partial<Record<Language, Catalog>> = {};
 
 const LOADERS: Record<Language, () => Catalog> = {
+  // eslint-disable-next-line local/no-type-assertion -- a lazy require is untyped; the module is the catalog this repository ships, and the catalog-keys test loads it.
   'pt-BR': () => (require('./pt-BR.ts') as { ptBRCatalog: Catalog }).ptBRCatalog,
+  // eslint-disable-next-line local/no-type-assertion -- a lazy require is untyped; the module is the catalog this repository ships, and the catalog-keys test loads it.
   en: () => (require('./en.ts') as { enCatalog: Catalog }).enCatalog,
 };
 
@@ -49,13 +51,16 @@ function parseLanguage(value: string): Language | undefined {
 function readLanguageFlag(argv: readonly string[]): { found: boolean; value?: string } {
   let found = false;
   let value: string | undefined;
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === '--lang') {
+  // The argument after `--lang` is its value, consumed even when it looks like a flag.
+  let expectsValue = false;
+  for (const arg of argv) {
+    if (expectsValue) {
+      value = arg.startsWith('-') ? undefined : arg;
+      expectsValue = false;
+    } else if (arg === '--lang') {
       found = true;
-      const next = argv[index + 1];
-      value = next !== undefined && !next.startsWith('-') ? next : undefined;
-      index += 1;
+      value = undefined;
+      expectsValue = true;
     } else if (arg.startsWith('--lang=')) {
       found = true;
       value = arg.slice('--lang='.length);
@@ -67,10 +72,12 @@ function readLanguageFlag(argv: readonly string[]): { found: boolean; value?: st
 /** argv without the `--lang` flag and its value: the language is resolved before commander parses. */
 export function stripLanguageFlag(argv: readonly string[]): string[] {
   const result: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === '--lang') {
-      index += 1;
+  let skipValue = false;
+  for (const arg of argv) {
+    if (skipValue) {
+      skipValue = false;
+    } else if (arg === '--lang') {
+      skipValue = true;
     } else if (!arg.startsWith('--lang=')) {
       result.push(arg);
     }
@@ -152,6 +159,7 @@ function message<K extends MessageKey>(
   key: K,
   ...args: MessageArgs<K>
 ): string {
+  // eslint-disable-next-line local/no-type-assertion -- tsc cannot correlate a generic key with its message signature; Catalog maps each key to the MessageArgs<K> function.
   const entry = catalog(language)[key] as (...params: MessageArgs<K>) => string;
   return entry(...args);
 }

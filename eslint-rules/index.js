@@ -17,11 +17,13 @@ import noLooseNumber from "./no-loose-number.js";
 import noRawDash from "./no-raw-dash.js";
 import noRawErrorMessage from "./no-raw-error-message.js";
 import noRawSpawn from "./no-raw-spawn.js";
+import noRawWriterImport from "./no-raw-writer-import.js";
 import noRawCents from "./no-raw-cents.js";
 import noRawCurrency from "./no-raw-currency.js";
 import noShortOptionEquals from "./no-short-option-equals.js";
 import noSyncSpawn from "./no-sync-spawn.js";
 import noTautologicalExpect from "./no-tautological-expect.js";
+import noTypeAssertion from "./no-type-assertion.js";
 import noUncheckedParse from "./no-unchecked-parse.js";
 
 export default {
@@ -46,9 +48,11 @@ export default {
     "no-raw-dash": noRawDash,
     "no-raw-error-message": noRawErrorMessage,
     "no-raw-spawn": noRawSpawn,
+    "no-raw-writer-import": noRawWriterImport,
     "no-short-option-equals": noShortOptionEquals,
     "no-sync-spawn": noSyncSpawn,
     "no-tautological-expect": noTautologicalExpect,
+    "no-type-assertion": noTypeAssertion,
     "no-unchecked-parse": noUncheckedParse,
   },
 };

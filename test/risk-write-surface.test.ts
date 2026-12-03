@@ -108,6 +108,15 @@ const SYNTAX_CASES: readonly SyntaxCase[] = [
     read: 'peek',
   },
   {
+    // The text prefilter left the barrel out of the program: it names no
+    // writer, so the checker could not resolve the call through it (#390).
+    shape: 'an export * barrel',
+    files: { 'src/lib/api/archive.ts': ARCHIVE_API, 'src/lib/archive.ts': "export * from './api/archive.js';\n" },
+    imports: "import { archiveThing, fetchArchive } from '../lib/archive.js';",
+    write: 'archiveThing',
+    read: 'fetchArchive',
+  },
+  {
     shape: 'an object method',
     files: {
       'src/lib/api/archive.ts': [
@@ -235,6 +244,25 @@ describe('risk write surface', () => {
       const { code, report } = await risk(['--base', rev, '--diff', writeDiffFile(repo, commandDiff('persist'))], repo);
       expect({ code, topics: report.reasons.map((reason) => reason.topic) }).toEqual({ code: 2, topics: ['write'] });
     });
+  });
+
+  test('reads a changed line through the write surface, not a regex of its own (#390)', () => {
+    // An untyped request('POST', ...) inside an output call matched none of
+    // the regexes risk.ts kept beside the surface, so the line passed as output.
+    const added = (line: string): string => [
+      'diff --git a/src/commands/report.ts b/src/commands/report.ts',
+      'index 1111111..2222222 100644',
+      '--- a/src/commands/report.ts',
+      '+++ b/src/commands/report.ts',
+      '@@ -1,1 +1,2 @@',
+      ' export {};',
+      `+${line}`,
+      '',
+    ].join('\n');
+    const write = classifyRisk(added("console.log(await request('POST', '/v1/arquivo', {}));"), { writeFunctions: new Set() });
+    expect(write.reasons).toEqual([{ topic: 'write', path: 'src/commands/report.ts', detail: 'data write behavior changed' }]);
+    const read = classifyRisk(added("console.log(await request('GET', '/v1/arquivo'));"), { writeFunctions: new Set() });
+    expect(read).toEqual({ risky: false, reasons: [] });
   });
 
   test('treats a change in the write surface derivation as a security surface', () => {

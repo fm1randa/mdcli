@@ -234,7 +234,7 @@ function invalid(problems: readonly string[]): Error {
 }
 
 function isAction(value: string): value is SelectionAction {
-  return (SELECTION_ACTIONS as readonly string[]).includes(value);
+  return SELECTION_ACTIONS.some((action) => action === value);
 }
 
 function quote(key: string): string {

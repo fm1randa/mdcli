@@ -1,0 +1,7 @@
+{
+  "rule": "no-raw-writer-import",
+  "origin": "2891978",
+  "source": "src/commands/budget-write.ts",
+  "note": "A command imported the raw writer and posted the budget goals itself, outside the API client (#354); the regex ban that replaced it missed a path spelled another way (#390).",
+  "code": "import { fetchCategories, apiPost } from '../lib/api.js';"
+}
