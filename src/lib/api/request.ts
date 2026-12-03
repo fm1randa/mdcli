@@ -68,9 +68,8 @@ async function getRefreshedAuth(): Promise<AuthConfig> {
   return refreshPromise;
 }
 
-/** Shared response handling for every request: a failure invalidates a
- * possibly stale name-cache use and keeps the API's error body in the message;
- * an empty body (DELETE answers 204) resolves to undefined. `context` (method +
+/** Shared response handling for every request: a failure keeps the API's
+ * error body in the message; an empty body (DELETE answers 204) resolves to undefined. `context` (method +
  * endpoint) goes into every error so a bad response points at its request. The
  * body stays `unknown` here: `request` is the one place that names its type. */
 async function readResponse(response: Response, context: string): Promise<unknown> {
