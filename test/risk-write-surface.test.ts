@@ -255,7 +255,7 @@ describe('risk write surface', () => {
     const command = (call: string): string =>
       ["import { archiveThing, fetchArchive } from '../lib/archive.js';", 'export const LIMIT = 2;', `export const run = (id: number) => ${call}(id);`, ''].join('\n');
     const files = { 'src/lib/api/archive.ts': ARCHIVE_API, 'src/lib/archive.ts': "export * from './api/archive.js';\n" };
-    const expectations = [
+    const expectations: Array<{ call: string; code: number; reasons: RiskReport['reasons'] }> = [
       { call: 'archiveThing', code: 2, reasons: [{ topic: 'write', path: 'src/commands/archive.ts', detail: 'unclassified change in a sensitive file' }] },
       { call: 'fetchArchive', code: 0, reasons: [] },
     ];
