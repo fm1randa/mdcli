@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, setDefaultTimeout } from 'bun:test';
 import { localDay, TERMINAL_VARS } from './helpers.js';
+import { markPreload } from './isolate-guard.js';
 import { refuseSyncSpawn } from './sync-spawn-guard.js';
 import { TEST_TIMEOUT_MS } from './timeouts.js';
 
@@ -55,8 +56,10 @@ process.env.MDCLI_LANG = 'pt-BR';
 // serial `bun test` (bun 1.4.2) keeps this only for the first file it runs and
 // gives the next ones bun's 5 s default, which cut the second browser file's
 // hook at 5 s in CI (#379); `--isolate`, implied by `--parallel` and passed by
-// `bun run test:browser`, reruns this preload for each file.
+// `bun run test:browser`, reruns this preload for each file. A browser file
+// run without it refuses to launch Chrome (test/isolate-guard.ts, #399).
 setDefaultTimeout(TEST_TIMEOUT_MS);
+markPreload(Bun.main);
 
 // A parallel worker refuses synchronous spawns (see test/sync-spawn-guard.ts).
 // Only the worker: a script it runs inherits BUN_TEST_WORKER_ID but not this
