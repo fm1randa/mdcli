@@ -1,4 +1,4 @@
-import { checkReference, readRegistry, type RegistryRecord } from '../../../lib/reference.js';
+import { checkReference, lazyRegistry } from '../../../lib/reference.js';
 import type { ImportPlanItem } from './document.js';
 import { resolveEach, type Resolution } from './resolve-each.js';
 
@@ -10,10 +10,9 @@ import { resolveEach, type Resolution } from './resolve-each.js';
 export async function selectionTags(
   items: readonly ImportPlanItem[],
 ): Promise<{ tags: Map<string, number>; problems: string[] }> {
-  let registry: readonly RegistryRecord['tags'][] | null = null;
+  const registry = lazyRegistry('tags');
   const { resolved, problems } = await resolveEach(items, (item) => item.tags ?? [], async (input): Promise<Resolution<number>> => {
-    registry ??= await readRegistry('tags');
-    const checked = checkReference('tags', input, registry, 'write');
+    const checked = checkReference('tags', input, await registry(), 'write');
     return 'error' in checked ? checked : { value: checked.record.id };
   });
   return { tags: resolved, problems };

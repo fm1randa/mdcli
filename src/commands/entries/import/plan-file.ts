@@ -5,6 +5,8 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
+  entryGroup,
+  type EntryGroup,
   type ImportPlanItem,
   type PlanLink,
   type SelectionAction,
@@ -150,7 +152,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
 }
 
 /** The link of an item the checks above accepted, so `entry` and `entries` are never both set here. */
-function readLink(entry: number | null, entries: number[] | null): PlanLink {
+function readLink(entry: number | null, entries: EntryGroup | null): PlanLink {
   if (entries !== null) return { kind: 'group', entries };
   return entry === null ? { kind: 'none' } : { kind: 'one', entry };
 }
@@ -205,14 +207,14 @@ function readTags(input: unknown, report: (problem: string) => void): string[] |
 }
 
 /** Two or more distinct Entry ids, linked together (the web's `agrupar`). */
-function readEntries(input: unknown, report: (problem: string) => void): number[] | null {
+function readEntries(input: unknown, report: (problem: string) => void): EntryGroup | null {
   if (input === undefined || input === null) return null;
   const ids = Array.isArray(input) ? input.map((id: unknown) => readEntry(id, report)) : null;
   if (ids === null || ids.length < 2 || new Set(ids).size !== ids.length) {
     report(t('errorPlanEntries'));
     return null;
   }
-  return ids.some((id) => id === null) ? null : ids.filter((id) => id !== null);
+  return ids.some((id) => id === null) ? null : entryGroup(ids.filter((id) => id !== null));
 }
 
 function readEntry(input: unknown, report: (problem: string) => void): number | null {

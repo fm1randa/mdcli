@@ -19,9 +19,8 @@ import { pickBankTransactions, unmatchedPrefix } from './prefix.js';
 import { emptyRun, failOnProblems, runJson, type RunDocument } from './run-document.js';
 import { readPlanFile } from './plan-file.js';
 import { overwrittenNames, printRun } from './run-output.js';
-import { importCategory, planSelection, selectionCategories } from './selection.js';
-import { selectionTags } from './tags.js';
-import { selectionTransferAccounts } from './transfer.js';
+import { resolveSelection } from './resolved-selection.js';
+import { importCategory, planSelection } from './selection.js';
 
 interface ImportRunOptions extends ImportLoadOptions, ImportSettingOptions {
   ids?: string;
@@ -166,27 +165,22 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
   if (planAccountId !== null && planAccountId !== accountId) {
     exitWithError(t('errorPlanAccountMismatch', String(planAccountId), String(accountId)));
   }
-  const { categories, problems } = await selectionCategories(items);
-  const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, accountId);
-  const { tags, problems: tagProblems } = await selectionTags(items);
-  failOnProblems([...problems, ...accountProblems, ...tagProblems]);
+  const selection = await resolveSelection(items, accountId);
+  failOnProblems(selection.problems);
   const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined }, flags);
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
   }
-  const run = planSelection(loaded.document, items, {
-    categories,
-    transferAccounts,
+  const run = planSelection(loaded.document, selection, {
     today,
     dryRun: options.dryRun === true,
     source: '--plan',
     entryHint: () => t('importEntryHintPlan'),
     linkable: linkableOf(loaded),
     notesSetting: loaded.preferences.notes.value,
-    tags,
     existing: loaded.existing,
   });
-  return { run, loaded, categories: [...categories.values()] };
+  return { run, loaded, categories: selection.categories };
 }
 
 /** --edit: the same selection as --plan, written in $EDITOR over the statement with its suggestions. */

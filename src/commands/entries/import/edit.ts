@@ -9,9 +9,8 @@ import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './document.js';
 import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './run-document.js';
-import { planSelection, selectionCategories } from './selection.js';
-import { selectionTags } from './tags.js';
-import { selectionTransferAccounts } from './transfer.js';
+import { resolveSelection } from './resolved-selection.js';
+import { planSelection } from './selection.js';
 
 /** The edited run and the categories it imports with. */
 export interface EditedRun {
@@ -88,29 +87,21 @@ async function planItems(
   items: readonly ImportPlanItem[],
   options: EditOptions,
 ): Promise<EditedRun | { errors: string[] }> {
-  const { categories, problems: categoryProblems } = await selectionCategories(items, options.catalog);
-  const { transferAccounts, problems: accountProblems } = await selectionTransferAccounts(items, document.account.id);
-  const { tags, problems: tagProblems } = await selectionTags(items);
-  const problems = [...categoryProblems, ...accountProblems, ...tagProblems];
-  // A refused category or Account is already reported; planning that line again would only add a second problem.
-  const usable = items.filter((item) => (item.category === null || categories.has(item.category))
-    && (item.transferAccount === null || transferAccounts.has(item.transferAccount)));
+  // A line with a refused identifier is left out of the plan: its problem is already reported.
+  const selection = await resolveSelection(items, document.account.id, options.catalog);
   try {
-    const run = planSelection(document, usable, {
-      categories,
-      transferAccounts,
+    const run = planSelection(document, selection, {
       today: options.today,
       dryRun: options.dryRun,
       source: '--edit',
       entryHint: (prefix) => t('importEntryHintEdit', prefix),
       linkable: options.linkable,
       notesSetting: options.notesSetting,
-      tags,
       existing: options.existing,
     });
-    return problems.length > 0 ? { errors: problems } : { run, categories: [...categories.values()] };
+    return { run, categories: selection.categories };
   } catch (error) {
-    if (error instanceof PlanError) return { errors: [...problems, ...error.problems] };
+    if (error instanceof PlanError) return { errors: [...error.problems] };
     throw error;
   }
 }

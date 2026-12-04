@@ -57,7 +57,15 @@ export interface ImportSelectionItem {
 export type PlanLink =
   | { kind: 'none' }
   | { kind: 'one'; entry: number }
-  | { kind: 'group'; entries: number[] };
+  | { kind: 'group'; entries: EntryGroup };
+
+/** The Entries of a group: two or more, as the web's `agrupar` takes them. */
+export type EntryGroup = readonly [number, number, ...number[]];
+
+/** `ids` as a group, or null when they are fewer than two. */
+export function entryGroup(ids: readonly number[]): EntryGroup | null {
+  return ids.length < 2 ? null : [ids[0], ids[1], ...ids.slice(2)];
+}
 
 /**
  * A selected item as `--plan` and `--edit` write it: the list's contract, with `entry` read as the

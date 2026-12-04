@@ -72,8 +72,14 @@ const ENTITIES: Record<AliasType, () => string> = {
 };
 
 /** The live registry of `type`. */
-export function readRegistry<T extends AliasType>(type: T): Promise<readonly RegistryRecord[T][]> {
+function readRegistry<T extends AliasType>(type: T): Promise<readonly RegistryRecord[T][]> {
   return READERS[type]();
+}
+
+/** The live registry of `type`, read on the first call and only then, so a batch that names nothing reads nothing. */
+export function lazyRegistry<T extends AliasType>(type: T): () => Promise<readonly RegistryRecord[T][]> {
+  let registry: Promise<readonly RegistryRecord[T][]> | null = null;
+  return () => (registry ??= readRegistry(type));
 }
 
 /**

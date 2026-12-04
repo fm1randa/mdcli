@@ -4,7 +4,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger, parseId } from '../../../utils/parse.js';
 import { categoryCatalog, checkEntryCategory, type CategoryCatalog } from '../category.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';
-import type { ImportDocument, BankTransactionRow, ImportPlanItem, ImportSelectionItem } from './document.js';
+import type { ImportDocument, BankTransactionRow, EntryGroup, ImportSelectionItem } from './document.js';
 import {
   checkWrittenValue,
   formatIds,
@@ -16,6 +16,7 @@ import {
 } from './plan.js';
 import { matchPrefix } from './prefix.js';
 import { resolveEach } from './resolve-each.js';
+import type { ResolvedPlanItem, ResolvedSelection } from './resolved-selection.js';
 import { emptyRun, failOnProblems, label, reference, type RunDocument } from './run-document.js';
 
 /** An Entry id read for `conciliate`, or why it is not one: the caller has to handle both. */
@@ -58,20 +59,20 @@ export async function selectionCategories(
 }
 
 /**
- * The run for a hand-made selection (`--plan` and `--edit` both end here). Each item says its
- * action, so an explicit `import` of a duplicate is imported and nothing is linked unless the
- * item says `conciliate`. Any invalid item fails the whole batch with a `PlanError` listing
- * every problem, before anything is printed or written.
+ * The run for a hand-made selection (`--plan` and `--edit` both end here), from its resolved items.
+ * Each item says its action, so an explicit `import` of a duplicate is imported and nothing is linked
+ * unless the item says `conciliate`. Any invalid item, and any identifier the resolution refused, fails
+ * the whole batch with a `PlanError` listing every problem, before anything is printed or written.
  */
 export function planSelection(
   document: ImportDocument,
-  items: readonly ImportPlanItem[],
+  selection: Pick<ResolvedSelection, 'items' | 'problems'>,
   options: SelectionOptions & { dryRun: boolean; source: string },
 ): RunDocument {
   const run = emptyRun(document, options.dryRun);
-  const problems: string[] = [];
+  const problems = [...selection.problems];
   const seen = new Map<BankTransactionRow, string>();
-  for (const item of items) {
+  for (const item of selection.items) {
     if (item.id === null) {
       problems.push(t('errorPlanIdMustBeString'));
       continue;
@@ -95,9 +96,6 @@ export function planSelection(
 }
 
 interface SelectionOptions {
-  categories: ReadonlyMap<string, Category>;
-  /** Each item's `transferAccount`, resolved by `selectionTransferAccounts`. */
-  transferAccounts: ReadonlyMap<string, number>;
   today: string;
   /** How to name the Entry when `conciliate` has no automatically linked one, in the source's syntax. */
   entryHint: (prefix: string) => string;
@@ -108,13 +106,11 @@ interface SelectionOptions {
    * item's `observacoes` only with it on (`g()`, mdb.js 21121-21124), so notes on `conciliate` need it.
    */
   notesSetting: boolean;
-  /** Each tag the selection names, by the identifier written in it, resolved by `selectionTags`. */
-  tags: ReadonlyMap<string, number>;
   /** Every Entry of the search window: a group may name any of them, as the web's conciliation list shows them all. */
   existing: ReadonlyMap<number, ExistingEntry>;
 }
 
-function planItem(row: BankTransactionRow, item: ImportPlanItem, options: SelectionOptions, run: RunDocument): string | null {
+function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: SelectionOptions, run: RunDocument): string | null {
   const notes = item.notes ?? undefined;
   if (notes !== undefined && item.action !== 'import' && item.action !== 'conciliate') {
     return t('errorNotesOnlyImportOrConciliate');
@@ -137,16 +133,14 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
       if (linked !== null) {
         return t('errorEntryAlreadyRecords', linked.id);
       }
-      const category = item.category === null ? null : (options.categories.get(item.category) ?? null);
       return planImport(row, {
-        category,
+        category: item.category,
         today: options.today,
         value: item.value ?? undefined,
         description: item.description ?? undefined,
-        transferAccountId: item.transferAccount === null ? undefined : options.transferAccounts.get(item.transferAccount),
+        transferAccountId: item.transferAccount,
         notes,
-        // Two identifiers of one tag send it once.
-        tagIds: item.tags === null ? undefined : [...new Set(item.tags.flatMap((tag) => options.tags.get(tag) ?? []))],
+        tagIds: item.tags,
       }, run);
     }
   }
@@ -155,7 +149,7 @@ function planItem(row: BankTransactionRow, item: ImportPlanItem, options: Select
 /** A `conciliate` that names several Entries: each one of the search window, then the web's `agrupar`. */
 function planGroup(
   row: BankTransactionRow,
-  ids: readonly number[],
+  ids: EntryGroup,
   options: SelectionOptions,
   run: RunDocument,
   notes: string | undefined,
