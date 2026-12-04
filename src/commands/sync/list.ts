@@ -30,14 +30,9 @@ export interface SyncListConnection {
   isOpenFinance: boolean | null;
 }
 
-function accountName(accountId: number | null, accounts: Account[]): string | null {
-  if (accountId === null) return null;
-  const account = accounts.find((item) => item.id === accountId);
-  return account?.nome ?? null;
-}
-
 /** A field the connections payload did not send stays null. Names come only from the account registry. */
 export function toSyncList(payload: unknown, accounts: Account[]): SyncListConnection[] {
+  const accountNames = new Map(accounts.map((account) => [account.id, account.nome]));
   return connectionList(payload).map((connection) => {
     const rows = connection.accounts;
     const accountsOnConnection = Array.isArray(rows) ? rows : [];
@@ -52,7 +47,7 @@ export function toSyncList(payload: unknown, accounts: Account[]): SyncListConne
         return {
           connectionAccount: integerOrNull(record?.id),
           accountId,
-          accountName: accountName(accountId, accounts),
+          accountName: accountId === null ? null : (accountNames.get(accountId) ?? null),
           type: textOrNull(record?.type),
           canLoadTransactions: canLoadTransactions(record),
           lastVerifiedAt: textOrNull(record?.lastVerifiedAt),

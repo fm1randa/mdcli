@@ -27,6 +27,10 @@ async function probe(...code: string[]): Promise<number[]> {
     'declare const db: { get(key: string): unknown };',
     'declare function asRecord(value: unknown): Record<string, unknown> | null;',
     'declare function lookup(key: string): { id: number } | undefined;',
+    'declare function show(label: string, ...values: unknown[]): void;',
+    'declare function keep<T>(value: T): T;',
+    'declare const target: { id: number };',
+    'declare class Box { constructor(value: unknown); }',
   ];
   return (await lines(`${header.join('\n')}\n${code.join('\n')}\n`, PROBE_FILE)).map((line) => line - header.length);
 }
@@ -64,7 +68,7 @@ describe('local/no-unchecked-parse', () => {
   });
 
   // The rule listed casts over the call, so these took the value typed (#390).
-  test('fails every place the value goes other than a reader, an unknown binding or an unknown return', async () => {
+  test('fails every place the value goes other than an unknown parameter, binding or return', async () => {
     expect(await probe(
       'export const a = JSON.parse(raw) as unknown;',
       'export const b: { id: number } = JSON.parse(raw);',
@@ -79,10 +83,10 @@ describe('local/no-unchecked-parse', () => {
     )).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
   });
 
-  test('passes a read handed to a reader, kept as unknown or returned as unknown, and typed lookups', async () => {
+  test('passes a read handed to an unknown parameter, kept as unknown or returned as unknown, and typed lookups', async () => {
     expect(await probe(
       'export const a: unknown = JSON.parse(raw);',
-      'export const b = String(JSON.parse(raw));',
+      "export const b = show('x', JSON.parse(raw), res.json());",
       "export const c = asRecord(await get('/v1/x'));",
       'export function d(): unknown { return JSON.parse(raw); }',
       'export async function e(): Promise<unknown> { return res.json(); }',
@@ -91,7 +95,20 @@ describe('local/no-unchecked-parse', () => {
       "export const h = new Map<string, number>().get('k') ?? 0;",
       "export const i = lookup('k')?.id;",
       'export const j = JSON.stringify(raw) as string;',
+      'export const k = new Box(JSON.parse(raw));',
     )).toEqual([]);
+  });
+
+  // Any call argument passed until #395; a parameter that is not `unknown`
+  // takes the value as `any`, and a generic one is not no-unsafe-argument's.
+  test('fails an argument whose parameter is not declared unknown', async () => {
+    expect(await probe(
+      'export const a = Object.assign(target, JSON.parse(raw));',
+      'export const b = keep(JSON.parse(raw));',
+      'export const c = String(JSON.parse(raw));',
+      "export const d = Object.assign({}, await get('/v1/x'));",
+      "export const e = show(JSON.parse(raw));",
+    )).toEqual([1, 2, 3, 4, 5]);
   });
 
   test('names the fix in its message', async () => {

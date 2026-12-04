@@ -41,13 +41,14 @@ export function printRun(
       head: [t('labelPrefix'), t('labelDate'), t('labelValue'), t('labelDescription'), t('labelCategory'), t('labelTags'), t('labelStatus')],
       style: { head: ['cyan'] },
     });
+    const categoryNames = new Map(context.categories.map((category) => [category.id, category.nome]));
     for (const item of run.imported) {
       table.push([
         item.prefix,
         item.date,
         formatCurrency(item.value),
         cell(item.description),
-        transferLabel(context.categories.find((category) => category.id === item.categoryId)?.nome ?? String(item.categoryId), item.transferAccountId),
+        transferLabel(categoryNames.get(item.categoryId) ?? String(item.categoryId), item.transferAccountId),
         listCell(item.tagIds),
         item.status === 'reconciled' ? t('statusReconciled') : t('statusScheduled'),
       ]);
