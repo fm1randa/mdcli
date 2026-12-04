@@ -19,8 +19,18 @@ function diffFor(path: string, removed: string, added: string): string {
 const NEW_TEXT = diffFor(CATALOG, "  syncNoAccount: () => 'Sem conta',", "  syncLastUpdateColumn: () => 'Última atualização',");
 const CATALOG_COMMENT = diffFor(CATALOG, '  // old note', '  // new note');
 const CODE_ONLY = diffFor('src/commands/sync/list.ts', 'const a = 1;', 'const a = 2;');
+// #392 reworked the catalog loader beside the catalogs and changed no text.
+const LOADER = diffFor('src/lib/i18n/index.ts', '  for (let index = 0;', '  for (const [index, arg] of argv.entries()) {');
 const README = diffFor('README.md', '# Lista as conexões', '# Lista as conexões e o status');
 const GLOSSARY = diffFor('GLOSSARY.md', '**Connection**:', '**Connection** (bank link):');
+// #396: a blank line added to the glossary used to satisfy the gate.
+const BLANK_GLOSSARY = [
+  'diff --git a/GLOSSARY.md b/GLOSSARY.md',
+  '--- a/GLOSSARY.md',
+  '+++ b/GLOSSARY.md',
+  '@@ -1,0 +2 @@',
+  '+  ',
+].join('\n');
 
 describe('decideDocs', () => {
   test('a feat that changes the catalogs without a doc is missing, as #369 was', () => {
@@ -39,10 +49,18 @@ describe('decideDocs', () => {
     });
   });
 
-  test('only a feat with visible text is required', () => {
-    expect(decideDocs('fix(sync): wording', '', NEW_TEXT)).toEqual({ kind: 'not-feat' });
-    expect(decideDocs('refactor: move', '', NEW_TEXT)).toEqual({ kind: 'not-feat' });
+  test('a blank line in a doc is not a doc change (#396)', () => {
+    expect(decideDocs('feat(sync): show execution status', '', `${NEW_TEXT}\n${BLANK_GLOSSARY}`)).toEqual({
+      kind: 'missing',
+    });
+  });
+
+  test('every type that changes visible text is required, except a release (#396)', () => {
+    expect(decideDocs('fix(sync): wording', '', NEW_TEXT)).toEqual({ kind: 'missing' });
+    expect(decideDocs('refactor: move', '', NEW_TEXT)).toEqual({ kind: 'missing' });
+    expect(decideDocs('chore(release): 1.2.0', '', NEW_TEXT)).toEqual({ kind: 'release' });
     expect(decideDocs('feat(sync): faster', '', CODE_ONLY)).toEqual({ kind: 'no-visible-text' });
+    expect(decideDocs('chore(lint): typed loader', '', LOADER)).toEqual({ kind: 'no-visible-text' });
     expect(decideDocs('feat(sync): note', '', CATALOG_COMMENT)).toEqual({ kind: 'no-visible-text' });
   });
 

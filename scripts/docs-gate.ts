@@ -3,12 +3,16 @@ import { changesBehavior, parseDiff, type DiffFile } from './behavior-change.js'
 import { diffAgainst, parseBase, parseValueFlag } from './git.js';
 
 // Issue #387: #369 changed what `sync list` and `entries import list` print and
-// shipped without a line in the README or the glossary. A `feat` PR that
-// changes the text the CLI shows (the i18n catalogs, which hold the help text
-// too) must touch the user docs, or say in the body why it does not.
+// shipped without a line in the README or the glossary. A PR that changes the
+// text the CLI shows (the i18n catalogs, which hold the help text too) must
+// change a line of the user docs, or say in the body why it does not. Issue
+// #396: any type counts, not only `feat`, and a blank line is not a doc change.
+// A release PR only bumps the version, so it is the one title left out. Only
+// the catalogs hold the text: a refactor of the loader beside them (#392's
+// index.ts) is not a change the user reads.
 
-const FEAT_TITLE = /^feat(?:\([^)]*\))?!?\s*:/i;
-const VISIBLE_TEXT = /^src\/lib\/i18n\//;
+const RELEASE_TITLE = /^chore\(release\)!?\s*:/i;
+const VISIBLE_TEXT = /^src\/lib\/i18n\/catalog\//;
 const DOC_FILES: readonly string[] = ['README.md', 'README.en.md', 'GLOSSARY.md'];
 const BODY_MARKER = /^docs:\s*isento\b(.*)$/i;
 const BODY_REASON = /^\s*(?:[—–-]|:)\s*(\S.*?)\s*$/;
@@ -17,7 +21,7 @@ const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 export type DocsExemption = { kind: 'none' } | { kind: 'valid'; reason: string } | { kind: 'missing-reason' };
 
 export type DocsDecision =
-  | { kind: 'not-feat' }
+  | { kind: 'release' }
   | { kind: 'no-visible-text' }
   | { kind: 'documented'; files: string[] }
   | { kind: 'exempt'; reason: string }
@@ -40,13 +44,18 @@ export function parseDocsExemption(body: string): DocsExemption {
   return declared ? { kind: 'missing-reason' } : { kind: 'none' };
 }
 
+/** A doc counts only when the diff adds or removes a line with text in it. */
+function changesText(file: DiffFile): boolean {
+  return file.hunks.some((hunk) => hunk.some((line) => line.kind !== 'context' && line.text.trim() !== ''));
+}
+
 function touchedDocs(files: readonly DiffFile[]): string[] {
-  return DOC_FILES.filter((doc) => files.some((file) => file.path === doc));
+  return DOC_FILES.filter((doc) => files.some((file) => file.path === doc && changesText(file)));
 }
 
 /** Whether a PR with this title, body and diff must touch the user docs, and whether it did. */
 export function decideDocs(title: string, body: string, diff: string): DocsDecision {
-  if (!FEAT_TITLE.test(title.trim())) return { kind: 'not-feat' };
+  if (RELEASE_TITLE.test(title.trim())) return { kind: 'release' };
   const files = parseDiff(diff);
   // A comment in a catalog is not text the user sees.
   if (!changesBehavior(files, { includes: (path) => VISIBLE_TEXT.test(path) })) return { kind: 'no-visible-text' };
@@ -61,10 +70,10 @@ export function decideDocs(title: string, body: string, diff: string): DocsDecis
 /** One line per decision, shared by the CI step and `scripts/replay-gates.ts`. */
 export function describeDocs(decision: DocsDecision): string {
   switch (decision.kind) {
-    case 'not-feat':
-      return 'not required: the title is not a feat';
+    case 'release':
+      return 'not required: the title is a chore(release)';
     case 'no-visible-text':
-      return 'not required: the diff does not change src/lib/i18n/';
+      return 'not required: the diff does not change src/lib/i18n/catalog/';
     case 'documented':
       return `required: the diff updates ${decision.files.join(', ')}`;
     case 'exempt':
@@ -72,7 +81,7 @@ export function describeDocs(decision: DocsDecision): string {
     case 'invalid-exemption':
       return 'required: the body declares `Docs: isento` without a reason; add one after `—` or `:`';
     case 'missing':
-      return 'required and missing: a feat that changes src/lib/i18n/ touches none of README.md, README.en.md, GLOSSARY.md';
+      return 'required and missing: a PR that changes src/lib/i18n/catalog/ changes no non-blank line of README.md, README.en.md, GLOSSARY.md';
   }
 }
 
