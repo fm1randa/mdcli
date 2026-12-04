@@ -56,7 +56,7 @@ describe('local/no-registry-name-resolution', () => {
     'a Set of names': 'export const known = new Set(tags.map((tag) => tag.nome)).has(input);',
     'Object.fromEntries keyed by nome': 'export const id = Object.fromEntries([[items[0]!.nome, items[0]!.id]])[input];',
     'localeCompare outside a sort': 'export const id = items.find((a) => !a.nome.localeCompare(input))?.id;',
-    'a switch on the name': "export function kind(): number {\n  switch (items[0]?.nome) {\n    case 'Nubank': return 1;\n    default: return 0;\n  }\n}",
+    'a switch on the name': "export function kind(): number {\n  switch (items[0]?.nome) {\n    case 'Moradia': return 1;\n    default: return 0;\n  }\n}",
     'a name copied to a binding first': 'export function hit(): boolean {\n  const name = items[0]?.nome;\n  return name === input;\n}',
     'a destructured nome': 'export const id = categories.find(({ nome }) => nome === input)?.id;',
     'a name returned to the caller': 'export function nameOf(a: Account): string { return a.nome; }\nexport const hit = nameOf(items[0]!) === input;',
