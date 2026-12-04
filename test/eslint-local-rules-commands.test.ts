@@ -64,7 +64,7 @@ describe('local/no-registry-name-resolution', () => {
   };
   for (const [name, code] of Object.entries(copies)) {
     test(`fires on ${name}, and not in the owner`, async () => {
-      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toContain(RULE);
+      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([RULE]);
       expect(await localRules(`${declarations}\n${code}`, OWNER)).toEqual([]);
     });
   }
