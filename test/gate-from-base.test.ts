@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { run } from './run.js';
 
 const workflows = join(import.meta.dir, '..', '.github', 'workflows');
 const GATE_BASE = '${{ runner.temp }}/gate';
@@ -69,5 +71,18 @@ describe('gate scripts come from the base branch', () => {
     const gate = stepRunning('prova.yml', 'docs-gate.ts');
     expect(gate?.env?.PR_TITLE).toBe('${{ github.event.pull_request.title }}');
     expect(gate?.env?.PR_BODY).toBe('${{ github.event.pull_request.body }}');
+  });
+
+  test('a base without the docs gate fails the step instead of skipping it (#396)', async () => {
+    const empty = mkdtempSync(join(tmpdir(), 'mdcli-gate-base-'));
+    try {
+      const result = await run(['bash', '-c', stepRunning('prova.yml', 'docs-gate.ts')?.run ?? ''], {
+        env: { ...process.env, GATE_BASE: empty },
+      });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain('the base branch has no scripts/docs-gate.ts');
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
   });
 });
