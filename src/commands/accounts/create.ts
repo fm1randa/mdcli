@@ -24,7 +24,6 @@ export function resolveAccountType(
     return types.find((t) => t.id === numId);
   }
   const normalized = normalizeTypeName(input);
-  // eslint-disable-next-line local/no-registry-name-resolution -- an account type is not a registry record: a fixed list from the accounts meta, matched without accents, with no Alias or status.
   return types.find((t) => normalizeTypeName(t.nome) === normalized);
 }
 

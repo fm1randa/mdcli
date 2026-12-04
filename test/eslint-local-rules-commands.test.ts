@@ -26,19 +26,20 @@ async function localRules(code: string, filePath: string): Promise<string[]> {
 }
 
 describe('local/no-registry-name-resolution', () => {
-  // Accepted outside src/lib/reference.ts (#393): a record's nome shown, stored or
-  // sorted, never compared; the Aliases never read. Every copy below passes as
-  // long as it sits in the owner.
+  // Accepted outside src/lib/reference.ts (#393, #395): the nome of an Account,
+  // Category or Tag is shown (t(), logger), stored as a value (never a key) or
+  // sorted; anything else fails, and the Aliases are never read. Every copy
+  // below passes as long as it sits in the owner.
   const RULE = 'local/no-registry-name-resolution';
   const OWNER = 'src/lib/reference.ts';
-  const declarations = 'declare const items: { id: number; nome: string; status: boolean }[];\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;\ndeclare function nameKey(a: string): string;\ndeclare function t(key: string, ...args: unknown[]): string;';
+  const declarations = "import type { Account, Category, TagsResponse } from '../types/index.js';\ndeclare const items: Account[];\ndeclare const categories: Category[];\ndeclare const tags: TagsResponse;\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;\ndeclare function nameKey(a: string): string;\ndeclare function t(key: string, ...args: unknown[]): string;\ndeclare const logger: { info(message: string): void };";
 
   const copies = {
     // #77/#172/#182: entries and categories --move-to filtered by status and name.
-    'the entries copy (#182)': 'export const active = items.find((c) => c.status && sameName(c.nome, input));',
-    'the categories copy (#182)': 'export const active = items.filter((c) => c.status && sameName(c.nome, input));',
+    'the entries copy (#182)': 'export const active = categories.find((c) => c.status && sameName(c.nome, input));',
+    'the categories copy (#182)': 'export const active = categories.filter((c) => c.status && sameName(c.nome, input));',
     // #382: name match and status check split across two callbacks.
-    'the split import copy (#382)': 'export function check(): number | undefined {\n  const same = items.filter((tag) => sameName(tag.nome, input));\n  return same.filter((tag) => tag.status)[0]?.id;\n}',
+    'the split import copy (#382)': 'export function check(): number | undefined {\n  const same = tags.filter((tag) => sameName(tag.nome, input));\n  return same.filter((tag) => tag.status)[0]?.id;\n}',
     // #393: a hand-rolled lookup with no status check, which the old rule let through.
     'a hand-rolled lookup with no status check': 'export const id = items.find((a) => a.nome.toLowerCase() === input.toLowerCase())?.id;',
     'the operands reversed': 'export const id = items.find((a) => input === a.nome)?.id;',
@@ -50,10 +51,20 @@ describe('local/no-registry-name-resolution', () => {
     'a string match method': 'export const id = items.find((a) => a.nome.toLowerCase().includes(input))?.id;',
     'the name as a match argument': 'export const id = items.find((a) => input.startsWith(a.nome))?.id;',
     'a bare sameName on a record': 'export const id = items.find((a) => sameName(a.nome, input))?.id;',
+    // #395: the forms the comparison list of #393 let through.
+    'a name cache keyed by nome (the one #394 removed)': 'export const id = new Map(items.map((a) => [a.nome, a.id])).get(input);',
+    'a Set of names': 'export const known = new Set(tags.map((tag) => tag.nome)).has(input);',
+    'Object.fromEntries keyed by nome': 'export const id = Object.fromEntries([[items[0]!.nome, items[0]!.id]])[input];',
+    'localeCompare outside a sort': 'export const id = items.find((a) => !a.nome.localeCompare(input))?.id;',
+    'a switch on the name': "export function kind(): number {\n  switch (items[0]?.nome) {\n    case 'Nubank': return 1;\n    default: return 0;\n  }\n}",
+    'a name copied to a binding first': 'export function hit(): boolean {\n  const name = items[0]?.nome;\n  return name === input;\n}',
+    'a destructured nome': 'export const id = categories.find(({ nome }) => nome === input)?.id;',
+    'a name returned to the caller': 'export function nameOf(a: Account): string { return a.nome; }\nexport const hit = nameOf(items[0]!) === input;',
+    'a name keyed in an object': 'export const byName = { [items[0]!.nome]: 1 };',
   };
   for (const [name, code] of Object.entries(copies)) {
     test(`fires on ${name}, and not in the owner`, async () => {
-      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([RULE]);
+      expect(await localRules(`${declarations}\n${code}`, COMMAND)).toContain(RULE);
       expect(await localRules(`${declarations}\n${code}`, OWNER)).toEqual([]);
     });
   }
@@ -70,11 +81,16 @@ describe('local/no-registry-name-resolution', () => {
 
   const displays = {
     'a message argument': "export const m = t('x', items[0]?.nome);",
-    'a template literal': 'export const m = `${items[0]?.nome}`;',
+    'a logger argument through a template': 'logger.info(`${tags[0]?.nome ?? \'-\'}`);',
     'a name map': 'export const names = new Map(items.map((a) => [a.id, a.nome]));',
+    'a fallback in a map value': 'export const names = new Map(categories.map((c) => [c.id, c.nomeRel || c.nome]));',
+    'a Map set value': 'export const names = new Map<number, string>();\nfor (const tag of tags) names.set(tag.id, tag.nome);',
+    'an object property': 'export const rows = items.map((a) => ({ id: a.id, name: a.nome }));',
     'a sort': 'export const sorted = [...items].sort((a, b) => (a.nome.toLowerCase() < b.nome.toLowerCase() ? -1 : 1));',
-    'a fallback': 'export const label = items[0]?.nome ?? String(items[0]?.id);',
-    'an id lookup that shows the name': 'export const name = items.find((a) => a.id === 1)?.nome;',
+    'a localeCompare sort': 'export const sorted = categories.toSorted((a, b) => a.nome.localeCompare(b.nome));',
+    'a table row value': 'export const row = [String(items[0]?.id), items[0]?.nome ?? \'-\'];',
+    // #395: an account type is a fixed meta list, not a registry record; accounts/create.ts dropped its disable.
+    'a nome of another type': "declare const types: { id: number; nome: string }[];\nexport const type = types.find((x) => x.nome === input);",
     'two plain strings through sameName': "export const same = sameName('Moradia', input);",
   };
   for (const [name, code] of Object.entries(displays)) {

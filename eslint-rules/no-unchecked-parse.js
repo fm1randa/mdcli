@@ -5,9 +5,11 @@
 //
 // The first version listed the casts it saw over the call, so a typed binding,
 // a member read or a cast one step later went through (#390). The rule now
-// names where the value may go: into a call (a reader of src/lib/payload.ts or
-// a parser such as parseConfig), into a binding declared `unknown`, or out of
-// a function declared to return `unknown`. Anything else fails; a cast of the
+// names where the value may go: into a call parameter declared `unknown` (a
+// reader of src/lib/payload.ts or a parser such as parseConfig; any call
+// argument passed until #395, so `Object.assign(target, JSON.parse(text))` did
+// too), into a binding declared `unknown`, or out of a function declared to
+// return `unknown`. Anything else fails; a cast of the
 // `unknown` binding afterwards is local/no-type-assertion's job.
 
 const UNWRAP = new Set(["AwaitExpression", "ChainExpression", "TSNonNullExpression"]);
@@ -78,10 +80,36 @@ function declaredUnknown(context, id) {
   return false;
 }
 
-/** The accepted places for the value: a call argument, an `unknown` binding, or an `unknown` return. */
+/**
+ * The parameter that receives argument `index` of the call is written `unknown`
+ * (a rest parameter: `unknown[]`). The declared type is read, not the one the
+ * call instantiates, so a generic parameter (`Object.assign`'s source, which
+ * infers `unknown` from an `unknown` argument) or an `any` one does not pass:
+ * the value would leave unchecked (#395). Needs type information; without it
+ * no argument is accepted.
+ */
+function unknownParameter(context, call, index) {
+  const services = context.sourceCode.parserServices;
+  if (!services?.program || !services.esTreeNodeToTSNodeMap) return false;
+  const checker = services.program.getTypeChecker();
+  const signature = checker.getResolvedSignature(services.esTreeNodeToTSNodeMap.get(call));
+  if (signature === undefined) return false;
+  const parameters = signature.getParameters();
+  const last = parameters.at(-1)?.valueDeclaration;
+  const rest = last?.dotDotDotToken !== undefined;
+  const declaration = index < parameters.length - (rest ? 1 : 0) ? parameters[index].valueDeclaration : rest ? last : undefined;
+  if (declaration?.type === undefined) return false;
+  let type = checker.getTypeFromTypeNode(declaration.type);
+  if (declaration === last && rest) type = checker.getIndexTypeOfType(type, 1 /* IndexKind.Number */);
+  return type !== undefined && (type.flags & 2) /* TypeFlags.Unknown */ !== 0;
+}
+
+/** The accepted places for the value: an `unknown` parameter, an `unknown` binding, or an `unknown` return. */
 function accepted(context, value) {
   const { parent } = value;
-  if ((parent.type === "CallExpression" || parent.type === "NewExpression") && parent.arguments.includes(value)) return true;
+  if ((parent.type === "CallExpression" || parent.type === "NewExpression") && parent.arguments.includes(value)) {
+    return unknownParameter(context, parent, parent.arguments.indexOf(value));
+  }
   if (parent.type === "VariableDeclarator" && parent.init === value) {
     return parent.id.type === "Identifier" && isUnknown(parent.id.typeAnnotation);
   }
@@ -106,10 +134,10 @@ function holder(call) {
 export default {
   meta: {
     type: "problem",
-    docs: { description: "What JSON.parse, .json() or get(...) returns goes into a reader, an `unknown` binding or an `unknown` return (#362, #390)" },
+    docs: { description: "What JSON.parse, .json() or get(...) returns goes into an `unknown` parameter, binding or return (#362, #390, #395)" },
     messages: {
       unchecked:
-        "Do not use what {{source}} returns as a typed value: it checks nothing at runtime. Pass it to a reader (`asRecord(JSON.parse(text))`, a parser such as parseConfig in src/lib/config-shape.ts), keep it in a binding declared `unknown` (`const value: unknown = ...`) or return it from a function declared to return `unknown`, then narrow it field by field with the readers in src/lib/payload.ts (asRecord, textOrNull, numberOrNull), falling back to the default or throwing a clear t() error when it does not match.",
+        "Do not use what {{source}} returns as a typed value: it checks nothing at runtime. Pass it to a parameter declared `unknown` (a reader such as `asRecord(JSON.parse(text))`, a parser such as parseConfig in src/lib/config-shape.ts), keep it in a binding declared `unknown` (`const value: unknown = ...`) or return it from a function declared to return `unknown`, then narrow it field by field with the readers in src/lib/payload.ts (asRecord, textOrNull, numberOrNull), falling back to the default or throwing a clear t() error when it does not match.",
     },
     schema: [],
   },
