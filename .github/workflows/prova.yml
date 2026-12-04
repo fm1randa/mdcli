@@ -32,17 +32,17 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           bun "$GATE_BASE/scripts/prova.ts"
-      # Issue #387: a feat that changes the text the CLI shows updates the user
-      # docs or says why not. Until the base branch carries the gate (the PR
-      # that adds it), there is no trusted copy to run, so the step says so.
-      - name: Doc obrigatória em feat que muda texto visível
+      # Issue #387: a PR that changes the text the CLI shows updates the user
+      # docs or says why not. The base branch carries the gate since #388, so a
+      # missing copy is a renamed or deleted gate and fails the step (#396).
+      - name: Doc obrigatória em PR que muda texto visível
         env:
           GATE_BASE: ${{ runner.temp }}/gate
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           if [ ! -f "$GATE_BASE/scripts/docs-gate.ts" ]; then
-            echo "docs-gate: the base branch has no docs-gate.ts yet; nothing to run"
-            exit 0
+            echo "docs-gate: the base branch has no scripts/docs-gate.ts; the gate cannot run" >&2
+            exit 1
           fi
           bun "$GATE_BASE/scripts/docs-gate.ts"

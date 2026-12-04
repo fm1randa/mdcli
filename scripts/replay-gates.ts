@@ -117,7 +117,7 @@ const DOCS_GATE: Gate = {
   name: 'docs',
   decide(commit) {
     const decision = decideDocs(commit.subject, commit.body, commit.diff);
-    const fired = decision.kind !== 'not-feat' && decision.kind !== 'no-visible-text';
+    const fired = decision.kind !== 'release' && decision.kind !== 'no-visible-text';
     return { gate: 'docs', fired, detail: describeDocs(decision) };
   },
 };
