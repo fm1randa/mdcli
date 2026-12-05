@@ -1,3 +1,4 @@
+import { isActiveRecord } from '../../../lib/reference.js';
 import { suggestCategoriesWithAi } from '../../../lib/api.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportDocument } from './document.js';
@@ -45,7 +46,7 @@ export async function fillAiCategories(
   for (const { index, kind, id } of answered) {
     const category = byId.get(id);
     const row = document.transactions[index];
-    if (category === undefined || category.status === false || category.tipo !== kind || row === undefined) continue;
+    if (category === undefined || !isActiveRecord(category) || category.tipo !== kind || row === undefined) continue;
     row.suggestedCategory = { id, name: null, source: 'ai' };
     row.category = String(id);
   }

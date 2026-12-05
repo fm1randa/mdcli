@@ -1,6 +1,6 @@
 {
   "no-ambient-clock": {
-    "src/**": "Only command behavior is pinned by the test preload; src/lib owns the real clock and reads it directly (dates.ts, name-cache, self-update).",
+    "src/**": "Only command behavior is pinned by the test preload; src/lib owns the real clock and reads it directly (dates.ts, self-update).",
     "test/**": "Tests build fixtures and timeouts from the real clock; the pinned day comes from localDay() in test/helpers.ts.",
     "scripts/**": "The gates and the mock run on the real clock: the mock stamps created entries with now and no gate output depends on a pinned day."
   },

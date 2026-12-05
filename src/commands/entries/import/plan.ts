@@ -169,11 +169,11 @@ export interface ImportChoice {
   /** Replaces the suggested description. */
   description?: string;
   /** The other Account: the row is written as a transfer, with a transfer category. */
-  transferAccountId?: number;
+  transferAccountId?: number | null;
   /** Replaces the Entry's `observacoes`. */
   notes?: string;
   /** Replaces the suggested tags. */
-  tagIds?: number[];
+  tagIds?: number[] | null;
 }
 
 /** Adds a new Entry for the row to `run`, or returns why it cannot be created. */

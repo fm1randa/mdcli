@@ -1,4 +1,4 @@
-import { checkReference, readRegistry, type RegistryRecord } from '../../../lib/reference.js';
+import { checkReference, lazyRegistry, type RegistryRecord } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
 import { findTransferCategory, transferAccountsProblem } from '../create-transfer.js';
 import type { CategoryCatalog } from '../category.js';
@@ -35,10 +35,9 @@ export async function selectionTransferAccounts(
   // The list writes the rule's account on every transfer row; only an import uses it.
   const inputsOf = (item: Pick<ImportSelectionItem, 'action' | 'transferAccount'>) =>
     item.action === 'import' && item.transferAccount !== null ? [item.transferAccount] : [];
-  let accounts: readonly RegistryRecord['accounts'][] | null = null;
+  const accounts = lazyRegistry('accounts');
   const { resolved, problems } = await resolveEach(items, inputsOf, async (input): Promise<Resolution<number>> => {
-    accounts ??= await readRegistry('accounts');
-    const checked = checkTransferAccount(input, accountId, accounts);
+    const checked = checkTransferAccount(input, accountId, await accounts());
     return typeof checked === 'string' ? { error: checked } : { value: checked };
   });
   return { transferAccounts: resolved, problems };

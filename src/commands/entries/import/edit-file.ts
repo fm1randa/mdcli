@@ -4,6 +4,7 @@ import type { Category } from '../../../types/index.js';
 import { parseAmount } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
+  entryGroup,
   type ImportDocument,
   type ImportPlanItem,
   type BankTransactionRow,
@@ -80,7 +81,7 @@ function defaultCommand(row: BankTransactionRow): string {
 
 /**
  * The suggested category's id when the line still names it: a name lookup could land on
- * another category with the same name, or on a stale name cache.
+ * another category with the same name.
  */
 function keptSuggestion(row: BankTransactionRow, category: string): string | null {
   const suggested = row.suggestedCategory;
@@ -210,7 +211,8 @@ function parseLine(
       ids.push(read.entry);
     }
     if (new Set(ids).size !== ids.length) return t('importEditRepeatedEntry', id);
-    item.link = ids.length === 1 ? { kind: 'one', entry: ids[0] } : { kind: 'group', entries: ids };
+    const group = entryGroup(ids);
+    item.link = group === null ? { kind: 'one', entry: ids[0] } : { kind: 'group', entries: group };
   }
   return { row, item };
 }
