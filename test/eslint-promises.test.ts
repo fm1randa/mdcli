@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { ESLint } from 'eslint';
+import { sharedEslint } from './eslint-shared.js';
 
 // Lints snippets with the repo's real eslint.config.js. The paths must be
 // existing files: typed linting (projectService) rejects files outside the
 // TS project, and lintText lints the given text instead of the file on disk.
-const eslint = new ESLint({ cwd: `${import.meta.dir}/..` });
+const eslint = sharedEslint();
 
 const FLOATING = '@typescript-eslint/no-floating-promises';
 const AWAIT_THENABLE = '@typescript-eslint/await-thenable';

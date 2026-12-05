@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "knip": "knip",
-    "test": "bun test --parallel --path-ignore-patterns='test/browser-*.test.ts' && bun run test:browser",
+    "test": "bun run test:unit && bun run test:rules && bun run test:browser",
+    "test:unit": "bun test --parallel=4 --path-ignore-patterns='test/browser-*.test.ts' --path-ignore-patterns='test/eslint-*.test.ts'",
+    "test:rules": "bun test --parallel=1 --no-isolate test/eslint-",
     "test:browser": "bun scripts/warm-test-browser.ts && bun test --isolate test/browser-"
   },
   "keywords": [

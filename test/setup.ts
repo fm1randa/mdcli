@@ -57,7 +57,8 @@ process.env.MDCLI_LANG = 'pt-BR';
 // gives the next ones bun's 5 s default, which cut the second browser file's
 // hook at 5 s in CI (#379); `--isolate`, implied by `--parallel` and passed by
 // `bun run test:browser`, reruns this preload for each file. A browser file
-// run without it refuses to launch Chrome (test/isolate-guard.ts, #399).
+// run without it refuses to launch Chrome (test/isolate-guard.ts, #399). `bun
+// run test:rules` runs without isolation, so test/eslint-shared.ts sets it again.
 setDefaultTimeout(TEST_TIMEOUT_MS);
 markPreload(Bun.main);
 
