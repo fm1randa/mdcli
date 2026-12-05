@@ -160,7 +160,10 @@ start_step "eslint disables" eslint_disables
 start_step "typecheck" bun run typecheck
 start_step "lint"      bun run lint
 start_step "knip"      bun run knip
-start_step "test"      bun run test
+# The unit tests run at most 4 workers; the typed lint rule tests share one
+# ESLint and its TypeScript program in a single --no-isolate worker (#401).
+start_step "test unit"  bun run test:unit
+start_step "test rules" bun run test:rules
 # Audit: high/critical in runtime dependencies fails; in dev only warns.
 # `bun audit --prod` (honored by bun 1.4.2 though absent from --help) audits
 # only the "dependencies" graph.
@@ -764,6 +767,9 @@ step "cli update manual (mock)" manual_update
 step "cli update fora de instalação global" expect_fail 'mdcli is not installed globally' update
 
 wait_steps
+
+# Chrome runs alone, after the batch, as it did at the end of `bun run test`.
+step "test browser" bun run test:browser
 
 # The guard reads every versioned file (about 2.3 MB). Inside the parallel batch
 # above it took 6-10 s and blew Bun's 5 s default timeout in review rounds; run

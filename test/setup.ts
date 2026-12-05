@@ -55,7 +55,8 @@ process.env.MDCLI_LANG = 'pt-BR';
 // serial `bun test` (bun 1.4.2) keeps this only for the first file it runs and
 // gives the next ones bun's 5 s default, which cut the second browser file's
 // hook at 5 s in CI (#379); `--isolate`, implied by `--parallel` and passed by
-// `bun run test:browser`, reruns this preload for each file.
+// `bun run test:browser`, reruns this preload for each file. `bun run
+// test:rules` runs without isolation, so test/eslint-shared.ts sets it again.
 setDefaultTimeout(TEST_TIMEOUT_MS);
 
 // A parallel worker refuses synchronous spawns (see test/sync-spawn-guard.ts).

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
-import { ESLint } from 'eslint';
 import { git } from '../scripts/git.js';
+import { sharedEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = new ESLint({ cwd: ROOT });
+const eslint = sharedEslint();
 const RULE = 'local/no-brand-cast';
 const OWNER = 'src/lib/entry-id-brands.ts';
 const AREAS = ['src/lib/normalize.ts', 'test/import-harness.ts', 'scripts/risk.ts'];

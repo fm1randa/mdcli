@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { ESLint } from 'eslint';
 import { git } from '../scripts/git.js';
+import { sharedEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = new ESLint({ cwd: ROOT });
+const eslint = sharedEslint();
 const RULE = 'local/no-hand-argv';
 const AREAS = ['scripts/risk.ts', 'src/lib/normalize.ts', 'test/helpers.ts', 'bin/cli.ts'];
 

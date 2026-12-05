@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { ESLint } from 'eslint';
 import { git } from '../scripts/git.js';
+import { sharedEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
 // TS project, since lintText lints the given text in place of the file.
 const ROOT = `${import.meta.dir}/..`;
-const eslint = new ESLint({ cwd: ROOT });
+const eslint = sharedEslint();
 await eslint.lintText('export const answer = 42;\n', { filePath: 'src/lib/normalize.ts' });
 
 const RULE = 'local/no-unchecked-parse';

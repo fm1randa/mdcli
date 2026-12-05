@@ -2,11 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ESLint, Linter } from 'eslint';
+import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import local from '../eslint-rules/index.js';
 import { git, revisionExists } from '../scripts/git.js';
 import { commitAll } from './git-repo.js';
+import { sharedEslint } from './eslint-shared.js';
 
 // Every local rule must prove two things in CI: it catches the code that
 // motivated it (a `before` fixture from that commit), and the config enables
@@ -21,7 +22,7 @@ const RULE_AREAS = {
   'scripts/**': 'scripts/risk.ts',
 } as const;
 
-const eslint = new ESLint({ cwd: ROOT });
+const eslint = sharedEslint();
 const linter = new Linter();
 const rules = Object.keys(local.rules).sort();
 
