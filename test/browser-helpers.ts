@@ -1,4 +1,5 @@
 import { chromium, type Browser } from 'playwright';
+import { requireOwnPreload } from './isolate-guard.js';
 import { BROWSER_CLOSE_TIMEOUT_MS, BROWSER_LAUNCH_TIMEOUT_MS, BROWSER_WARMUP_TIMEOUT_MS } from './timeouts.js';
 
 // A hook timed out after 20 s in CI (run 40568587595): its file reported no
@@ -31,6 +32,8 @@ export async function launchTestBrowser(): Promise<Browser> {
   if (process.env.BUN_TEST_WORKER_ID !== undefined) {
     throw new Error('Chrome launched inside a --parallel worker: name the file test/browser-*.test.ts so `bun run test` runs it serially.');
   }
+  // Its hook needs the suite deadline, which only a preload of its own sets.
+  requireOwnPreload();
   return chromium.launch({ channel: 'chrome', headless: true, timeout: BROWSER_LAUNCH_TIMEOUT_MS, args: [...LAUNCH_ARGS] });
 }
 

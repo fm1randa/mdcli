@@ -72,6 +72,9 @@ describe('decideDocs', () => {
     });
     expect(decideDocs(title, 'Docs: isento', NEW_TEXT)).toEqual({ kind: 'invalid-exemption' });
     expect(decideDocs(title, '<!-- Docs: isento — escondido -->', NEW_TEXT)).toEqual({ kind: 'missing' });
+    // A comment over several lines hides its inner line too (#399): the line alone reads as a valid exemption.
+    expect(decideDocs(title, '<!--\nDocs: isento — escondido\n-->', NEW_TEXT)).toEqual({ kind: 'missing' });
+    expect(decideDocs(title, 'Docs: isento — escondido', NEW_TEXT)).toEqual({ kind: 'exempt', reason: 'escondido' });
   });
 
   test('the untouched pull request template declares no exemption', () => {

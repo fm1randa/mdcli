@@ -63,6 +63,19 @@ describe('local/no-raw-writer-import', () => {
     // The facade exports no raw writer, so its namespace stays allowed.
   });
 
+  // AGENTS.md lists a literal import() of the request core as refused; nothing tested it (#399).
+  test('fails a literal import() of the request core, not of the facade or a computed path', async () => {
+    const command = [
+      "const core = await import('../lib/api/request.js');",
+      "const same = await import('../lib/api/../api/request');",
+      "const client = await import('../lib/api.js');",
+      "const path = '../lib/api/request.js';",
+      'const computed = await import(path);',
+      "export { core, same, client, computed };",
+    ].join('\n');
+    expect(await hits(command, 'src/commands/budget-write.ts')).toEqual([1, 2]);
+  });
+
   test('passes the client\'s own imports, where the same imports fail outside it', async () => {
     const owner = "import { apiPost, request } from './request.js';\nexport const save = (body: unknown) => apiPost('/v1/x', body);\n";
     expect(await hits(owner, 'src/lib/api/savings-goals.ts')).toEqual([]);
