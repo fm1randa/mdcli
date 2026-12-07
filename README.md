@@ -456,15 +456,22 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --ov
 # O --dry-run mostra cada valor e de onde veio (preferência, flag ou padrão)
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
 
-# Uma ação por transação (import, conciliate, skip, reject) num arquivo JSON:
-# {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
+# Uma ação por transação (import, conciliate, skip, reject) num arquivo JSON,
+# com o "since" da listagem que mostrou as transações e os candidatos:
+# {"since": "2026-10-01", "transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
 mdcli entries import run --account principal --plan plan.json --yes
+# Atenção: sem "since" no plano e sem --since no run, o run recarrega o extrato
+# padrão, que pode não ser o da listagem que produziu os candidatos; a janela de
+# busca fica mais estreita e um lançamento que a listagem sugeriu deixa de ser
+# candidato. A recusa diz a janela que o run usou.
 # A saída de "entries import list --json" já é um plano válido: edite action,
 # category, value, description ou entry e passe o arquivo para --plan.
 # O plano leva o --since da listagem: o run carrega o mesmo extrato. Um --since
 # no run sobrepõe o do plano; sem os dois, o run mantém o padrão (o resumo da
 # conexão e, sem ele, o extrato desde a data do último extrato da conta, no
-# máximo 90 dias atrás).
+# máximo 90 dias atrás). Do mesmo jeito, o run busca os candidatos na janela
+# "search" do plano ({"from": ..., "to": ...}), e --search-from/--search-to no
+# run sobrepõem cada lado; sem os dois, a janela é o período do extrato ±2 dias.
 # Uma linha import sem categoria (nem a regra nem a IA sugeriram uma) faz o plano
 # inteiro ser recusado.
 # Transferência: "transferAccount" (ID, alias ou nome da outra conta) importa a

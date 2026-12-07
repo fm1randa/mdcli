@@ -160,14 +160,20 @@ async function fromFlags(options: ImportRunOptions, today: string, flags: Import
 
 /** --plan <file>: each item says its own action. The file is checked before any request. */
 async function fromPlan(options: ImportRunOptions, path: string, today: string, flags: ImportPreferenceFlags): Promise<PlannedRun> {
-  const { accountId: planAccountId, since: planSince, transactions: items } = readPlanFile(path);
+  const { accountId: planAccountId, since: planSince, search: planSearch, transactions: items } = readPlanFile(path);
   const accountId = (await resolveReferenceOrExit('accounts', options.account, 'read')).id;
   if (planAccountId !== null && planAccountId !== accountId) {
     exitWithError(t('errorPlanAccountMismatch', String(planAccountId), String(accountId)));
   }
   const selection = await resolveSelection(items, accountId);
   failOnProblems(selection.problems);
-  const loaded = await loadImport({ ...options, since: options.since ?? planSince ?? undefined }, flags);
+  // Like --since, --search-from and --search-to each override their own side of the plan's window.
+  const loaded = await loadImport({
+    ...options,
+    since: options.since ?? planSince ?? undefined,
+    searchFrom: options.searchFrom ?? planSearch.from ?? undefined,
+    searchTo: options.searchTo ?? planSearch.to ?? undefined,
+  }, flags);
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
   }

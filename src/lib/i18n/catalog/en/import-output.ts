@@ -130,10 +130,6 @@ export const enEntriesImportOutput: typeof SectionType = {
     `${label}: selected twice (${first} and ${second}).`,
   errorEntryAlreadyRecords: (id) =>
     `entry ${id} already records it (linked automatically). Use conciliate, or skip it.`,
-  errorEntryNotCandidate: (entryId, known) =>
-    `entry ${entryId} is not a candidate (${known}).`,
-  importNoCandidates: () => 'it has no candidates',
-  importCandidatesList: (ids) => `candidates: ${ids}`,
   errorNoEntryMatches: () =>
     'no entry matches it, so there is nothing to link.',
   errorEntriesMayMatch: (count, ids, hint) =>
