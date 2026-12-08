@@ -4,28 +4,39 @@
 // Aliases, or both, and each grew its own answer for a name with two owners, an
 // inactive record or an unknown ID.
 //
-// The first version listed the comparisons it knew (`===`, `includes`,
-// `sameName`...), so a name cache (`new Map(items.map((a) => [a.nome, a.id]))`),
-// a Set, `Object.fromEntries`, `localeCompare` or a `switch` went through
-// (#395). The rule now names where the `nome` of an `Account`, `Category` or
-// `Tag` (by the type checker; without type information every `nome` counts)
-// may go, outside the owner:
-// - an argument of `t(...)` or of a `logger` method: shown;
-// - the value of an object property, a later element of an array literal (the
-//   value of a `[id, nome]` Map entry), or the second argument of `.set(...)`:
-//   stored, never as a key;
-// - anywhere inside the comparator passed to `.sort(...)` or `.toSorted(...)`
-//   (the nearest function, not a callback nested in it).
-// On the way there it may pass through `?.`, `!`, `??`, `||`, the right of `&&`, a ternary
-// branch and a template literal. Anything else fails: a comparison, a string
-// method, a binding (`const n = a.nome`), a destructured `nome`, a key, a
-// return. The Aliases are read only by the owner: no import of `getAliases`.
+// A list of the comparisons it knew let a name cache, a Set or a `switch`
+// through (#395), and following the `.nome` syntax lost the name once it was
+// copied: to a property, a Map value, a spread or a structural parameter (#409).
+// The `nome` of an `Account`, `Category` or `Tag` is now typed `RecordName`
+// (src/types/record-name.ts), and the rule follows that type, outside the owner:
+// - a member read of a `RecordName` (`a.nome`, `x.label`, `a[K]`, a spread
+//   copy's `.nome`) only goes to an argument of `t(...)` or of a `logger`
+//   method, the value of an object property, a later element of an array
+//   literal (the value of a `[id, nome]` Map entry), the second argument of
+//   `.set(...)`, or a comparison of the two parameters of a `.sort(...)` or
+//   `.toSorted(...)` comparator (after `.toLowerCase()` and the like, or through
+//   `localeCompare`); a binding, a destructured `nome` and a return fail;
+// - any other `RecordName` value (a binding, a Map lookup, a destructured
+//   entry) is never a comparison operand, a `switch` value, the target or
+//   argument of a string method, a key (`.has`, `.get`, `.set`, `.add`,
+//   `.delete`, `includes`, `indexOf`, a computed member or object key) or the
+//   key of a new Map or Set;
+// - a `t(...)` message or a template that carries the name counts as the name;
+// - a record goes into a parameter only if the parameter keeps `RecordName`: a
+//   structural `{ nome: string }` would drop the type.
+// On the way it may pass through `?.`, `!`, `??`, `||`, the right of `&&`, a
+// ternary branch and a template literal. Without type information every `.nome`
+// counts. The Aliases are read only by the owner: no import of `getAliases`.
 // The owner exports `sameName` and `recordsNamed` for display code (the --edit
 // file) that needs the same matching without resolving a reference.
-const RECORD_NAMES = new Set(["Account", "Category", "Tag"]);
-const RECORD_FILES = /[\\/]src[\\/]types[\\/](account|category|tag)\.ts$/;
+import ts from "typescript";
+
+const RECORD_NAME_FILE = /[\\/]src[\\/]types[\\/]record-name\.ts$/;
 const SORTS = new Set(["sort", "toSorted"]);
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+const COMPARISONS = new Set(["===", "!==", "==", "!=", "<", ">", "<=", ">="]);
+const KEY_METHODS = new Set(["has", "get", "add", "delete", "includes", "indexOf", "lastIndexOf"]);
+const COLLECTIONS = new Set(["Map", "Set"]);
 
 function staticName(node) {
   if (!node.computed && node.property.type === "Identifier") return node.property.name;
@@ -42,22 +53,27 @@ function keyName(property) {
   return null;
 }
 
-function isRecordType(type) {
-  if (type.isUnion() || type.isIntersection()) return type.types.some(isRecordType);
-  const symbol = type.aliasSymbol ?? type.getSymbol();
-  return (
-    symbol !== undefined &&
-    RECORD_NAMES.has(symbol.getName()) &&
-    (symbol.declarations ?? []).some((declaration) => RECORD_FILES.test(declaration.getSourceFile().fileName))
-  );
+/** The type checker, or null without type information. */
+function typeTools(context) {
+  const services = context.sourceCode.parserServices;
+  if (!services?.program || !services.esTreeNodeToTSNodeMap) return null;
+  const checker = services.program.getTypeChecker();
+  return { checker, typeOf: (node) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node)), tsNode: (node) => services.esTreeNodeToTSNodeMap.get(node) };
 }
 
-/** Whether `node` evaluates to a registry record (or may); every value counts without type information. */
-function recordTyped(context, node) {
-  const services = context.sourceCode.parserServices;
-  if (!services?.program || !services.esTreeNodeToTSNodeMap) return true;
-  const checker = services.program.getTypeChecker();
-  return isRecordType(checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node)));
+/** Whether `type` is (or may be) a RecordName: the intersection that carries the mark of src/types/record-name.ts. */
+function isRecordName(type) {
+  if (type.isUnion()) return type.types.some(isRecordName);
+  if (!type.isIntersection()) return false;
+  return type.types.some((part) =>
+    part.getProperties().some((property) =>
+      (property.declarations ?? []).some((declaration) => RECORD_NAME_FILE.test(declaration.getSourceFile().fileName))));
+}
+
+/** A string, a string literal, or a branded string such as RecordName. */
+function stringTyped(type) {
+  if (type.isIntersection()) return type.types.some(stringTyped);
+  return (type.flags & ts.TypeFlags.StringLike) !== 0;
 }
 
 /** The node still carries the name through it: `?.`, `!`, a fallback, a ternary branch, a template. */
@@ -76,16 +92,56 @@ function carries(parent, child) {
   }
 }
 
+function isMessage(node) {
+  return node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "t";
+}
+
 function calleeIsShow(callee) {
   if (callee.type === "Identifier") return callee.name === "t";
   return callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "logger";
 }
 
-/** The accepted places for the name once its carriers are stripped. */
+/** The outermost node that still carries `node`; with `throughMessages`, a `t(...)` message counts as the name too. */
+function climb(node, throughMessages) {
+  let holder = node;
+  for (;;) {
+    const { parent } = holder;
+    if (parent && carries(parent, holder)) holder = parent;
+    else if (throughMessages && parent && isMessage(parent) && parent.arguments.includes(holder)) holder = parent;
+    else return holder;
+  }
+}
+
+/** The holder is used to find something by the name: compared, switched on, searched with or used as a key. */
+function lookupPlace(holder) {
+  const { parent } = holder;
+  if (!parent) return false;
+  switch (parent.type) {
+    case "BinaryExpression":
+      return COMPARISONS.has(parent.operator);
+    case "SwitchStatement":
+      return parent.discriminant === holder;
+    case "SwitchCase":
+      return parent.test === holder;
+    case "MemberExpression":
+      return parent.object === holder ? parent.parent.type === "CallExpression" && parent.parent.callee === parent : parent.computed;
+    case "Property":
+      return parent.computed && parent.key === holder;
+    case "CallExpression": {
+      if (!parent.arguments.includes(holder) || parent.callee.type !== "MemberExpression") return false;
+      const method = staticName(parent.callee) ?? "";
+      return KEY_METHODS.has(method) || (method === "set" && parent.arguments[0] === holder);
+    }
+    default:
+      return false;
+  }
+}
+
+/** The accepted places for a member read once its carriers are stripped. */
 function acceptedPlace(holder) {
   const { parent } = holder;
   if (parent.type === "CallExpression" && parent.arguments.includes(holder)) {
-    if (calleeIsShow(parent.callee)) return true;
+    if (calleeIsShow(parent.callee)) return !lookupPlace(climb(parent, true));
     return parent.callee.type === "MemberExpression" && staticName(parent.callee) === "set" && parent.arguments.indexOf(holder) === 1;
   }
   if (parent.type === "Property" && parent.value === holder) return parent.parent.type === "ObjectExpression";
@@ -93,24 +149,59 @@ function acceptedPlace(holder) {
   return false;
 }
 
-/** The nearest enclosing function is a comparator passed to `.sort(...)` or `.toSorted(...)`. */
-function inSortComparator(node) {
+/** The identifier a value is read from: `a` for `a.nome.toLowerCase()`. */
+function rootName(node) {
+  let current = node;
+  for (;;) {
+    if (current.type === "ChainExpression" || current.type === "TSNonNullExpression") current = current.expression;
+    else if (current.type === "MemberExpression") current = current.object;
+    else if (current.type === "CallExpression" && current.callee.type === "MemberExpression") current = current.callee.object;
+    else return current.type === "Identifier" ? current.name : null;
+  }
+}
+
+/** The comparator `node` sits in, when its nearest function is passed to `.sort(...)` or `.toSorted(...)`. */
+function sortComparator(node) {
   let fn = node.parent;
   while (fn && !FUNCTION_TYPES.has(fn.type)) fn = fn.parent;
   const call = fn?.parent;
-  return (
-    call?.type === "CallExpression" &&
-    call.arguments[0] === fn &&
-    call.callee.type === "MemberExpression" &&
-    SORTS.has(staticName(call.callee) ?? "")
-  );
+  const sorts = call?.type === "CallExpression" && call.arguments[0] === fn && call.callee.type === "MemberExpression" && SORTS.has(staticName(call.callee) ?? "");
+  return sorts ? fn : null;
 }
 
-function accepted(read) {
-  if (inSortComparator(read)) return true;
-  let holder = read;
-  while (holder.parent && carries(holder.parent, holder)) holder = holder.parent;
-  return acceptedPlace(holder);
+/** The name is one side of a comparison between the two parameters of a sort comparator. */
+function comparesParameters(read) {
+  const comparator = sortComparator(read);
+  if (!comparator) return false;
+  const params = comparator.params.flatMap((param) => (param.type === "Identifier" ? [param.name] : []));
+  let side = read;
+  // Walk up the method chain the name is read through (`.toLowerCase()`), stopping at a localeCompare.
+  for (;;) {
+    const { parent } = side;
+    if (parent.type === "ChainExpression" || parent.type === "TSNonNullExpression") side = parent;
+    else if (parent.type === "MemberExpression" && parent.object === side && staticName(parent) !== "localeCompare" && parent.parent.type === "CallExpression" && parent.parent.callee === parent) side = parent.parent;
+    else break;
+  }
+  const { parent } = side;
+  let other = null;
+  if (parent.type === "BinaryExpression" && COMPARISONS.has(parent.operator)) other = parent.left === side ? parent.right : parent.left;
+  else if (parent.type === "MemberExpression" && parent.object === side && staticName(parent) === "localeCompare") other = parent.parent.arguments[0];
+  else if (parent.type === "CallExpression" && parent.arguments[0] === side && parent.callee.type === "MemberExpression" && staticName(parent.callee) === "localeCompare") other = parent.callee.object;
+  const own = rootName(side);
+  const theirs = other ? rootName(other) : null;
+  return own !== null && theirs !== null && own !== theirs && params.includes(own) && params.includes(theirs);
+}
+
+/** Whether the properties a value carries as RecordName stay RecordName in `target`. */
+function dropsRecordName(checker, source, target) {
+  if (checker.isArrayType(source) && checker.isArrayType(target)) {
+    return dropsRecordName(checker, checker.getTypeArguments(source)[0], checker.getTypeArguments(target)[0]);
+  }
+  return source.getProperties().some((property) => {
+    const kept = target.getProperty(property.getName());
+    if (!kept) return false;
+    return isRecordName(checker.getTypeOfSymbol(property)) && !isRecordName(checker.getTypeOfSymbol(kept));
+  });
 }
 
 export default {
@@ -119,24 +210,109 @@ export default {
     docs: { description: "Find a registry record from user input only in src/lib/reference.ts" },
     messages: {
       owner:
-        "An account, category or tag `nome` is only shown (an argument of t() or logger), stored as a value (an object property, a later array element such as the value of a [id, nome] Map entry, the second argument of .set) or sorted (inside a .sort comparator). To find a record from what the user typed, use src/lib/reference.ts (resolveReference, checkReference, resolveReferenceOrExit, resolveReferenceListOrExit): ID, then Alias, then name, one rule for inactive and ambiguous records. To show whether a name is shared, use recordsNamed.",
+        "An account, category or tag name (RecordName) is only shown (an argument of t() or logger), stored as a value (an object property, a later array element such as the value of a [id, nome] Map entry, the second argument of .set) or sorted (comparing the two parameters of a .sort comparator); a copy of it is never compared, switched on, searched with or used as a key. To find a record from what the user typed, use src/lib/reference.ts (resolveReference, checkReference, resolveReferenceOrExit, resolveReferenceListOrExit): ID, then Alias, then name, one rule for inactive and ambiguous records. To show whether a name is shared, use recordsNamed.",
+      dropped:
+        "This parameter types the record's name as a plain string, which drops RecordName and lets the name be compared unseen. Keep the record type (Account, Category, Tag) or a generic, and resolve a name the user typed through src/lib/reference.ts.",
       aliases: "Only src/lib/reference.ts reads the Aliases to resolve a reference; call its resolver instead of getAliases.",
     },
     schema: [],
   },
   create(context) {
+    const types = typeTools(context);
+    const named = (node) => isRecordName(types.typeOf(node));
+    const reported = [];
+    const report = (node, messageId) => {
+      reported.push(node);
+      context.report({ node, messageId });
+    };
+    const within = (outer) => reported.some((node) => node.range[0] >= outer.range[0] && node.range[1] <= outer.range[1]);
+
+    /** The binding `id` reads was already reported: a binding of a name, or a destructured `nome`. */
+    function fromReport(id) {
+      for (let scope = context.sourceCode.getScope(id); scope; scope = scope.upper) {
+        const definition = scope.set.get(id.name)?.defs[0];
+        if (!definition) continue;
+        if (definition.type === "Variable" && within(definition.node)) return true;
+        const pattern = definition.name.parent?.parent;
+        return pattern?.type === "ObjectPattern" && reported.includes(pattern);
+      }
+      return false;
+    }
+
+    /** An array of names searched with `includes` or `indexOf`. */
+    function searchedNames(holder, type) {
+      const { parent } = holder;
+      if (parent.type !== "MemberExpression" || parent.object !== holder || !["includes", "indexOf", "lastIndexOf"].includes(staticName(parent) ?? "")) return false;
+      return types.checker.isArrayType(type) && isRecordName(types.checker.getTypeArguments(type)[0]);
+    }
+
+    /** An argument of a method call; a lookup when the method is a string's: `input.startsWith(name)`. */
+    function methodArgument(holder) {
+      const { parent } = holder;
+      return parent.type === "CallExpression" && parent.arguments.includes(holder) && parent.callee.type === "MemberExpression";
+    }
+
+    function checkValue(node) {
+      const holder = climb(node, true);
+      const lookup = lookupPlace(holder);
+      if ((!lookup && !methodArgument(holder)) || comparesParameters(node)) return;
+      const type = types.typeOf(node);
+      if (!isRecordName(type) && !(lookup && searchedNames(holder, type))) return;
+      if (!lookup && !stringTyped(types.checker.getNonNullableType(types.typeOf(holder.parent.callee.object)))) return;
+      if (node.type === "Identifier" && fromReport(node)) return;
+      report(node, "owner");
+    }
+
+    function checkParameter(fn) {
+      const contextual = types.checker.getContextualType(types.tsNode(fn));
+      const signature = contextual?.getCallSignatures()[0];
+      if (!signature) return;
+      fn.params.forEach((param, index) => {
+        const declared = signature.getParameters()[index];
+        if (!param.typeAnnotation || !declared) return;
+        if (dropsRecordName(types.checker, types.checker.getTypeOfSymbol(declared), types.typeOf(param))) report(param, "dropped");
+      });
+    }
+
+    function checkArgument(argument) {
+      if (FUNCTION_TYPES.has(argument.type)) return checkParameter(argument);
+      // A literal built here stores the name as a value, which the member read already checked.
+      if (["SpreadElement", "ObjectExpression", "ArrayExpression"].includes(argument.type)) return;
+      const target = types.checker.getContextualType(types.tsNode(argument));
+      if (target && dropsRecordName(types.checker, types.typeOf(argument), target)) report(argument, "dropped");
+    }
+
     return {
       ImportSpecifier(node) {
         const imported = node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
-        if (imported === "getAliases") context.report({ node, messageId: "aliases" });
+        if (imported === "getAliases") report(node, "aliases");
       },
       MemberExpression(node) {
-        if (staticName(node) !== "nome" || !recordTyped(context, node.object)) return;
-        if (!accepted(node)) context.report({ node, messageId: "owner" });
+        if (!types) {
+          if (staticName(node) === "nome" && !acceptedPlace(climb(node, false)) && !sortComparator(node)) report(node, "owner");
+          return;
+        }
+        if (comparesParameters(node) || acceptedPlace(climb(node, false))) return;
+        if (named(node)) report(node, "owner");
       },
       ObjectPattern(node) {
-        if (!node.properties.some((property) => property.type === "Property" && keyName(property) === "nome")) return;
-        if (recordTyped(context, node)) context.report({ node, messageId: "owner" });
+        const destructured = node.properties.filter((property) => property.type === "Property" && keyName(property) === "nome");
+        if (destructured.length === 0) return;
+        if (!types || destructured.some((property) => named(property.value))) report(node, "owner");
+      },
+      Identifier(node) {
+        if (types) checkValue(node);
+      },
+      CallExpression(node) {
+        if (!types) return;
+        checkValue(node);
+        node.arguments.forEach(checkArgument);
+      },
+      "NewExpression:exit"(node) {
+        if (!types || node.callee.type !== "Identifier" || !COLLECTIONS.has(node.callee.name) || within(node)) return;
+        const type = types.typeOf(node);
+        const [key] = type.objectFlags & ts.ObjectFlags.Reference ? types.checker.getTypeArguments(type) : [];
+        if (key && isRecordName(key)) report(node, "owner");
       },
     };
   },
