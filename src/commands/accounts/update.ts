@@ -6,6 +6,7 @@ import { fetchAccounts, isCreditCard, updateAccount } from '../../lib/api.js';
 import type { UpdateAccountPayload } from '../../types/index.js';
 import { resolveAccountType } from './create.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { loadCurrencySymbol } from '../../lib/currencies.js';
 import { parseId } from '../../utils/parse.js';
 import { liquidityFor, parseAccountForm, signedBalance } from './form.js';
 
@@ -113,6 +114,8 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
     payload.encerrada = encerrada;
   }
 
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadCurrencySymbol(payload.moeda);
   const account = await updateAccount(accountId, payload);
 
   if (options.json) {
@@ -126,6 +129,6 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
   if (account.banco) {
     console.log(`  ${chalk.gray(`${t('labelBank')}:`)} ${account.banco.nome}`);
   }
-  console.log(`  ${chalk.gray(`${t('labelBalance')}:`)} ${formatCurrency(account.saldoInicial)}`);
+  console.log(`  ${chalk.gray(`${t('labelBalance')}:`)} ${formatCurrency(account.saldoInicial, symbol)}`);
   console.log(`  ${chalk.gray(`${t('statusActive')}:`)} ${account.status ? chalk.green(t('yes')) : chalk.gray(t('no'))}`);
 }

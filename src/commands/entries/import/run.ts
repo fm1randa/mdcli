@@ -19,6 +19,7 @@ import { pickBankTransactions, unmatchedPrefix } from './prefix.js';
 import { emptyRun, failOnProblems, runJson, type RunDocument } from './run-document.js';
 import { readPlanFile } from './plan-file.js';
 import { overwrittenNames, printRun } from './run-output.js';
+import { loadAccountSymbol } from '../../../lib/currencies.js';
 import { resolveSelection } from './resolved-selection.js';
 import { importCategory, planSelection } from './selection.js';
 
@@ -74,7 +75,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
   };
   // The web's commit marks every row of the statement it read, so a run that only leaves rows
   // alone (skip) still commits: markImported is how the web persists "Não importar".
-  if (!options.json) printRun(run, context);
+  if (!options.json) printRun(run, { ...context, symbol: await loadAccountSymbol(document.account.id, account && [account]) });
   if (!dryRun) {
     if (!options.yes && !options.json) {
       const confirmed = await promptConfirmation(t('confirmImport'));

@@ -20,7 +20,7 @@ type ConciliatedItem = RunDocument['conciliated'][number];
 /** The summary of a run: statement, counts, and each item by action. */
 export function printRun(
   run: RunDocument,
-  context: { accountName: string | null; categories: readonly Category[]; names: OverwrittenNames | null },
+  context: { accountName: string | null; symbol: string; categories: readonly Category[]; names: OverwrittenNames | null },
 ): void {
   const name = context.accountName ?? String(run.accountId);
   logger.header(
@@ -30,7 +30,7 @@ export function printRun(
   );
   const { start, end, balance } = run.statement;
   console.log(
-    t('importStatementSummary', start ?? '-', end ?? '-', balance === null ? '-' : formatCurrency(balance)),
+    t('importStatementSummary', start ?? '-', end ?? '-', balance === null ? '-' : formatCurrency(balance, context.symbol)),
   );
   console.log(
     t('importCounts', run.imported.length, run.conciliated.length, run.rejected.length, run.skipped.length),
@@ -46,7 +46,7 @@ export function printRun(
       table.push([
         item.prefix,
         item.date,
-        formatCurrency(item.value),
+        formatCurrency(item.value, context.symbol),
         cell(item.description),
         transferLabel(categoryNames.get(item.categoryId) ?? String(item.categoryId), item.transferAccountId),
         listCell(item.tagIds),
@@ -73,8 +73,8 @@ export function printRun(
       table.push([
         item.prefix,
         linkedIds(item.link).join(', '),
-        formatCurrency(item.before.value),
-        formatCurrency(item.after.value),
+        formatCurrency(item.before.value, context.symbol),
+        formatCurrency(item.after.value, context.symbol),
         cell(item.before.description),
         cell(item.after.description),
       ]);

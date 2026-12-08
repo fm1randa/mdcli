@@ -97,7 +97,7 @@ export const ptBRAuth = {
   accountsCreateCreditorOption: () => 'O saldo inicial é disponível (Credor): salvo como positivo, o padrão',
   accountsCreateLiquidityOption: () =>
     '"Considerar saldo": disponível (1), no futuro (2) ou imobilizado (0); padrão: o do tipo, senão disponível',
-  accountsCreateCurrencyOption: () => 'ID da moeda; padrão 1 (BRL)',
+  accountsCreateCurrencyOption: () => 'ID da moeda; padrão: a moeda padrão do usuário',
   accountsCreateHideNetWorthOption: () => 'Excluir esta conta do cálculo do patrimônio líquido',
   accountsUpdateDescription: () => 'Atualizar uma conta (só os campos informados são alterados)',
   accountsUpdateNameOption: () => 'Novo nome da conta',

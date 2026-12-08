@@ -99,7 +99,7 @@ export const enAuth: typeof SectionType = {
   accountsCreateCreditorOption: () => 'The initial balance is held (Credor): saved as positive, the default',
   accountsCreateLiquidityOption: () =>
     '"Considerar saldo": available (1), future (2) or fixed (0); defaults to the type\'s, else available',
-  accountsCreateCurrencyOption: () => 'Currency ID, defaults to 1 (BRL)',
+  accountsCreateCurrencyOption: () => "Currency ID, defaults to the user's default currency",
   accountsCreateHideNetWorthOption: () => 'Exclude this account from net worth calculations',
   accountsUpdateDescription: () => 'Update an account (only the fields you pass are changed)',
   accountsUpdateNameOption: () => 'New account name',

@@ -7,6 +7,7 @@ import { fetchAccounts, normalizeCards, isActiveAccount, isCreditCard, fetchCard
 import { resolveCardOrExit } from './card-account.js';
 import { closeInvoiceAction, reopenInvoiceAction } from './cards-invoice-write.js';
 import { formatCurrency } from '../utils/currency.js';
+import { loadCurrencySymbol, loadCurrencySymbols } from '../lib/currencies.js';
 import { cell, truncate } from '../utils/text.js';
 import { cardDueAnchor, displayDueDate } from './entries/card-invoice.js';
 import { dueDateInMonth, parseInvoiceMonth } from '../lib/dates.js';
@@ -38,6 +39,7 @@ async function listAction(options: { json?: boolean; active?: boolean }): Promis
     return;
   }
 
+  const symbolOf = await loadCurrencySymbols(creditCards.map((card) => card.moeda));
   const table = newTable({
     head: [t('labelId'), t('labelName'), t('labelBank'), t('labelLimit'), t('cardsNextDue'), t('labelStatus')],
     style: { head: ['cyan'] },
@@ -48,7 +50,7 @@ async function listAction(options: { json?: boolean; active?: boolean }): Promis
       card.id.toString(),
       card.nome,
       cell(card.banco?.nome),
-      cell(card.limite || null, formatCurrency),
+      cell(card.limite || null, (limit) => formatCurrency(limit, symbolOf(card.moeda))),
       cell(displayDueDate(card).nextDueDate),
       formatStatus(card.status, card.encerrada),
     ]);
@@ -74,7 +76,7 @@ interface SummaryRow {
 }
 
 /** Text rows of the invoice summary; a field the API leaves out is not shown. */
-function invoiceSummaryRows(summary: NormalizedInvoiceSummary): SummaryRow[] {
+function invoiceSummaryRows(summary: NormalizedInvoiceSummary, symbol: string): SummaryRow[] {
   const rows: Array<[string, string | number | null]> = [
     [t('labelDueDate'), summary.dueDate],
     [t('labelClosingDate'), summary.closingDate],
@@ -92,7 +94,7 @@ function invoiceSummaryRows(summary: NormalizedInvoiceSummary): SummaryRow[] {
   ];
   return rows.flatMap(([label, value]) => {
     if (typeof value === 'string') return [{ label, value }];
-    if (typeof value === 'number') return [{ label, value: formatCurrency(value) }];
+    if (typeof value === 'number') return [{ label, value: formatCurrency(value, symbol) }];
     return [];
   });
 }
@@ -130,6 +132,7 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
     return;
   }
 
+  const symbol = await loadCurrencySymbol(account.moeda);
   const table = newTable({
     head: [t('labelPurchase'), t('labelDescription'), t('labelValue'), t('labelCategory')],
     style: { head: ['cyan'] },
@@ -141,7 +144,7 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
       // The web's invoice lists items by purchase date; date in --json is the due date.
       entry.purchaseDate,
       truncate(entry.description, INVOICE_COL_WIDTHS[1]),
-      formatCurrency(entry.value),
+      formatCurrency(entry.value, symbol),
       cell(entry.categoryId),
     ]);
   }
@@ -149,8 +152,8 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
   // Summing the items double-counts when a payment (tipo p) is listed: use the
   // API's bill total instead (real use 2026-10-19).
   const total = summary.total ?? invoiceResponse.valor;
-  logger.header(t('cardsInvoiceHeader', account.nome, dueDate, entries.length, formatCurrency(total)));
-  printInvoiceSummary(invoiceSummaryRows(summary));
+  logger.header(t('cardsInvoiceHeader', account.nome, dueDate, entries.length, formatCurrency(total, symbol)));
+  printInvoiceSummary(invoiceSummaryRows(summary, symbol));
   // --summary without --json: the summary only, no items table.
   if (options.summary) return;
   console.log(table.toString());
@@ -195,6 +198,7 @@ async function futureAction(options: { account: string; json?: boolean }): Promi
     return;
   }
 
+  const symbol = await loadCurrencySymbol(account.moeda);
   const table = newTable({
     head: [t('labelDate'), t('labelDescription'), t('labelValue'), t('labelInstallment'), t('labelRemaining')],
     style: { head: ['cyan'] },
@@ -205,14 +209,14 @@ async function futureAction(options: { account: string; json?: boolean }): Promi
     table.push([
       item.date,
       truncate(item.description, FUTURE_COL_WIDTHS[1]),
-      formatCurrency(item.value),
+      formatCurrency(item.value, symbol),
       item.installment,
       item.remaining.toString(),
     ]);
   }
 
   const total = installments.reduce((sum, i) => sum + i.value, 0);
-  logger.header(t('cardsFutureHeader', account.nome, installments.length, formatCurrency(total)));
+  logger.header(t('cardsFutureHeader', account.nome, installments.length, formatCurrency(total, symbol)));
   console.log(table.toString());
 }
 

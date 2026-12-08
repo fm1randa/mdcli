@@ -9,6 +9,7 @@ import type { Category, CreateEntryResponse, Entry, UpdateEntryPayload } from '.
 import { parseEntryType, warnScheduledAlias } from './create.js';
 import { describeStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { loadAccountSymbol } from '../../lib/currencies.js';
 import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
 import { signForType } from './type.js';
 import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-transfer.js';
@@ -117,7 +118,8 @@ interface MovedAccounts {
   destination?: number;
 }
 
-function reportUpdate(response: CreateEntryResponse, json?: boolean, todos?: boolean, moved?: MovedAccounts): void {
+/** `symbol`, the currency symbol of the entry's account. */
+function reportUpdate(response: CreateEntryResponse, symbol: string, json?: boolean, todos?: boolean, moved?: MovedAccounts): void {
   if (json) {
     const scope = todos === undefined ? {} : { scope: todos ? 'following' : 'this' };
     console.log(JSON.stringify({ ...response, ...scope }, null, 2));
@@ -127,7 +129,7 @@ function reportUpdate(response: CreateEntryResponse, json?: boolean, todos?: boo
   logger.success(t('entryUpdated'));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${response.id}`);
   console.log(`  ${chalk.gray(`${t('labelDescription')}:`)} ${response.descricao}`);
-  console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(response.valor)}`);
+  console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(response.valor, symbol)}`);
   console.log(`  ${chalk.gray(`${t('labelDate')}:`)} ${response.data}`);
   if (moved) {
     console.log(`  ${chalk.gray(`${t('labelAccount')}:`)} ${moved.origin}`);
@@ -209,6 +211,8 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     { pending: unconfirm, confirmed: options.confirmed, reconciled: options.reconciled },
     { existing }
   );
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadAccountSymbol(accountId ?? existing.conta);
 
   if (existing.tipo === 't') {
     if (requestedType !== undefined && requestedType !== 't') {
@@ -231,7 +235,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     if (todos !== undefined) payload.todos = todos;
 
     const transferResponse = await updateEntry(entryId, payload);
-    reportUpdate(transferResponse, options.json, todos, moved && { origin: moved.originId, destination: moved.destinationId });
+    reportUpdate(transferResponse, symbol, options.json, todos, moved && { origin: moved.originId, destination: moved.destinationId });
     return;
   }
 
@@ -309,5 +313,5 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   if (todos !== undefined) payload.todos = todos;
 
   const response = await updateEntry(entryId, payload);
-  reportUpdate(response, options.json, todos, accountId === undefined ? undefined : { origin: accountId });
+  reportUpdate(response, symbol, options.json, todos, accountId === undefined ? undefined : { origin: accountId });
 }

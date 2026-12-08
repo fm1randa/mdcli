@@ -3,7 +3,8 @@ import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { parseSummaryGrouping } from '../../lib/i18n/summary-grouping.js';
 import { exitAfterFlush, exitWithError } from '../../utils/action.js';
-import { normalizeEntries } from '../../lib/api.js';
+import { fetchViewCurrency, normalizeEntries } from '../../lib/api.js';
+import { accountCurrencies, loadCurrencySymbol, loadCurrencySymbols } from '../../lib/currencies.js';
 import { fetchListEntries, type FailedInvoice } from './card-entries.js';
 import { toCsv } from '../../lib/csv.js';
 import { summarize, totalRow } from '../../lib/summary.js';
@@ -110,12 +111,16 @@ export async function listAction(options: ListOptions): Promise<void> {
     colWidths: showGoal ? [...LIST_COL_WIDTHS, GOAL_COL_WIDTH] : LIST_COL_WIDTHS,
   });
 
+  // An entry in its account's currency and the total in the one the list is filtered by, as the web (mdb.js 46635).
+  const currencyOf = accountCurrencies(accounts);
+  const viewCurrency = await fetchViewCurrency(Promise.resolve(accounts));
+  const symbolOf = await loadCurrencySymbols([viewCurrency, ...entries.map((entry) => currencyOf(entry.accountId))]);
   for (const entry of entries) {
     const row = [
       entry.id,
       entry.date,
       truncate(entry.description, LIST_COL_WIDTHS[2]),
-      formatCurrency(entry.value),
+      formatCurrency(entry.value, symbolOf(currencyOf(entry.accountId))),
       formatType(entry.type),
       formatStatus(entry.status),
       cell(entry.installment),
@@ -125,7 +130,7 @@ export async function listAction(options: ListOptions): Promise<void> {
   }
 
   const total = entries.reduce((sum, e) => sum + e.value, 0);
-  logger.header(t('entriesListHeader', entries.length, formatCurrency(total)));
+  logger.header(t('entriesListHeader', entries.length, formatCurrency(total, symbolOf(viewCurrency))));
   console.log(table.toString());
 }
 
@@ -200,6 +205,8 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
     return;
   }
 
+  // Every figure in the currency the sums are filtered by, as the web's reports (mdb.js 44371-44430).
+  const symbol = await loadCurrencySymbol(await fetchViewCurrency(Promise.resolve(accounts)));
   const table = newTable({
     head: [
       t('summaryGroupColumn', by),
@@ -211,14 +218,14 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
     style: { head: ['cyan'] },
   });
   for (const row of rows) {
-    table.push([row.label, row.count, formatMagnitude(row.income), formatMagnitude(row.expenses), formatCurrency(row.net)]);
+    table.push([row.label, row.count, formatMagnitude(row.income, symbol), formatMagnitude(row.expenses, symbol), formatCurrency(row.net, symbol)]);
   }
   table.push([
     chalk.bold(total.label),
     chalk.bold(String(total.count)),
-    formatMagnitude(total.income),
-    formatMagnitude(total.expenses),
-    formatCurrency(total.net),
+    formatMagnitude(total.income, symbol),
+    formatMagnitude(total.expenses, symbol),
+    formatCurrency(total.net, symbol),
   ]);
 
   const header = t('entriesSummaryHeader', by, params.startDate, params.endDate);

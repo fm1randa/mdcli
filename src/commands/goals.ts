@@ -7,7 +7,8 @@ import { newTable } from '../utils/table.js';
 import { cell, truncate } from '../utils/text.js';
 import { parseId } from '../utils/parse.js';
 import { t } from '../lib/i18n/index.js';
-import { fetchAccounts } from '../lib/api.js';
+import { fetchAccounts, fetchDefaultCurrency } from '../lib/api.js';
+import { accountCurrencies, loadCurrencySymbol, loadCurrencySymbols } from '../lib/currencies.js';
 import { now, yearRange, type DateRange } from '../lib/dates.js';
 import { loadGoalStatement, loadGoalSummaries, type GoalStatement, type GoalSummary } from '../lib/savings-goals.js';
 import { parsePeriodOptions, type PeriodOptions } from './period-options.js';
@@ -23,7 +24,8 @@ function rateLabel(rate: number): string {
   return `${(rate * 100).toFixed(2)}%`;
 }
 
-function printList(goals: readonly GoalSummary[], showStatus: boolean): void {
+/** `symbol`, the user's default currency: a goal belongs to no account (the web's `moeda` filter, mdb.js 19065). */
+function printList(goals: readonly GoalSummary[], showStatus: boolean, symbol: string): void {
   if (goals.length === 0) {
     logger.log(t('goalsNone'));
     return;
@@ -37,12 +39,12 @@ function printList(goals: readonly GoalSummary[], showStatus: boolean): void {
     const row = [
       goal.id,
       truncate(goal.description, DESCRIPTION_WIDTH),
-      formatCurrency(goal.target),
+      formatCurrency(goal.target, symbol),
       goal.deadline,
-      formatCurrency(goal.balance),
-      formatCurrency(goal.remaining),
+      formatCurrency(goal.balance, symbol),
+      formatCurrency(goal.remaining, symbol),
       percentLabel(goal.percent),
-      formatCurrency(goal.idealMonthlyContribution),
+      formatCurrency(goal.idealMonthlyContribution, symbol),
     ];
     table.push(showStatus ? [...row, t(goal.active ? 'goalActive' : 'goalInactive')] : row);
   }
@@ -61,39 +63,46 @@ async function listAction(options: ListOptions): Promise<void> {
     console.log(JSON.stringify(goals, null, 2));
     return;
   }
-  printList(goals, Boolean(options.all));
+  printList(goals, Boolean(options.all), await loadCurrencySymbol(await fetchDefaultCurrency()));
 }
 
-type AccountNames = Map<number, string>;
+/** The accounts' names, and the symbols of the goal's currency (`symbol`) and of each account's (`symbolOf`). */
+interface GoalLabels {
+  names: Map<number, string>;
+  symbol: string;
+  symbolOf: (accountId: number) => string;
+}
 
-function accountName(names: AccountNames, id: number): string {
+function accountName(names: Map<number, string>, id: number): string {
   return names.get(id) ?? String(id);
 }
 
-function printSummary(goal: GoalSummary, names: AccountNames): void {
+function printSummary(goal: GoalSummary, labels: GoalLabels): void {
+  const { names, symbol, symbolOf } = labels;
   logger.header(`${goal.description} (${goal.id})`);
   const rows: [string, string][] = [
     [t('goalStatus'), t(goal.active ? 'goalActive' : 'goalInactive')],
-    [t('goalTarget'), formatCurrency(goal.target)],
+    [t('goalTarget'), formatCurrency(goal.target, symbol)],
     [t('goalDeadline'), goal.deadline],
     [t('goalMonthlyRate'), rateLabel(goal.monthlyRate)],
-    [t('goalBalance'), formatCurrency(goal.balance)],
-    [t('goalRemaining'), formatCurrency(goal.remaining)],
+    [t('goalBalance'), formatCurrency(goal.balance, symbol)],
+    [t('goalRemaining'), formatCurrency(goal.remaining, symbol)],
     [t('goalPercent'), percentLabel(goal.percent)],
-    [t('goalIdealMonthly'), formatCurrency(goal.idealMonthlyContribution)],
+    [t('goalIdealMonthly'), formatCurrency(goal.idealMonthlyContribution, symbol)],
   ];
   if (goal.webIdealMonthlyContribution !== goal.idealMonthlyContribution) {
-    rows.push([t('goalWebIdealMonthly'), formatCurrency(goal.webIdealMonthlyContribution)]);
+    rows.push([t('goalWebIdealMonthly'), formatCurrency(goal.webIdealMonthlyContribution, symbol)]);
   }
   for (const [label, value] of rows) console.log(`  ${chalk.gray(`${label}:`)} ${value}`);
   logger.blank();
   logger.log(t('goalAccounts'));
   const accounts = newTable({ head: [t('labelAccount'), t('goalBalance')], style: { head: ['cyan'] } });
-  for (const account of goal.accounts) accounts.push([accountName(names, account.accountId), formatCurrency(account.balance)]);
+  for (const account of goal.accounts) accounts.push([accountName(names, account.accountId), formatCurrency(account.balance, symbolOf(account.accountId))]);
   console.log(accounts.toString());
 }
 
-function printStatement(statement: GoalStatement, names: AccountNames): void {
+function printStatement(statement: GoalStatement, labels: GoalLabels): void {
+  const { names, symbol, symbolOf } = labels;
   logger.blank();
   logger.log(t('goalStatementHeader', statement.period.start, statement.period.end));
   const table = newTable({
@@ -102,18 +111,18 @@ function printStatement(statement: GoalStatement, names: AccountNames): void {
   });
   const opening = statement.opening;
   const openingLabel = t(opening.kind === 'initial' ? 'goalOpeningInitial' : 'goalOpeningPrevious');
-  table.push([opening.date, openingLabel, '', '', '', formatCurrency(opening.balance)]);
+  table.push([opening.date, openingLabel, '', '', '', formatCurrency(opening.balance, symbol)]);
   for (const entry of statement.entries) {
     table.push([
       entry.date,
       truncate(entry.description, DESCRIPTION_WIDTH),
       accountName(names, entry.accountId),
       formatStatus(entry.status),
-      formatCurrency(entry.value),
-      formatCurrency(entry.balance),
+      formatCurrency(entry.value, symbolOf(entry.accountId)),
+      formatCurrency(entry.balance, symbol),
     ]);
   }
-  table.push([statement.period.end, t('goalClosing'), '', '', '', formatCurrency(statement.closingBalance)]);
+  table.push([statement.period.end, t('goalClosing'), '', '', '', formatCurrency(statement.closingBalance, symbol)]);
   console.log(table.toString());
   if (statement.entries.length === 0) logger.log(t('goalStatementEmpty'));
 }
@@ -137,10 +146,18 @@ async function showAction(id: string, options: ShowOptions): Promise<void> {
     console.log(JSON.stringify(statement, null, 2));
     return;
   }
-  const accounts = await fetchAccounts();
-  const names: AccountNames = new Map(accounts.items.map((account) => [account.id, account.nome]));
-  printSummary(statement.goal, names);
-  printStatement(statement, names);
+  const accounts = (await fetchAccounts()).items;
+  const currencyOf = accountCurrencies(accounts);
+  const goalCurrency = await fetchDefaultCurrency();
+  const used = [...statement.goal.accounts, ...statement.entries].map((item) => currencyOf(item.accountId));
+  const symbols = await loadCurrencySymbols([goalCurrency, ...used]);
+  const labels: GoalLabels = {
+    names: new Map(accounts.map((account) => [account.id, account.nome])),
+    symbol: symbols(goalCurrency),
+    symbolOf: (accountId) => symbols(currencyOf(accountId)),
+  };
+  printSummary(statement.goal, labels);
+  printStatement(statement, labels);
 }
 
 const listCommand = new Command('list')
