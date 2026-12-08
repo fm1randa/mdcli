@@ -78,6 +78,20 @@ describe('accounts create', () => {
     expect(result.exitCode).toBe(1);
     expect(mutations(api)).toHaveLength(0);
   });
+
+  // The symbol is read before the write: a failed read after the POST would fail a run that
+  // already created the account, and a retry would create it twice.
+  test('refuses without writing when the currency list cannot be read', async () => {
+    api.on('GET /v1/frontend/sessao', sessionIn(2));
+    api.fail('GET /v1/cadastros/contas/moedas', 500, { message: 'currencies down' });
+
+    const result = await runCli(['accounts', 'create', '--name', 'Reserva', '--type', '100'], { home, api });
+
+    expect(result.exitCode).toBe(1);
+    expect(mutations(api)).toHaveLength(0);
+    // Positive control: the run got as far as the currency list.
+    expect(api.requests.filter((r) => r.path === '/v1/cadastros/contas/moedas')).toHaveLength(1);
+  });
 });
 
 describe('figures in the account currency', () => {
