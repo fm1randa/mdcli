@@ -67,7 +67,7 @@ async function writeBudget(options: WriteFlags, value: number): Promise<void> {
 
   const payload = buildSavePayload(write);
   // The goal in the currency the budget is read in (moedaService.moeda), as `budget` shows it.
-  const symbol = await loadCurrencySymbol(await fetchViewCurrency());
+  const symbol = options.json ? '' : await loadCurrencySymbol(await fetchViewCurrency());
   if (options.dryRun) {
     printPlan(write, payload, true, options.json === true, symbol);
     return;

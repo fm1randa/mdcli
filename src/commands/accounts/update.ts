@@ -114,6 +114,8 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
     payload.encerrada = encerrada;
   }
 
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadCurrencySymbol(payload.moeda);
   const account = await updateAccount(accountId, payload);
 
   if (options.json) {
@@ -121,7 +123,6 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
     return;
   }
 
-  const symbol = await loadCurrencySymbol(account.moeda);
   logger.success(t('accountUpdated', account.nome));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${account.id}`);
   console.log(`  ${chalk.gray(`${t('labelType')}:`)} ${account.tipo}`);

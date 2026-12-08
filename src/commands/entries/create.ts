@@ -212,6 +212,8 @@ export async function createAction(options: CreateOptions): Promise<void> {
     return;
   }
 
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadCurrencySymbol(account.moeda);
   const created = await createEntry(payload);
   const lookup = cardDueDate
     ? cardEntryLookup({ id: accountId, dueDate: cardDueDate, description: options.description, value: effectiveValue })
@@ -221,7 +223,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     console.log(JSON.stringify(response, null, 2));
     return;
   }
-  reportCreate(response, schedule, destinationId, await loadCurrencySymbol(account.moeda));
+  reportCreate(response, schedule, destinationId, symbol);
 }
 
 export function warnScheduledAlias(): void {

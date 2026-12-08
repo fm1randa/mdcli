@@ -77,6 +77,8 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
     payload.banco = options.bank;
   }
 
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadCurrencySymbol(currency);
   const account = await createAccount(payload);
 
   if (options.json) {
@@ -84,7 +86,6 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
     return;
   }
 
-  const symbol = await loadCurrencySymbol(account.moeda);
   logger.success(t('accountCreated', account.nome));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${account.id}`);
   console.log(`  ${chalk.gray(`${t('labelType')}:`)} ${account.tipo}`);
