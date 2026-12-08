@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { decideDocs, parseDocsExemption } from '../scripts/docs-gate.js';
-import { git } from '../scripts/git.js';
+import { diffAgainst, git } from '../scripts/git.js';
 import { commitAll } from './git-repo.js';
 import { run } from './run.js';
 
@@ -53,6 +53,23 @@ describe('decideDocs', () => {
     expect(decideDocs('feat(sync): show execution status', '', `${NEW_TEXT}\n${BLANK_GLOSSARY}`)).toEqual({
       kind: 'missing',
     });
+  });
+
+  test('a blank line amid doc text is not a doc change, in a diff git writes with its context lines (#413)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mdcli-docs-context-'));
+    try {
+      await git(['init', '-q'], root);
+      writeFileSync(join(root, 'GLOSSARY.md'), '# Glossary\n**Connection**: a bank link.\n**Rule**: a suggestion.\n');
+      await commitAll(root, 'base');
+      writeFileSync(join(root, 'GLOSSARY.md'), '# Glossary\n**Connection**: a bank link.\n\n**Rule**: a suggestion.\n');
+      await commitAll(root, 'blank line');
+      const blank = await diffAgainst('HEAD~1', { cwd: root });
+
+      expect(blank).toContain('\n **Connection**: a bank link.\n');
+      expect(decideDocs('feat(sync): show execution status', '', `${NEW_TEXT}\n${blank}`)).toEqual({ kind: 'missing' });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('every type that changes visible text is required, except a release (#396)', () => {
