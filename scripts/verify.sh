@@ -569,7 +569,7 @@ settings_read_only() {
 step "cli settings (mock)"        settings_read_only
 step "cli settings --json (mock)" expect_json 'd.contatosO === false && d.subcategoriasObr === false && d.moeda === 1' settings --json
 step "cli entries create campos das configurações --dry-run (mock)" expect_json 'd.ndocumento === "NF-7" && d.contato === 5 && d.centro === 6 && d.forma === 8 && d.projeto === 7 && d.dataCompetencia === "2025-12-31"' entries create -a 201 -d Feira -v 30 -c 11 -D 2026-01-05 --document NF-7 --contact 5 --cost-center 6 --payment-method 8 --project 7 --accrual-date 2025-12-31 --dry-run
-step "cli entries create --accrual-date em cartão recusado (mock)" expect_fail '--accrual-date does not apply to a credit card' entries create -a 202 -d Voo -v 10 -c 10 -D 2026-01-05 --accrual-date 2025-12-31
+step "cli entries create --accrual-date em cartão recusado (mock)" expect_fail 'accrual-date does not apply to a credit card' entries create -a 202 -d Voo -v 10 -c 10 -D 2026-01-05 --accrual-date 2025-12-31
 step "cli cards list (mock)"                 expect_ok 'Cartão Teste' cards list
 step "cli cards invoice (mock)"              expect_ok 'Mercado' cards invoice -a 202 --month 2026-01
 # Bill total (-87.50) must ignore the payment (+100) listed among the items.
