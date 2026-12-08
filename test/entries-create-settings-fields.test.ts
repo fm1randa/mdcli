@@ -35,24 +35,19 @@ function create(...extra: string[]): ReturnType<typeof runCli> {
 }
 
 describe('entries create: the usage settings fields (#418)', () => {
-  test('the flags go into the payload under the web names', async () => {
+  test('the flags go into the payload under the web names, and without them the fields stay out', async () => {
+    const bare = await create('--json');
     const result = await create(
       '--document', 'NF-7', '--contact', '5', '--cost-center', '6', '--payment-method', '8', '--project', '7', '--accrual-date', '2025-12-31', '--json',
     );
 
+    expect(bare.exitCode).toBe(0);
     expect(result.exitCode).toBe(0);
-    const [post] = mutations(api);
-    expect(post.body).toMatchObject({ ndocumento: 'NF-7', contato: 5, centro: 6, forma: 8, projeto: 7, dataCompetencia: '2025-12-31' });
-  });
-
-  test('without the flags and without requirements the payload leaves the fields out', async () => {
-    const result = await create('--json');
-
-    expect(result.exitCode).toBe(0);
-    const [post] = mutations(api);
+    const [withoutFlags, withFlags] = mutations(api);
     for (const field of ['ndocumento', 'contato', 'centro', 'forma', 'projeto', 'dataCompetencia']) {
-      expect(post.body).not.toHaveProperty(field);
+      expect(withoutFlags.body).not.toHaveProperty(field);
     }
+    expect(withFlags.body).toMatchObject({ ndocumento: 'NF-7', contato: 5, centro: 6, forma: 8, projeto: 7, dataCompetencia: '2025-12-31' });
   });
 
   test('a required field the entry lacks is refused before the POST, naming every missing flag', async () => {
@@ -89,20 +84,17 @@ describe('entries create: the usage settings fields (#418)', () => {
     expect(mutations(api)).toEqual([]);
   });
 
-  test('a parent category is refused when subcategories are required', async () => {
+  test('a parent category is refused when subcategories are required, and its subcategory passes', async () => {
     requireSettings({ subcategoriasObr: true });
-    const result = await runCli(['entries', 'create', '-a', '201', '-d', 'Feira', '-v', '30', '-c', '10', '-D', '2026-01-05'], { home, api });
+    const parent = await runCli(['entries', 'create', '-a', '201', '-d', 'Feira', '-v', '30', '-c', '10', '-D', '2026-01-05'], { home, api });
 
-    expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('Category "Alimentação" (10) is a parent category');
+    expect(parent.exitCode).toBe(1);
+    expect(parent.output).toContain('Category "Alimentação" (10) is a parent category');
     expect(mutations(api)).toEqual([]);
-  });
 
-  test('a subcategory passes when subcategories are required', async () => {
-    requireSettings({ subcategoriasObr: true });
-    const result = await create('--json');
+    const child = await create('--json');
 
-    expect(result.exitCode).toBe(0);
+    expect(child.exitCode).toBe(0);
     expect(mutations(api)).toHaveLength(1);
   });
 
