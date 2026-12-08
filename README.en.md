@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 4b03de5 (base: 4b03de5cb8845109e6568b98dd7c7f60c8c94c01; readme-blob: eaa1f0af2804601aeaa2d6f29d1cc98c3ee7f2df); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ bb22669 (base: bb22669288c42d76fed58b2137248b9db18c0277; readme-blob: e8af160a6362b6465be774222b42ed771461b3dd); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -459,15 +459,24 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --ov
 # --dry-run shows each value and where it came from (preference, flag or default)
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
 
-# One action per transaction (import, conciliate, skip, reject) in a JSON file:
-# {"transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
+# One action per transaction (import, conciliate, skip, reject) in a JSON file,
+# with the "since" of the listing that showed the transactions and candidates:
+# {"since": "2026-10-01", "transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
 mdcli entries import run --account principal --plan plan.json --yes
+# Warning: without "since" in the plan and without --since on the run, the run
+# reloads the default statement, which may not be the one of the listing that
+# produced the candidates; the search window gets narrower and an entry the
+# listing suggested stops being a candidate. The refusal names the window the
+# run used.
 # The output of "entries import list --json" is already a valid plan: edit action,
 # category, value, description or entry and pass the file to --plan.
 # The plan carries the listing's --since: the run loads the same statement. A
 # --since on the run overrides the plan's; without either, the run keeps the
 # default (the connection summary and, without it, the statement since the
-# account's last statement date, at most 90 days back).
+# account's last statement date, at most 90 days back). Likewise, the run
+# searches candidates in the plan's "search" window ({"from": ..., "to": ...}),
+# and --search-from/--search-to on the run override each side; without either,
+# the window is the statement period ±2 days.
 # An import row without a category (neither a rule nor the AI suggested one)
 # makes the whole plan be refused.
 # Transfer: "transferAccount" (ID, alias, or name of the other account) imports

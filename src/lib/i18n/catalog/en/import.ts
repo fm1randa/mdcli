@@ -149,6 +149,8 @@ export const enImport: typeof SectionType = {
   errorPlanEntryOnlyConciliate: () => '"entry" only applies to conciliate.',
   errorPlanAccount: () => '"account" must be an object with a numeric "id".',
   errorPlanSince: () => '"since" must be a calendar date (YYYY-MM-DD) or null.',
+  errorPlanSearch: () =>
+    '"search" must be an object { "from", "to" } of calendar dates (YYYY-MM-DD) or null.',
   errorPlanAccountMismatch: (plan, run) =>
     `the plan is for account ${plan}, but the run is for account ${run}.`,
   errorPlanCategoryRequired: () => '"category" is required for import.',
@@ -230,8 +232,12 @@ export const enImport: typeof SectionType = {
     `${label}: selected twice (${first} and ${second}).`,
   errorEntryAlreadyRecords: (id) =>
     `entry ${id} already records it (linked automatically). Use conciliate, or skip it.`,
-  errorEntryNotCandidate: (entryId, known) =>
-    `entry ${entryId} is not a candidate (${known}).`,
+  errorEntryNotCandidate: (entryId, known, search) =>
+    `entry ${entryId} is not a candidate (${known}). ${search}`,
+  importSearchWindowUsed: (from, to) =>
+    `This run searched candidates from ${from} to ${to}. To search another period, run with --since <the listing's date> and/or --search-from/--search-to, or pass the output of "entries import list --json" as --plan.`,
+  importSearchWindowNone: () =>
+    'This run had no date search window (on a card, candidates come from the invoice). To load another statement, run with --since <the listing\'s date> (outside a card, also --search-from/--search-to), or pass the output of "entries import list --json" as --plan.',
   importNoCandidates: () => 'it has no candidates',
   importCandidatesList: (ids) => `candidates: ${ids}`,
   errorNoEntryMatches: () =>

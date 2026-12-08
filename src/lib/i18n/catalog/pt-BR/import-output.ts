@@ -128,10 +128,6 @@ export const ptBREntriesImportOutput = {
     `${label}: selecionado duas vezes (${first} e ${second}).`,
   errorEntryAlreadyRecords: (id: number) =>
     `o lançamento ${id} já o registra (vinculado automaticamente). Use conciliate, ou pule-o.`,
-  errorEntryNotCandidate: (entryId: number, known: string) =>
-    `o lançamento ${entryId} não é candidato (${known}).`,
-  importNoCandidates: () => 'ele não tem candidatos',
-  importCandidatesList: (ids: string) => `candidatos: ${ids}`,
   errorNoEntryMatches: () =>
     'nenhum lançamento corresponde, então não há o que vincular.',
   errorEntriesMayMatch: (count: number, ids: string, hint: string) =>

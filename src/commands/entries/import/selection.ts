@@ -72,6 +72,7 @@ export function planSelection(
   const run = emptyRun(document, options.dryRun);
   const problems = [...selection.problems];
   const seen = new Map<BankTransactionRow, string>();
+  const context: ItemContext = { ...options, search: document.search };
   for (const item of selection.items) {
     if (item.id === null) {
       problems.push(t('errorPlanIdMustBeString'));
@@ -88,7 +89,7 @@ export function planSelection(
       continue;
     }
     seen.set(row, item.id);
-    const problem = checkWrittenValue(row, item.value ?? undefined) ?? planItem(row, item, options, run);
+    const problem = checkWrittenValue(row, item.value ?? undefined) ?? planItem(row, item, context, run);
     if (problem !== null) problems.push(`${label(row)}: ${problem}`);
   }
   failOnProblems(problems);
@@ -110,7 +111,12 @@ interface SelectionOptions {
   existing: ReadonlyMap<number, ExistingEntry>;
 }
 
-function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: SelectionOptions, run: RunDocument): string | null {
+/** The options of one item: the selection's, plus the search window the run loaded its candidates from. */
+interface ItemContext extends SelectionOptions {
+  search: ImportDocument['search'];
+}
+
+function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: ItemContext, run: RunDocument): string | null {
   const notes = item.notes ?? undefined;
   if (notes !== undefined && item.action !== 'import' && item.action !== 'conciliate') {
     return t('errorNotesOnlyImportOrConciliate');
@@ -165,10 +171,16 @@ function planGroup(
   return planConciliateGroup(row, entries, run, notes);
 }
 
+/** The window the run searched for candidates, and how to search another one. */
+function searchHint({ from, to }: ImportDocument['search']): string {
+  if (from === null && to === null) return t('importSearchWindowNone');
+  return t('importSearchWindowUsed', from ?? '?', to ?? '?');
+}
+
 function planLink(
   row: BankTransactionRow,
   { entryId, notes }: { entryId?: number; notes?: string },
-  options: SelectionOptions,
+  options: ItemContext,
   run: RunDocument,
 ): string | null {
   if (entryId !== undefined) {
@@ -178,7 +190,7 @@ function planLink(
       const known = row.candidates.length === 0
         ? t('importNoCandidates')
         : t('importCandidatesList', formatIds(row.candidates));
-      return t('errorEntryNotCandidate', entryId, known);
+      return t('errorEntryNotCandidate', entryId, known, searchHint(options.search));
     }
     return planConciliate(row, entry, run, notes);
   }

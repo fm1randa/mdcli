@@ -13,12 +13,21 @@ import {
 } from './document.js';
 import { readEntryId } from './selection.js';
 
-/** A `--plan` file: the account it was built for, when the document names one, the selection, and its `since`. */
+/** A `--plan` file: the account it was built for, when the document names one, the selection, its `since` and `search`. */
 interface PlanFile {
   accountId: number | null;
   since: string | null;
+  /** The conciliation search window `import list --json` writes; a null side keeps the run's default. */
+  search: PlanSearch;
   transactions: ImportPlanItem[];
 }
+
+interface PlanSearch {
+  from: string | null;
+  to: string | null;
+}
+
+const NO_SEARCH: PlanSearch = { from: null, to: null };
 
 /**
  * The keys a plan item carries. The selection keys are what the run reads (`notes` and `tags` only a
@@ -79,6 +88,7 @@ export function readPlanFile(path: string): PlanFile {
 
   const problems: string[] = [];
   const since = readSince(plan.since, (problem) => problems.push(problem));
+  const search = readSearch(plan.search, (problem) => problems.push(problem));
   const items: ImportPlanItem[] = [];
   rows.forEach((row: unknown, index) => {
     const where = `transactions[${index}]`;
@@ -86,7 +96,7 @@ export function readPlanFile(path: string): PlanFile {
     if (item !== null) items.push(item);
   });
   if (problems.length > 0) throw invalid(problems);
-  return { accountId, since, transactions: items };
+  return { accountId, since, search, transactions: items };
 }
 
 /** The `since` from `import list --json`: a calendar day, or null when absent or null. */
@@ -95,6 +105,30 @@ function readSince(input: unknown, report: (problem: string) => void): string | 
   if (typeof input === 'string' && isCalendarDate(input)) return input;
   report(t('errorPlanSince'));
   return null;
+}
+
+/** The `search` from `import list --json`: `from` and `to`, each a calendar day or null, `from` not after `to`. */
+function readSearch(input: unknown, report: (problem: string) => void): PlanSearch {
+  if (input === undefined || input === null) return NO_SEARCH;
+  const search = asRecord(input);
+  const keysOk = search !== null && Object.keys(search).every((key) => key === 'from' || key === 'to');
+  const from = keysOk ? searchDay(search.from) : undefined;
+  const to = keysOk ? searchDay(search.to) : undefined;
+  if (from === undefined || to === undefined) {
+    report(t('errorPlanSearch'));
+    return NO_SEARCH;
+  }
+  if (from !== null && to !== null && from > to) {
+    report(t('errorSearchStartAfterEnd', from, to));
+    return NO_SEARCH;
+  }
+  return { from, to };
+}
+
+/** One side of `search`: a calendar day, null when absent or null, undefined when it is neither. */
+function searchDay(input: unknown): string | null | undefined {
+  if (input === undefined || input === null) return null;
+  return typeof input === 'string' && isCalendarDate(input) ? input : undefined;
 }
 
 /** The Account the document was built for (`account.id` from `import list --json`); null when absent. */

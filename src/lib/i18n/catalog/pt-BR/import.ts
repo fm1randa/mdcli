@@ -148,6 +148,8 @@ export const ptBRImport = {
   errorPlanEntryOnlyConciliate: () => '"entry" só vale para conciliate.',
   errorPlanAccount: () => '"account" deve ser um objeto com "id" numérico.',
   errorPlanSince: () => '"since" deve ser uma data de calendário (AAAA-MM-DD) ou null.',
+  errorPlanSearch: () =>
+    '"search" deve ser um objeto { "from", "to" } com datas de calendário (AAAA-MM-DD) ou null.',
   errorPlanAccountMismatch: (plan: string, run: string) =>
     `o plano é da conta ${plan}, mas o run é da conta ${run}.`,
   errorPlanCategoryRequired: () => '"category" é obrigatório para import.',
@@ -229,8 +231,12 @@ export const ptBRImport = {
     `${label}: selecionado duas vezes (${first} e ${second}).`,
   errorEntryAlreadyRecords: (id: number) =>
     `o lançamento ${id} já o registra (vinculado automaticamente). Use conciliate, ou pule-o.`,
-  errorEntryNotCandidate: (entryId: number, known: string) =>
-    `o lançamento ${entryId} não é candidato (${known}).`,
+  errorEntryNotCandidate: (entryId: number, known: string, search: string) =>
+    `o lançamento ${entryId} não é candidato (${known}). ${search}`,
+  importSearchWindowUsed: (from: string, to: string) =>
+    `Esta execução buscou candidatos de ${from} a ${to}. Para buscar em outro período, rode com --since <data da listagem> e/ou --search-from/--search-to, ou passe a saída de "entries import list --json" como --plan.`,
+  importSearchWindowNone: () =>
+    'Esta execução não teve janela de busca por datas (num cartão, os candidatos vêm da fatura). Para carregar outro extrato, rode com --since <data da listagem> (fora de cartão, também --search-from/--search-to), ou passe a saída de "entries import list --json" como --plan.',
   importNoCandidates: () => 'ele não tem candidatos',
   importCandidatesList: (ids: string) => `candidatos: ${ids}`,
   errorNoEntryMatches: () =>
