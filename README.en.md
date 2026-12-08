@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ a107f14 (base: a107f14f53175ccaa4b0dad120624662ab99a6d6; readme-blob: c2afa5dc89e6a7b1ae1167c6a9efc02ec6cdeae5); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 7ff871d (base: 7ff871d45263b26cbe08860dc9a187328b9f8115; readme-blob: 09809d1d94e61d1dfb343eb72b06ebf1ce7e4c0d); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -242,6 +242,13 @@ mdcli accounts delete 201
 
 # --dangerously-skip-confirmation skips the confirmation (for scripts); works on every delete
 mdcli accounts delete 201 --dangerously-skip-confirmation
+
+# With "Senha para exclusão de cadastros" on in the settings, deleting an account,
+# category or tag asks for the Meu Dinheiro password instead of y/N, as the web does,
+# and deletes only when the API accepts it; --dangerously-skip-confirmation does not
+# skip the password. Without a terminal, the password is the first line of stdin
+# (never an argument):
+printf '%s\n' "$SENHA" | mdcli tags delete 501
 
 # Create an alias for quick access
 mdcli accounts alias add --id 201 --name principal

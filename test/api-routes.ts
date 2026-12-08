@@ -60,6 +60,8 @@ export interface ApiResponses {
   'GET /v1/cadastros/plasticos': CardPlastic[];
   'GET /v1/regras': RulesResponse;
   'GET /v1/usuarios/configuracoes': UsageSettings;
+  /** Whether `senha` is the account's password; the web deletes only on a truthy answer. */
+  'POST /v1/usuarios/validarSenha': boolean;
   'GET /v1/integracao/connections': ConnectionsResponse;
   [route: `GET /v1/integracao/account/${number}/transactions`]: BankStatementResponse;
   [route: `PUT /v1/integracao/connection/update/${number}`]: SyncRequestResponse | null;

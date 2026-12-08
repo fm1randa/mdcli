@@ -52,6 +52,11 @@ export const enResources: typeof SectionType = {
   labelSetting: () => 'Setting',
   errorUsageSettingsShape: () => 'The API did not answer the usage settings as an object.',
 
+  // --- Deletion password ("Senha para exclusão de cadastros") ---------------------
+  deletePasswordPrompt: () => 'Meu Dinheiro password (required to delete records): ',
+  errorDeletePasswordMissing: () => 'The "Senha para exclusão de cadastros" setting is on: enter the password to delete.',
+  errorDeletePasswordInvalid: () => 'Invalid password. Nothing was deleted.',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Manage tags',
   tagsListDescription: () => 'List all tags',

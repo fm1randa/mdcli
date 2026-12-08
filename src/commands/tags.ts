@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { action, exitAfterFlush, exitWithError } from '../utils/action.js';
-import { promptConfirmation } from '../utils/prompt.js';
+import { confirmDeletion } from '../lib/delete-confirmation.js';
 import { fetchTags, normalizeTags, createTag, updateTag, deleteTag } from '../lib/api.js';
 import { buildAliasCommand } from '../lib/aliases.js';
 import { t } from '../lib/i18n/index.js';
@@ -173,20 +173,16 @@ async function deleteTagAction(id: string, options: DeleteTagOptions): Promise<v
     exitWithError(t('errorInvalidTagId'));
   }
 
-  if (!options.dangerouslySkipConfirmation) {
+  const confirmed = await confirmDeletion(options.dangerouslySkipConfirmation, async () => {
     const tag = normalizeTags(await fetchTags()).find((t) => t.id === tagId);
     if (!tag) {
       exitWithError(t('errorTagNotFound', tagId));
     }
-
-    const confirmed = await promptConfirmation(
-      chalk.red(t('confirmDeleteTag', tag.name, tagId))
-    );
-
-    if (!confirmed) {
-      logger.info(t('deletionCancelled'));
-      await exitAfterFlush(0);
-    }
+    return chalk.red(t('confirmDeleteTag', tag.name, tagId));
+  });
+  if (!confirmed) {
+    logger.info(t('deletionCancelled'));
+    await exitAfterFlush(0);
   }
 
   await deleteTag(tagId);
