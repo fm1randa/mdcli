@@ -363,6 +363,13 @@ mdcli entries create --account principal --description "IPVA" --value 800 --cate
 # Compras no cartão de crédito sempre ficam não conciliadas na fatura.
 mdcli entries create --account principal --description "Feira" --value 30 --category food --confirmed
 
+# Campos das configurações de utilização: número de documento, contato, centro,
+# forma de pagamento e projeto (os quatro últimos por ID), e a data de competência
+# fora de cartão. São opcionais; o create só os exige quando as configurações da
+# conta marcam o campo como obrigatório (veja mdcli settings), e recusa uma
+# categoria pai quando elas exigem subcategoria. A checagem vem antes de gravar.
+mdcli entries create --account principal --description "Feira" --value 30 --category food --document NF-7 --contact 5 --cost-center 6 --payment-method 8 --project 7 --accrual-date 2026-01-31
+
 # Atualiza um lançamento (só os campos informados são alterados). -T define o
 # tipo, e com ele o sinal do valor (receita positiva, despesa negativa) e o
 # estorno, como no app web; -c tem de ser do mesmo tipo, e trocar -T num
@@ -618,6 +625,11 @@ mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
 # os nomes (null quando o cadastro não tem mais o item) e a descrição da importação.
 mdcli rules list
 mdcli rules list --json
+
+# Configurações de utilização da conta (só leitura), como o web as guarda: campos
+# adicionais e obrigatórios, subcategoria obrigatória, visão de competência etc.
+mdcli settings
+mdcli settings --json
 
 # Lista só as tags ativas
 mdcli tags list --active

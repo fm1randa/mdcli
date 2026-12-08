@@ -41,6 +41,22 @@ export const enEntriesCreate: typeof SectionType = {
     'Transfers: ID of the active savings goal to link (a deposit when the destination account belongs to the goal, a withdrawal when the origin does)',
   entriesCreateDryRunOption: () => 'Show the payload without saving. Only reads the API',
   entriesCreateDryRunNote: () => 'Dry run: nothing was written.',
+  entriesDocumentOption: () => 'Document number of the entry',
+  entriesContactOption: () => 'Contact ID of the entry',
+  entriesCostCenterOption: () => 'Cost or profit center ID of the entry',
+  entriesPaymentMethodOption: () => 'Payment method ID of the entry',
+  entriesProjectOption: () => 'Project ID of the entry',
+  entriesAccrualDateOption: () =>
+    'Accrual (competence) date (YYYY-MM-DD), outside credit cards (on a card, the competence is the purchase date, --date)',
+  errorEmptyDocumentNumber: () => '--document cannot be empty.',
+  errorInvalidFieldId: (flag, input) => `Invalid ID in ${flag}: "${input}". Use a positive integer.`,
+  errorInvalidAccrualDate: (input) => `Invalid accrual date: "${input}". Use YYYY-MM-DD.`,
+  errorAccrualDateOnCard: () =>
+    '--accrual-date does not apply to a credit card: a purchase\'s competence is its purchase date (--date).',
+  errorRequiredEntryFields: (flags) =>
+    `The account's usage settings require these entry fields: ${flags}. Pass them, or turn the requirement off in the web's Settings > Required fields.`,
+  errorSubcategoryRequired: (name, id) =>
+    `Category "${name}" (${id}) is a parent category, and the usage settings require a subcategory (mandatory subcategories). Use one of its subcategories.`,
   errorSavingsGoalOnlyTransfers: () => '--savings-goal only applies to transfers (-T transfer --to-account).',
   errorInvalidSavingsGoal: (input) => `Invalid savings goal ID: ${input}`,
   errorSavingsGoalNotFound: (id) => `Savings goal ${id} not found.`,

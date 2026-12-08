@@ -19,8 +19,10 @@ import { intervalLabel, parseSchedule, type Schedule, type ScheduleOptions } fro
 import { parseAmount } from '../../utils/parse.js';
 import { buildEntryStatus } from './status.js';
 import { parseSavingsGoalId, resolveSavingsGoalLink } from './create-savings-goal.js';
+import { checkRequiredFields, checkSubcategoryRequired, parseEntryFields, type EntryFieldOptions } from './entry-fields.js';
+import { loadUsageSettings } from '../../lib/usage-settings.js';
 
-interface CreateOptions extends ScheduleOptions {
+interface CreateOptions extends ScheduleOptions, EntryFieldOptions {
   account: string;
   description: string;
   value: string;
@@ -90,6 +92,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
   const tipo = parseEntryType(options.type ?? 'expense');
   checkOptions(options, tipo);
   const savingsGoalId = options.savingsGoal === undefined ? undefined : parseSavingsGoalId(options.savingsGoal);
+  const entryFields = parseEntryFields(options);
 
   const createdAt = now();
   const dateStr = options.date ?? toLocalDateString(createdAt);
@@ -104,6 +107,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
 
   const account = await resolveReferenceOrExit('accounts', options.account, 'write');
   const accountId = account.id;
+  const settings = await loadUsageSettings();
 
   let categoryId: number | null = null;
   if (options.category) {
@@ -115,6 +119,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     if (tipo !== 't' && category.tipo !== tipo) {
       exitWithError(describeCategoryTypeMismatch(category, tipo));
     }
+    checkSubcategoryRequired(settings, category);
   }
   const tagIds = options.tags ? (await resolveReferenceListOrExit('tags', options.tags, 'write')).map((tag) => tag.id) : [];
 
@@ -124,6 +129,11 @@ export async function createAction(options: CreateOptions): Promise<void> {
   if (options.invoice && !isCardAccount) {
     exitWithError(t('errorInvoiceOnlyCards'));
   }
+  // A card purchase's competence is its purchase date (--date): the web has no separate one there.
+  if (entryFields.dataCompetencia !== undefined && isCardAccount) {
+    exitWithError(t('errorAccrualDateOnCard'));
+  }
+  checkRequiredFields(settings, entryFields, { tipo, isCard: isCardAccount });
   const unconfirmed = Boolean(options.pending || options.scheduled);
   if (options.scheduled) warnScheduledAlias();
   if (isCardAccount && (unconfirmed || options.confirmed)) {
@@ -194,6 +204,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     transferencia: destinationId !== null,
     conciliado,
     dataEfetiva: hasEffective ? dateStr : null,
+    ...entryFields,
     ...(isCardAccount && { dataCompetencia: dateStr }),
     dataPrevista: cardDueDate ?? dateStr,
     valorEfetivo: hasEffective ? effectiveValue : null,

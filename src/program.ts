@@ -23,6 +23,7 @@ const COMMANDS: ReadonlyArray<readonly [name: string, load: CommandLoader]> = [
   ['accounts', async () => (await import('./commands/accounts/index.js')).accountsCommand],
   ['tags', async () => (await import('./commands/tags.js')).tagsCommand],
   ['rules', async () => (await import('./commands/rules.js')).rulesCommand],
+  ['settings', async () => (await import('./commands/settings.js')).settingsCommand],
   ['entries', async () => (await import('./commands/entries/index.js')).entriesCommand],
   ['cards', async () => (await import('./commands/cards.js')).cardsCommand],
   ['sync', async () => (await import('./commands/sync/index.js')).syncCommand],

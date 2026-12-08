@@ -46,6 +46,12 @@ export const enResources: typeof SectionType = {
   rulesHeader: (count) => `Fill rules (${count})`,
   labelKeywords: () => 'Keywords',
 
+  // --- Usage settings ------------------------------------------------------------
+  settingsDescription: () => "The account's usage settings (read only), as the web keeps them",
+  settingsHeader: (count) => `Usage settings (${count})`,
+  labelSetting: () => 'Setting',
+  errorUsageSettingsShape: () => 'The API did not answer the usage settings as an object.',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Manage tags',
   tagsListDescription: () => 'List all tags',

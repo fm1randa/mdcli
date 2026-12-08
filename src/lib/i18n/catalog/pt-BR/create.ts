@@ -38,6 +38,22 @@ export const ptBREntriesCreate = {
     'Transferências: ID da meta de economia ativa a ligar (aporte quando a conta de destino é da meta, resgate quando é a de origem)',
   entriesCreateDryRunOption: () => 'Mostrar o payload sem gravar. Só lê a API',
   entriesCreateDryRunNote: () => 'Simulação: nada foi gravado.',
+  entriesDocumentOption: () => 'Número de documento do lançamento',
+  entriesContactOption: () => 'ID do contato do lançamento',
+  entriesCostCenterOption: () => 'ID do centro (de custo ou lucro) do lançamento',
+  entriesPaymentMethodOption: () => 'ID da forma de pagamento do lançamento',
+  entriesProjectOption: () => 'ID do projeto do lançamento',
+  entriesAccrualDateOption: () =>
+    'Data de competência (AAAA-MM-DD), fora de cartão de crédito (num cartão, a competência é a data da compra, --date)',
+  errorEmptyDocumentNumber: () => '--document não pode ser vazio.',
+  errorInvalidFieldId: (flag: string, input: string) => `ID inválido em ${flag}: "${input}". Use um número inteiro positivo.`,
+  errorInvalidAccrualDate: (input: string) => `Data de competência inválida: "${input}". Use AAAA-MM-DD.`,
+  errorAccrualDateOnCard: () =>
+    '--accrual-date não se aplica a cartão de crédito: a competência de uma compra é a data da compra (--date).',
+  errorRequiredEntryFields: (flags: string) =>
+    `As configurações de utilização da conta exigem estes campos no lançamento: ${flags}. Informe-os ou desligue a exigência em Configurações > Campos obrigatórios no web.`,
+  errorSubcategoryRequired: (name: string, id: number) =>
+    `A categoria "${name}" (${id}) é uma categoria pai, e as configurações de utilização exigem subcategoria (Uso obrigatório de subcategorias). Use uma das subcategorias dela.`,
   errorSavingsGoalOnlyTransfers: () => '--savings-goal só se aplica a transferências (-T transfer --to-account).',
   errorInvalidSavingsGoal: (input: string) => `ID de meta de economia inválido: ${input}`,
   errorSavingsGoalNotFound: (id: number) => `Meta de economia ${id} não encontrada.`,
