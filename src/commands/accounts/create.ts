@@ -2,7 +2,8 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchAccounts, createAccount } from '../../lib/api.js';
+import { fetchAccounts, createAccount, fetchDefaultCurrency } from '../../lib/api.js';
+import { loadCurrencySymbol } from '../../lib/currencies.js';
 import type { AccountMeta, CreateAccountPayload } from '../../types/index.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { parseId } from '../../utils/parse.js';
@@ -45,8 +46,8 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
   const form = parseAccountForm(options);
   // A new account has no stored balance, so the sign is checked before any request.
   const saldoInicial = signedBalance(form, 0);
-  const currency = options.currency !== undefined ? parseId(options.currency) : 1;
-  if (currency === undefined) {
+  const picked = options.currency !== undefined ? parseId(options.currency) : null;
+  if (picked === undefined) {
     exitWithError(t('errorInvalidCurrency'));
   }
 
@@ -55,6 +56,9 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
   if (!accountType) {
     exitWithError(t('errorUnknownAccountType', options.type));
   }
+
+  // The web's new account form starts with the user's default currency (mdb.js 8548).
+  const currency = picked ?? (await fetchDefaultCurrency());
 
   // The web form starts at 1 and takes the type's liquidez when the type has one.
   const liquidity = liquidityFor(form, !!accountType.grupobp, accountType.nome) ?? accountType.liquidez ?? 1;
@@ -73,6 +77,8 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
     payload.banco = options.bank;
   }
 
+  // Read before the write, so a failed read cannot fail a run that already saved.
+  const symbol = options.json ? '' : await loadCurrencySymbol(currency);
   const account = await createAccount(payload);
 
   if (options.json) {
@@ -86,5 +92,5 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
   if (account.banco) {
     console.log(`  ${chalk.gray(`${t('labelBank')}:`)} ${account.banco.nome}`);
   }
-  console.log(`  ${chalk.gray(`${t('labelBalance')}:`)} ${formatCurrency(account.saldoInicial)}`);
+  console.log(`  ${chalk.gray(`${t('labelBalance')}:`)} ${formatCurrency(account.saldoInicial, symbol)}`);
 }

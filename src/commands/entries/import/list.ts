@@ -1,5 +1,6 @@
 import { fetchBankTransactions, fetchImportCandidates, fetchImportDuplicates, isCreditCard } from '../../../lib/api.js';
 import type { Account } from '../../../types/index.js';
+import { loadAccountSymbol } from '../../../lib/currencies.js';
 import { exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
 import { ownDueDate } from '../card-invoice.js';
@@ -46,7 +47,7 @@ export async function listAction(options: ImportListOptions): Promise<void> {
     console.log(JSON.stringify(document, null, 2));
     return;
   }
-  printStatement(document);
+  printStatement(document, await loadAccountSymbol(document.account.id, loaded.account && [loaded.account]));
   for (const note of settingNotes(loaded.preferences)) logger.info(note);
 }
 

@@ -1,7 +1,8 @@
 import chalk from 'chalk';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchEntry } from '../../lib/api.js';
+import { fetchAccounts, fetchEntry } from '../../lib/api.js';
+import { loadAccountSymbol } from '../../lib/currencies.js';
 import { normalizeEntry } from '../../lib/normalize.js';
 import { formatStatus, formatType } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
@@ -34,11 +35,12 @@ export async function showAction(id: string, options: ShowOptions): Promise<void
     return;
   }
 
-  const names = await loadNames({ tags: entry.tagIds.length > 0 });
+  const accounts = (await fetchAccounts()).items;
+  const names = await loadNames({ tags: entry.tagIds.length > 0, accounts });
   const rows: [string, string | number][] = [
     [t('labelId'), entry.id],
     [t('labelDescription'), entry.description],
-    [t('labelValue'), formatCurrency(entry.value)],
+    [t('labelValue'), formatCurrency(entry.value, await loadAccountSymbol(entry.accountId, accounts))],
     [t('labelType'), formatType(entry.type)],
     [t('labelStatus'), formatStatus(entry.status)],
     [t('labelPlannedDate'), entry.date],

@@ -14,7 +14,8 @@ export function nothingNewMessage(document: ImportDocument): string {
   return `${none}${t('importNothingNewHint', floor)}`;
 }
 
-export function printStatement(document: ImportDocument): void {
+/** `symbol`, the currency symbol of the statement's account. */
+export function printStatement(document: ImportDocument, symbol: string): void {
   if (document.transactions.length === 0) {
     logger.info(nothingNewMessage(document));
     return;
@@ -39,7 +40,7 @@ export function printStatement(document: ImportDocument): void {
     table.push([
       cell(bankTransaction.id),
       cell(bankTransaction.date),
-      cell(bankTransaction.value, formatCurrency),
+      cell(bankTransaction.value, (value) => formatCurrency(value, symbol)),
       cell(bankTransaction.bankDescription),
       cell(categoryLabel(bankTransaction.suggestedCategory, bankTransaction.transferAccount)),
       cell(bankTransaction.suggestedDescription),

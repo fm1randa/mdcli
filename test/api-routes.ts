@@ -13,6 +13,7 @@ import type {
   ConnectionsResponse,
   CreateEntryResponse,
   CreateTagResponse,
+  Currency,
   EntriesResponse,
   Entry,
   FirstInvoiceResponse,
@@ -47,6 +48,7 @@ export interface ApiResponses {
   'GET /v1/frontend/sessao': SessionResponse;
   'GET /v1/cadastros/contas': AccountsResponse;
   'POST /v1/cadastros/contas': Account;
+  'GET /v1/cadastros/contas/moedas': Currency[];
   [route: `PUT /v1/cadastros/contas/${number}`]: Account;
   [route: `DELETE /v1/cadastros/contas/${number}`]: null;
   'GET /v1/cadastros/categorias': CategoriesResponse;

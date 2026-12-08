@@ -2,7 +2,7 @@
 // Uses the same fixtures as the unit tests; never touches the real API.
 import type { Account, AccountsResponse, CategoriesResponse, TagsResponse } from '../src/types/index.js';
 import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, CURRENCIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
 import { rulesRoute } from './mock-rules.js';
 import { settingsRoute, validatePasswordRoute } from './mock-settings.js';
@@ -23,6 +23,7 @@ const MOCK_LATEST_TAG = 'v2099.1.1';
 const LATEST_RELEASE_PATH = '/github/repos/fm1randa/mdcli/releases/latest';
 
 const ACCOUNTS_PATH = '/api/v1/cadastros/contas';
+const CURRENCIES_PATH = '/api/v1/cadastros/contas/moedas';
 const CATEGORIES_PATH = '/api/v1/cadastros/categorias';
 const TAGS_PATH = '/api/v1/cadastros/tags';
 const NEW_ACCOUNT_ID = 2001;
@@ -155,6 +156,9 @@ const server = Bun.serve({
     if (req.headers.get('Mdapikey') !== 'verify-key') {
       return unauthorized();
     }
+    if (url.pathname === CURRENCIES_PATH && req.method === 'GET') {
+      return json<'GET /v1/cadastros/contas/moedas'>(CURRENCIES_RESPONSE);
+    }
     if (url.pathname === ACCOUNTS_PATH || url.pathname.startsWith(`${ACCOUNTS_PATH}/`)) {
       return accountsRoute(req, url.pathname);
     }
@@ -189,7 +193,7 @@ const server = Bun.serve({
       const goals = goalsRoute(req.method, url);
       if (goals) return goals;
     }
-    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? rulesRoute(req.method, url.pathname) ?? settingsRoute(req.method, url.pathname) ?? sessionRoute(req.method, url.pathname) ?? notFound();
+    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? rulesRoute(req.method, url.pathname) ?? settingsRoute(req.method, url.pathname) ?? sessionRoute(req.method, url) ?? notFound();
   },
 });
 

@@ -6,21 +6,34 @@ function brl(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/** The symbol of BRL, the currency the format below is written in. */
+export const BRL_SYMBOL = 'R$';
+
+/**
+ * The BRL format with `symbol` in place of R$, so BRL keeps its format and another currency shows
+ * its own symbol, as the web's `currency` filter with `moeda` does. An empty symbol (a currency
+ * the list lacks, which the web's filter prints as '') leaves the number alone.
+ */
+function inCurrency(value: number, symbol: string): string {
+  const text = brl(value);
+  return symbol === BRL_SYMBOL ? text : text.replace(/R\$\s/u, () => (symbol ? `${symbol}\u00a0` : ''));
+}
+
 function colored(value: number, text: string): string {
   return value >= 0 ? chalk.green(text) : chalk.red(text);
 }
 
-/** R$ with its sign (-R$ 12,50), green when >= 0 and red otherwise. */
-export function formatCurrency(value: number): string {
-  return colored(value, brl(value));
+/** The currency `symbol` with its sign (-R$ 12,50), green when >= 0 and red otherwise. */
+export function formatCurrency(value: number, symbol: string): string {
+  return colored(value, inCurrency(value, symbol));
 }
 
 /**
- * R$ without the sign, colored by it. Only where the magnitude is the point:
+ * The currency `symbol` without the sign, colored by it. Only where the magnitude is the point:
  * the Income and Expenses columns of entries summary.
  */
-export function formatMagnitude(value: number): string {
-  return colored(value, brl(Math.abs(value)));
+export function formatMagnitude(value: number, symbol: string): string {
+  return colored(value, inCurrency(Math.abs(value), symbol));
 }
 
 /**

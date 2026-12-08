@@ -7,6 +7,7 @@ import { calendarDay, getCurrentMonthRange, isCalendarDate } from '../../lib/dat
 import type { AccountWithBalance } from '../../types/index.js';
 import { formatStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { loadCurrencySymbols } from '../../lib/currencies.js';
 import { cell } from '../../utils/text.js';
 import { newTable } from '../../utils/table.js';
 
@@ -40,6 +41,8 @@ export async function listAction(options: { json?: boolean; active?: boolean; at
     return;
   }
 
+  // Each figure in its account's currency, as the web's moedaConta filter (mdb.js 19072-19077).
+  const symbolOf = await loadCurrencySymbols(items.map((a) => a.moeda));
   const table = newTable({
     head: [
       t('labelId'),
@@ -54,15 +57,17 @@ export async function listAction(options: { json?: boolean; active?: boolean; at
     style: { head: ['cyan'] },
   });
 
-  for (const acc of accounts) {
+  for (const [i, acc] of accounts.entries()) {
+    const symbol = symbolOf(items[i].moeda);
+    const money = (value: number) => formatCurrency(value, symbol);
     table.push([
       acc.id.toString(),
       acc.name,
       acc.type,
       cell(acc.bank),
-      cell(acc.balance, formatCurrency),
-      cell(acc.projectedBalance, formatCurrency),
-      cell(acc.bankBalance, (balance) => `${formatCurrency(balance)}${acc.bankBalanceDate ? chalk.gray(` (${acc.bankBalanceDate})`) : ''}`),
+      cell(acc.balance, money),
+      cell(acc.projectedBalance, money),
+      cell(acc.bankBalance, (balance) => `${money(balance)}${acc.bankBalanceDate ? chalk.gray(` (${acc.bankBalanceDate})`) : ''}`),
       formatStatus(acc.active, acc.closed),
     ]);
   }
