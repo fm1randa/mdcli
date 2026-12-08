@@ -26,8 +26,8 @@ function hasWebBalance(account: Account, currency: number | undefined, restricte
  * restricted when its id is in usuario.permissoes.restricoes.contas, which may
  * hold the id as a number or a string; without that list no account is.
  */
-function accountRestriction(config: WebConfig | null): (id: number) => boolean {
-  const user = asRecord(config?.usuario);
+function accountRestriction(config: WebConfig): (id: number) => boolean {
+  const user = asRecord(config.usuario);
   const ids = asRecord(asRecord(asRecord(user?.permissoes)?.restricoes))?.contas;
   if (!Array.isArray(ids)) return () => false;
   return (id) => ids.some((restricted) => idOrNull(restricted) === id);
@@ -48,7 +48,7 @@ export async function fetchWebBalances(
   accounts: Account[],
   end: string,
   preferences: () => Promise<EntriesPreferences>,
-  config: () => Promise<WebConfig | null>
+  config: () => Promise<WebConfig>
 ): Promise<AccountBalanceSum[]> {
   if (!accounts.some((a) => hasWebBalance(a, undefined, () => false))) return [];
   const [prefs, mdconfig] = await Promise.all([preferences(), config()]);

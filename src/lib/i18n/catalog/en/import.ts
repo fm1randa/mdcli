@@ -187,8 +187,6 @@ export const enImport: typeof SectionType = {
     `${prefix} (entry ${entryId}) is already reconciled: ` +
     'the web only overwrites entries that are not reconciled, so it keeps its fields.',
   importOverwrittenHeader: () => 'Overwritten by the bank',
-  importOverwriteUnavailable: () =>
-    'The overwrite preferences could not be read, so the web default applies: linked entries keep their fields.',
   importOverwriteOn: (fields, origin) =>
     `Overwrite on${origin}: linked entries that are not reconciled take the bank transaction's ${fields}.`,
   importOverwriteOff: (fields, origin) =>

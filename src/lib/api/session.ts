@@ -7,10 +7,10 @@ import { request } from './request.js';
 import { fetchAccounts } from './registry.js';
 
 // Read once per run: the entries preferences, the account restrictions and the import overwrite preference share it.
-let webConfig: Promise<WebConfig | null> | null = null;
+let webConfig: Promise<WebConfig> | null = null;
 
-/** The web's window.mdconfig, or null when the session state cannot give it (src/lib/web-session.ts). */
-export function fetchWebConfig(): Promise<WebConfig | null> {
+/** The web's window.mdconfig; rejects when the session state cannot give it (src/lib/web-session.ts). */
+export function fetchWebConfig(): Promise<WebConfig> {
   return (webConfig ??= loadWebConfig((endpoint) => request('GET', endpoint), getAuth()?.uid));
 }
 

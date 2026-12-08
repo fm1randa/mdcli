@@ -58,11 +58,10 @@ export const DEFAULT_PREFERENCES: ImportPreferences = {
 /**
  * The saved import preferences, read like the web: getConfig merges each saved key over the default
  * (mdb.js 49696-49701), and the web tests each value for truthiness. A key never saved keeps the
- * default and says so. Without the session state (src/lib/web-session.ts) every setting is the default.
+ * default and says so. A session state that cannot be read (src/lib/web-session.ts) rejects (#407).
  */
 export async function readImportPreferences(): Promise<ImportPreferences> {
   const mdconfig = await fetchWebConfig();
-  if (mdconfig === null) return DEFAULT_PREFERENCES;
   const usuario = asRecord(mdconfig.usuario);
   const mdweb = asRecord(asRecord(usuario?.config)?.mdweb);
   const linking = asRecord(mdweb?.v2_conciliacao) ?? {};

@@ -170,9 +170,6 @@ function fieldText(key: keyof OverwrittenFields, value: OverwrittenFields[keyof 
  * (partials/importacao__v2-importacao-confirmar.html, line 1, `tipoArquivo != 'ofx'`).
  */
 function overwriteNotes(overwrite: RunDocument['overwrite']): string[] {
-  if (overwrite.valueSource === 'default' && overwrite.descriptionSource === 'default') {
-    return [t('importOverwriteUnavailable')];
-  }
   const fields = t('importOverwriteFields');
   return [
     overwrite.value

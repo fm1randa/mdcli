@@ -186,8 +186,6 @@ export const ptBRImport = {
     `${prefix} (lançamento ${entryId}) já está conciliado: ` +
     'o app web só sobrescreve lançamentos não conciliados, então ele mantém seus campos.',
   importOverwrittenHeader: () => 'Sobrescritos pelo banco',
-  importOverwriteUnavailable: () =>
-    'As preferências de sobrescrita não puderam ser lidas, então vale o padrão do app web: os lançamentos vinculados mantêm seus campos.',
   importOverwriteOn: (fields: string, origin: string) =>
     `Sobrescrita ligada${origin}: os lançamentos vinculados que não estão conciliados recebem ${fields} da transação bancária.`,
   importOverwriteOff: (fields: string, origin: string) =>
