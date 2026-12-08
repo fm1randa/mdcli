@@ -23,8 +23,11 @@ updates:
           - patch
     ignore:
       # typescript-eslint (lint step of verify.sh) does not support TS 7 yet
-      # ("typescript-eslint does not support TS 7.0", #89). Drop this entry
-      # once a typescript-eslint release lists TS 7 in its peer range.
+      # (#89): as of 8.75 its `typescript` peer range is still ">=4.8.4
+      # <6.1.0". typescript-estree's optional `@typescript/native` peer (an
+      # alias for TS >=7.1 prereleases) does not cover the `typescript`
+      # package this repo installs. Drop this entry once a typescript-eslint
+      # release lists TS 7 in its `typescript` peer range.
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
