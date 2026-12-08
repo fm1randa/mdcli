@@ -5,6 +5,12 @@
 /** Per-test and per-hook timeout of every `bun test` run; test/setup.ts applies it. */
 export const TEST_TIMEOUT_MS = 20_000;
 
+/**
+ * Past bun's 5 s default test timeout and within TEST_TIMEOUT_MS: a probe that
+ * runs this long passes only when its file got the suite deadline (#379, #413).
+ */
+export const PAST_BUN_DEFAULT_MS = 5_500;
+
 /** Half a test. waitFor's deadline and the terminal exit race. */
 export const POLL_DEADLINE_MS = TEST_TIMEOUT_MS / 2;
 

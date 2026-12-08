@@ -25,6 +25,11 @@ function onDisk(path: string): string | undefined {
 
 export type SharedEslint = Pick<ESLint, 'lintText' | 'calculateConfigForFile'>;
 
+/** The paths a test changed that the next restoreFromDisk lints back, so a later file can see none is left. */
+export function pendingRestores(): string[] {
+  return [...dirty];
+}
+
 /** Lints every path a test changed back to its text on disk. */
 export async function restoreFromDisk(): Promise<void> {
   for (const path of [...dirty]) {

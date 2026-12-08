@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { restoreFromDisk, sharedEslint } from './eslint-shared.js';
+import { run, type RunResult } from './run.js';
 
 const eslint = sharedEslint();
+const ROOT = join(import.meta.dir, '..');
 
 // A snippet whose verdict depends on the types of src/types/index.ts: while
 // EntryId resolves, assigning `ref` is clean; once that file's types are gone,
@@ -13,6 +17,13 @@ async function probe(): Promise<string[]> {
   return result.messages.map((m) => `${m.ruleId}:${m.line}`);
 }
 
+/** A child `bun test` of the probes without isolation, as `bun run test:rules` runs the rule tests. */
+async function bunTestShared(...files: string[]): Promise<RunResult & { output: string }> {
+  const { BUN_TEST_WORKER_ID: _worker, ...env } = process.env;
+  const result = await run([process.execPath, 'test', '--no-isolate', ...files], { cwd: ROOT, env });
+  return { ...result, output: `${result.stdout}\n${result.stderr}` };
+}
+
 describe('the shared ESLint of the rule tests', () => {
   test('lints a file a test changed back to its text on disk, so the next file sees the real types', async () => {
     expect(await probe()).toEqual([]);
@@ -21,5 +32,29 @@ describe('the shared ESLint of the rule tests', () => {
     expect(await probe()).toEqual(['@typescript-eslint/no-unsafe-assignment:3']);
     await restoreFromDisk();
     expect(await probe()).toEqual([]);
+  });
+
+  // #413: the test above restores by hand. These run two files in one worker without isolation, as
+  // test:rules does, and the second file sees what the first file's sharedEslint() left it.
+  test('restores in the afterAll it registers, so a later file starts with nothing changed', async () => {
+    const result = await bunTestShared('./test/probes/eslint-shared-dirty.ts', './test/probes/eslint-shared-clean.ts');
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.output).toContain(' 2 pass\n 0 fail\n');
+  });
+
+  test('gives every file the suite deadline, which a run without isolation sets only for its first file (#379)', async () => {
+    const result = await bunTestShared('./test/probes/isolate-first.ts', './test/probes/eslint-shared-deadline.ts');
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.output).toContain(' 2 pass\n 0 fail\n');
+  });
+
+  test('is the ESLint of every rule test file, called once at the top of each', () => {
+    const files = readdirSync(import.meta.dir).filter((name) => /^eslint-.*\.test\.ts$/.test(name));
+    const unshared = files.filter((name) => {
+      const text = readFileSync(join(import.meta.dir, name), 'utf8');
+      return !/^const eslint = sharedEslint\(\);$/m.test(text) || /new ESLint\(/.test(text);
+    });
+    expect(files.length).toBeGreaterThan(1);
+    expect(unshared).toEqual([]);
   });
 });

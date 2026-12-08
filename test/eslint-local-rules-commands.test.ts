@@ -88,6 +88,9 @@ describe('local/no-registry-name-resolution', () => {
     'a message with a name from a Map compared': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = t('x', names.get(1)) === input;",
     'a destructured nome returned': 'export function nameOf({ nome }: Account): string {\n  return nome;\n}',
     'a Set of names from a Map': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const known = new Set(names.values()).has(input);',
+    // #413: the test of a `&&` or a ternary reads the name, it does not carry it to the stored value.
+    'the left of && in a stored value': 'export const rows = items.map((a) => ({ id: a.id, shown: a.nome && input }));',
+    'a ternary test in a stored value': "export const rows = items.map((a) => ({ id: a.id, shown: a.nome ? input : '-' }));",
   };
   for (const [name, code] of Object.entries(copies)) {
     test(`fires on ${name}, and not in the owner`, async () => {
@@ -128,12 +131,27 @@ describe('local/no-registry-name-resolution', () => {
     'a record passed whole and a typed callback': 'declare function show(a: Account): string;\nexport const shown = items.filter((a: Account) => a.status).map((a) => show(a));',
     'a list of records passed to a generic': 'declare function first<R extends { nome: string }>(xs: readonly R[]): R | undefined;\nexport const head = first(tags);',
     'a name from a Map pushed to a row': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const row: string[] = [];\nrow.push(names.get(1) ?? '-');",
+    // #413: the right of a `&&` and a ternary branch carry the name to the stored value.
+    'the right of && in a stored value': 'export const rows = items.map((a) => ({ id: a.id, name: a.status && a.nome }));',
+    'a ternary branch in a stored value': "export const rows = items.map((a) => ({ id: a.id, name: a.status ? a.nome : '-' }));",
   };
   for (const [name, code] of Object.entries(displays)) {
     test(`does not fire on ${name}`, async () => {
       expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([]);
     });
   }
+
+  // #413: only the comparator itself is a sort; a function nested in it compares names like any other code.
+  test('fires on both names compared in a function nested in a sort comparator', async () => {
+    const code = 'export const sorted = items.toSorted((a, b) => [0].map(() => (a.nome < b.nome ? -1 : 1))[0]!);';
+    expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([RULE, RULE]);
+  });
+
+  // #413: RecordName is the brand src/types/record-name.ts declares, not any branded string of a type named Account.
+  test('does not fire on a local type named Account whose name carries a brand of its own', async () => {
+    const code = "interface Account { id: number; nome: string & { readonly mark: true } }\ndeclare const items: Account[];\ndeclare const input: string;\nexport const id = items.find((a) => a.nome === input)?.id;";
+    expect(await localRules(code, COMMAND)).toEqual([]);
+  });
 });
 
 describe('local/no-ambient-clock', () => {
