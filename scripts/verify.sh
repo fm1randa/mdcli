@@ -199,6 +199,9 @@ cleanup() {
   for pid in "$MOCK_SERVER_PID" "$MOCK_PID"; do
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && kill "$pid" 2>/dev/null
   done
+  # Reap the killed job here, with stderr closed: otherwise bash reports it
+  # on its own stderr as it exits ("Terminated: 15" on macOS, #415).
+  [ -n "$MOCK_PID" ] && wait "$MOCK_PID" 2>/dev/null
   rm -rf "$SANDBOX"
 }
 trap cleanup EXIT
