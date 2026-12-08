@@ -6,7 +6,8 @@ export const GOALS_TODAY = '2026-11-23';
 
 /** What a movement carries besides its date and value: the API sends every field below on each item. */
 interface MovementExtras {
-  parcela?: string | null;
+  /** A one-off movement omits the key, as the real API does. */
+  parcela?: string;
   observacoes?: string;
   ndocumento?: string;
   tags?: number[];
@@ -29,7 +30,7 @@ function movement(id: number, goal: number, date: string, valor: number, conta: 
     dataEfetiva: date,
     dataCompetencia: date,
     dataCriacao: `${date}T09:30:00`,
-    parcela: extras.parcela ?? null,
+    ...(extras.parcela !== undefined && { parcela: extras.parcela }),
     status: 'conciliado',
     conciliado: true,
     exibirCp: false,
