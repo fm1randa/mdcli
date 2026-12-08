@@ -164,13 +164,25 @@ start_step "knip"      bun run knip
 # ESLint and its TypeScript program in a single --no-isolate worker (#401).
 start_step "test unit"  bun run test:unit
 start_step "test rules" bun run test:rules
-# Audit: high/critical in runtime dependencies fails; in dev only warns.
+# Audit: high/critical in runtime dependencies fails. In dev, any advisory
+# whose fix fits the declared ranges fails too: Dependabot does not bump
+# transitive packages, so only the lockfile can take the fix (#415). A dev
+# advisory with no fix inside the ranges only warns.
 # `bun audit --prod` (honored by bun 1.4.2 though absent from --help) audits
 # only the "dependencies" graph.
 audit_deps() {
   bun audit --prod --audit-level=high || return 1
+  local plan
+  plan=$(bun audit fix --dry-run --json) || { echo "bun audit fix --dry-run falhou"; return 1; }
+  bun -e '
+    const plan = JSON.parse(process.argv[1]);
+    if (plan.fixes.length === 0) process.exit(0);
+    for (const fix of plan.fixes) console.log(`${fix.name} ${fix.from} -> ${fix.to}`);
+    console.log("correção disponível dentro do range; rode `bun audit fix` e confira o bun.lock");
+    process.exit(1);
+  ' "$plan" || return 1
   bun audit --audit-level=high >/dev/null 2>&1 \
-    || echo "⚠ audit: vulnerabilidade high/critical em devDependencies (aviso, não reprova); rode \`bun audit\`"
+    || echo "⚠ audit: vulnerabilidade high/critical em devDependencies sem correção no range (aviso, não reprova); rode \`bun audit\`"
   return 0
 }
 step "audit"     audit_deps
