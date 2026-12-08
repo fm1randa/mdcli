@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ bb22669 (base: bb22669288c42d76fed58b2137248b9db18c0277; readme-blob: e8af160a6362b6465be774222b42ed771461b3dd); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ a107f14 (base: a107f14f53175ccaa4b0dad120624662ab99a6d6; readme-blob: 7484a70f6939896d9ca89b5e265982396072fcea); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -216,7 +216,8 @@ mdcli accounts create --name "Conta Teste" --type "Conta Corrente" --bank teste 
 # else available; not for cards)
 mdcli accounts create --name "Empréstimo" --type "Conta Corrente" --balance 500 --debtor --balance-date 2026-10-01 --liquidity future
 
-# --currency picks the currency by ID (default 1, BRL); also on update
+# --currency picks the currency by ID (default: the user's default currency, as
+# in the web); also on update. Figures show the symbol of each account's currency
 mdcli accounts create --name "Conta em outra moeda" --type "Conta Corrente" --currency <id>
 
 # Update an account (only the fields you pass are changed)

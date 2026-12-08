@@ -1,4 +1,4 @@
-import type { CategoriesResponse, Category, CreateCategoryPayload, UpdateCategoryPayload, AccountsResponse, TagsResponse, CardPlastic, Account, CreateAccountPayload, UpdateAccountPayload, CreateTagPayload, CreateTagResponse } from '../../types/index.js';
+import type { CategoriesResponse, Category, CreateCategoryPayload, UpdateCategoryPayload, AccountsResponse, TagsResponse, CardPlastic, Account, CreateAccountPayload, UpdateAccountPayload, CreateTagPayload, CreateTagResponse, Currency } from '../../types/index.js';
 import { request } from './request.js';
 
 // Cadastros: categories, accounts, tags and card plastics.
@@ -33,6 +33,11 @@ export async function updateAccount(id: number, payload: UpdateAccountPayload): 
 
 export async function deleteAccount(id: number): Promise<void> {
   return request<void>('DELETE', `/v1/cadastros/contas/${id}`);
+}
+
+/** The currencies an account can use; the web loads them once (moedaService.carregarDisponiveis). */
+export async function fetchCurrencies(): Promise<Currency[]> {
+  return request<Currency[]>('GET', '/v1/cadastros/contas/moedas');
 }
 
 export function isCreditCard(account: Account): boolean {

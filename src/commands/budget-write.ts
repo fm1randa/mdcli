@@ -6,7 +6,8 @@ import { formatCurrency } from '../utils/currency.js';
 import { parseAmount } from '../utils/parse.js';
 import { t } from '../lib/i18n/index.js';
 import { isYearMonth, monthRange, today } from '../lib/dates.js';
-import { fetchCategories, saveBudgetGoals } from '../lib/api.js';
+import { fetchCategories, fetchViewCurrency, saveBudgetGoals } from '../lib/api.js';
+import { loadCurrencySymbol } from '../lib/currencies.js';
 import { ApiError } from '../lib/api-error.js';
 import { resolveReferenceOrExit } from '../lib/reference.js';
 import { loadBudget } from '../lib/budget.js';
@@ -65,12 +66,14 @@ async function writeBudget(options: WriteFlags, value: number): Promise<void> {
   });
 
   const payload = buildSavePayload(write);
+  // The goal in the currency the budget is read in (moedaService.moeda), as `budget` shows it.
+  const symbol = await loadCurrencySymbol(await fetchViewCurrency());
   if (options.dryRun) {
-    printPlan(write, payload, true, options.json === true);
+    printPlan(write, payload, true, options.json === true, symbol);
     return;
   }
   if (options.json && !options.dangerouslySkipConfirmation) exitWithError(t('errorBudgetJsonNeedsSkip'));
-  if (!options.dangerouslySkipConfirmation) await confirm(write);
+  if (!options.dangerouslySkipConfirmation) await confirm(write, symbol);
   try {
     await saveBudgetGoals(payload);
   } catch (error) {
@@ -78,7 +81,7 @@ async function writeBudget(options: WriteFlags, value: number): Promise<void> {
     if (words) exitWithError(words.join('\n'));
     throw error;
   }
-  printPlan(write, payload, false, options.json === true);
+  printPlan(write, payload, false, options.json === true, symbol);
 }
 
 /** The write, and the category catalog it was resolved against, so the month reads reuse it. */
@@ -104,16 +107,16 @@ async function resolveGoalCategory(input: string, items: Category[]): Promise<Go
   };
 }
 
-async function confirm(write: GoalWrite): Promise<void> {
+async function confirm(write: GoalWrite, symbol: string): Promise<void> {
   const question = write.value === 0
     ? t('confirmBudgetRemove', write.category.name, write.category.id, monthsOf(write))
-    : t('confirmBudgetSet', write.category.name, write.category.id, formatCurrency(write.value), monthsOf(write));
+    : t('confirmBudgetSet', write.category.name, write.category.id, formatCurrency(write.value, symbol), monthsOf(write));
   if (await promptConfirmation(question)) return;
   logger.info(t('budgetWriteCancelled'));
   await exitAfterFlush(0);
 }
 
-function printPlan(write: GoalWrite, payload: BudgetGoalSave, dryRun: boolean, json: boolean): void {
+function printPlan(write: GoalWrite, payload: BudgetGoalSave, dryRun: boolean, json: boolean, symbol: string): void {
   if (json) {
     console.log(JSON.stringify(dryRun ? payload : savedBody(write), null, 2));
     return;
@@ -124,12 +127,12 @@ function printPlan(write: GoalWrite, payload: BudgetGoalSave, dryRun: boolean, j
   if (dryRun) {
     logger.info(write.value === 0
       ? t('budgetDryRunRemove', name, id, months)
-      : t('budgetDryRunSet', name, id, formatCurrency(write.value), months));
+      : t('budgetDryRunSet', name, id, formatCurrency(write.value, symbol), months));
     return;
   }
   logger.success(write.value === 0
     ? t('budgetRemoveDone', name, id, months)
-    : t('budgetSetDone', name, id, formatCurrency(write.value), months));
+    : t('budgetSetDone', name, id, formatCurrency(write.value, symbol), months));
 }
 
 function savedBody(write: GoalWrite): { saved: true; categoryId: number; tipo: 'd' | 'r'; meta: number; months: readonly string[] } {

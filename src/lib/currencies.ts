@@ -1,0 +1,38 @@
+import type { Account, Currency } from '../types/index.js';
+import { BRL_SYMBOL } from '../utils/currency.js';
+import { fetchAccounts, fetchCurrencies } from './api/registry.js';
+
+/** BRL, the currency the web falls back to when the user has none (`utilizacao.moeda || 1`, mdb.js 19065). */
+export const DEFAULT_CURRENCY = 1;
+
+/** The symbol the web's `moeda` filter shows for a currency ID; '' for one the list lacks, as in the web. */
+export type SymbolOf = (currency: number) => string;
+
+// Read once per run, as moedaService loads the list once.
+let currencies: Promise<Currency[]> | null = null;
+
+/**
+ * The symbols of the currencies `used`: BRL alone keeps its R$ without a request, any other
+ * currency reads the list the web reads (GET /cadastros/contas/moedas, mdb.js 17302).
+ */
+export async function loadCurrencySymbols(used: Iterable<number>): Promise<SymbolOf> {
+  if ([...used].every((id) => id === DEFAULT_CURRENCY)) return (id) => (id === DEFAULT_CURRENCY ? BRL_SYMBOL : '');
+  const symbols = new Map((await (currencies ??= fetchCurrencies())).map((c) => [c.id, c.simbolo]));
+  return (id) => symbols.get(id) ?? '';
+}
+
+/** The symbol of one currency, for figures that all belong to one account. */
+export async function loadCurrencySymbol(currency: number): Promise<string> {
+  return (await loadCurrencySymbols([currency]))(currency);
+}
+
+/** Each account's currency by ID, as the web's moedaConta filter reads it: an account it does not know is BRL (mdb.js 19072-19077). */
+export function accountCurrencies(accounts: readonly Account[]): (accountId: number) => number {
+  const byId = new Map(accounts.map((account) => [account.id, account.moeda]));
+  return (accountId) => byId.get(accountId) ?? DEFAULT_CURRENCY;
+}
+
+/** The symbol of an account's currency; `accounts`, the registry when the caller already read it. */
+export async function loadAccountSymbol(accountId: number, accounts?: readonly Account[]): Promise<string> {
+  return loadCurrencySymbol(accountCurrencies(accounts ?? (await fetchAccounts()).items)(accountId));
+}

@@ -80,6 +80,11 @@ export function setEntriesPreferences(query: URLSearchParams, preferences: Entri
   }
 }
 
+/** The user's default currency, c.utilizacao.moeda; undefined when the user never saved one. */
+export async function userCurrency(config: Promise<WebConfig>): Promise<number | undefined> {
+  return sessionUser(await config).usage.moeda;
+}
+
 /**
  * Whether the user may pick the accrual regime: the web shows the cash/accrual toggle only under
  * c.utilizacao.visaoCompetencia and otherwise sends regime "ca" (relatoriosDatasource G, mdb.js 44178).

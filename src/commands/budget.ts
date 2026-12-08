@@ -1,6 +1,8 @@
 import { Command } from 'commander';
 import { action } from '../utils/action.js';
 import { formatCurrency } from '../utils/currency.js';
+import { fetchViewCurrency } from '../lib/api.js';
+import { loadCurrencySymbol } from '../lib/currencies.js';
 import { logger } from '../utils/logger.js';
 import { newTable } from '../utils/table.js';
 import { t } from '../lib/i18n/index.js';
@@ -31,14 +33,14 @@ async function parseBudgetOptions(options: BudgetOptions): Promise<{ period: Dat
   return { period: parsePeriodOptions(options, monthRange(today().slice(0, 7))), regime };
 }
 
-function money(figures: GoalFigures | null): string[] {
+function money(figures: GoalFigures | null, symbol: string): string[] {
   if (!figures) return ['—', '—', '—', '—', '—'];
   return [
-    formatCurrency(figures.goal),
-    formatCurrency(figures.confirmed.amount),
-    formatCurrency(figures.projected.amount),
-    formatCurrency(figures.confirmed.remaining),
-    formatCurrency(figures.confirmed.surplus),
+    formatCurrency(figures.goal, symbol),
+    formatCurrency(figures.confirmed.amount, symbol),
+    formatCurrency(figures.projected.amount, symbol),
+    formatCurrency(figures.confirmed.remaining, symbol),
+    formatCurrency(figures.confirmed.surplus, symbol),
   ];
 }
 
@@ -46,18 +48,19 @@ function categoryLabel(category: CategoryRef): string {
   return category.name ?? t('budgetUnknownCategory', category.id);
 }
 
-function pushKind(table: ReturnType<typeof newTable>, kindName: string, kind: KindBudget): void {
-  if (kind.general) table.push([t('budgetGeneral'), ...money(kind.general)]);
+function pushKind(table: ReturnType<typeof newTable>, kindName: string, kind: KindBudget, symbol: string): void {
+  if (kind.general) table.push([t('budgetGeneral'), ...money(kind.general, symbol)]);
   for (const line of kind.categories) {
-    table.push([categoryLabel(line.category), ...money(line.figures)]);
+    table.push([categoryLabel(line.category), ...money(line.figures, symbol)]);
     for (const child of line.subcategories) {
-      table.push([`  ${categoryLabel(child.category)}`, ...money(child.figures)]);
+      table.push([`  ${categoryLabel(child.category)}`, ...money(child.figures, symbol)]);
     }
   }
-  table.push([t('budgetTotal', kindName), ...money(kind.total)]);
+  table.push([t('budgetTotal', kindName), ...money(kind.total, symbol)]);
 }
 
-function printBudget(report: BudgetReport): void {
+/** `symbol`, the currency the budget is read in (moedaService.moeda, mdb.js 42314). */
+function printBudget(report: BudgetReport, symbol: string): void {
   const regime = t(report.regime === 'cash' ? 'budgetRegimeCash' : 'budgetRegimeAccrual');
   logger.header(t('budgetHeader', report.period.start, report.period.end, regime));
   // eslint-disable-next-line local/no-type-assertion -- Object.keys types its keys as string; budgets is keyed by BudgetKind only, and the loop keeps the report's key order.
@@ -71,7 +74,7 @@ function printBudget(report: BudgetReport): void {
       head: [t('labelCategory'), t('budgetGoal'), t('budgetConfirmed'), t('budgetProjected'), t('budgetRemaining'), t('budgetSurplus')],
       style: { head: ['cyan'] },
     });
-    pushKind(table, label, section);
+    pushKind(table, label, section, symbol);
     console.log(table.toString());
   }
 }
@@ -82,7 +85,7 @@ async function budgetAction(options: BudgetOptions): Promise<void> {
     console.log(JSON.stringify(report, null, 2));
     return;
   }
-  printBudget(report);
+  printBudget(report, await loadCurrencySymbol(await fetchViewCurrency()));
 }
 
 export const budgetCommand = new Command('budget')

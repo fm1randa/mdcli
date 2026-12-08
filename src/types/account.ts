@@ -151,3 +151,10 @@ export interface CreateAccountPayload {
  * the web sets it to undefined (a real status change other than closing).
  */
 export type UpdateAccountPayload = Omit<Account, 'banco' | 'encerrada'> & { banco?: string | 0; encerrada?: boolean };
+
+/** One currency of GET /v1/cadastros/contas/moedas, what the web's `moeda` filter reads (moedaService.disponiveis). */
+export interface Currency {
+  id: number;
+  nome: string;
+  simbolo: string;
+}

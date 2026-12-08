@@ -32,8 +32,24 @@ const SESSION_STATE: SessionResponse = {
   },
 };
 
-/** The logged-in session state, or undefined when this request is not its GET. */
-export function sessionRoute(method: string, pathname: string): Response | undefined {
-  if (method !== 'GET' || pathname !== '/api/v1/frontend/sessao') return undefined;
-  return json<'GET /v1/frontend/sessao'>(SESSION_STATE);
+/** A user whose default currency is not BRL (#419): a fake config with this uid logs in as them. */
+const DOLLAR_USER_UID = 'verify-uid-usd';
+
+const DOLLAR_USER_STATE: SessionResponse = {
+  ...SESSION_STATE,
+  payload: {
+    ngInit: {
+      ...SESSION_STATE.payload.ngInit,
+      usuario: {
+        ...SESSION_STATE.payload.ngInit.usuario,
+        conta: { config: { ...SESSION_STATE.payload.ngInit.usuario.conta?.config, moeda: 2 } },
+      },
+    },
+  },
+};
+
+/** The logged-in session state of the uid the request names, or undefined when this request is not its GET. */
+export function sessionRoute(method: string, url: URL): Response | undefined {
+  if (method !== 'GET' || url.pathname !== '/api/v1/frontend/sessao') return undefined;
+  return json<'GET /v1/frontend/sessao'>(url.searchParams.get('uid') === DOLLAR_USER_UID ? DOLLAR_USER_STATE : SESSION_STATE);
 }

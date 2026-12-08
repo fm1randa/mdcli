@@ -1,5 +1,5 @@
 import type { EntriesPage } from './api-routes.js';
-import type { Account, AccountsResponse, CardInvoiceResponse, CategoriesResponse, FirstInvoiceResponse, Category, EntriesResponse, Entry, SavingsGoal, TagsResponse } from '../src/types/index.js';
+import type { Account, AccountsResponse, CardInvoiceResponse, CategoriesResponse, FirstInvoiceResponse, Category, Currency, EntriesResponse, Entry, SavingsGoal, TagsResponse } from '../src/types/index.js';
 
 const editable = { visivel: true, acoes: { editar: true, excluir: true } };
 const locked = { visivel: true, acoes: { editar: false, excluir: false } };
@@ -168,6 +168,13 @@ export const TAG_WORK: TagsResponse[number] = { id: 501, nome: 'Trabalho', statu
 export const TAG_PERSONAL: TagsResponse[number] = { id: 502, nome: 'Pessoal', status: false, cor: '00FF00' };
 
 export const TAGS_RESPONSE: TagsResponse = [TAG_WORK, TAG_PERSONAL];
+
+/** GET /v1/cadastros/contas/moedas: BRL is 1, as the web's fallback assumes (mdb.js 19065). */
+export const CURRENCIES_RESPONSE: Currency[] = [
+  { id: 1, nome: 'Real', simbolo: 'R$' },
+  { id: 2, nome: 'Dólar', simbolo: 'US$' },
+  { id: 3, nome: 'Euro', simbolo: '€' },
+];
 
 /**
  * GET /v1/metas/economia (#340, #339), read with "today" pinned to

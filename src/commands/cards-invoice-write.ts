@@ -3,6 +3,7 @@ import { logger } from '../utils/logger.js';
 import { exitAfterFlush, exitWithError } from '../utils/action.js';
 import { promptConfirmation } from '../utils/prompt.js';
 import { formatCurrency, roundToCents } from '../utils/currency.js';
+import { loadCurrencySymbol } from '../lib/currencies.js';
 import { t } from '../lib/i18n/index.js';
 import { calendarDay, dueDateInMonth, isCalendarDate, parseInvoiceMonth, shiftDueDate } from '../lib/dates.js';
 import { closeCardInvoice, fetchCardInvoice, isCreditCard, reopenCardInvoice } from '../lib/api.js';
@@ -74,7 +75,7 @@ export async function closeInvoiceAction(_options: CloseFlags, command: Command)
   };
   const plan = body.valor === 0
     ? t('invoiceClosePlanNoPayment', card.nome, card.id, dueDate)
-    : t('invoiceClosePlan', card.nome, card.id, dueDate, formatCurrency(body.valor), body.contaT, body.data);
+    : t('invoiceClosePlan', card.nome, card.id, dueDate, formatCurrency(body.valor, await loadCurrencySymbol(card.moeda)), body.contaT, body.data);
   if (!(await allowed(options, plan, body))) return;
 
   const saved = await closeCardInvoice(card.id, body);

@@ -213,7 +213,8 @@ mdcli accounts create --name "Conta Teste" --type "Conta Corrente" --bank teste 
 # imobilizado; padrão: o do tipo, senão disponível; não vale para cartões)
 mdcli accounts create --name "Empréstimo" --type "Conta Corrente" --balance 500 --debtor --balance-date 2026-10-01 --liquidity future
 
-# --currency escolhe a moeda pelo ID (padrão 1, BRL); também no update
+# --currency escolhe a moeda pelo ID (padrão: a moeda padrão do usuário, como na
+# web); também no update. Os valores aparecem no símbolo da moeda de cada conta
 mdcli accounts create --name "Conta em outra moeda" --type "Conta Corrente" --currency <id>
 
 # Atualiza uma conta (só os campos informados são alterados)

@@ -5,6 +5,7 @@ import { promptConfirmation } from '../../utils/prompt.js';
 import { fetchEntry, deleteEntry } from '../../lib/api.js';
 import { exitAfterFlush } from '../../utils/action.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { loadAccountSymbol } from '../../lib/currencies.js';
 import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
 import { parseEntryId } from './entry-id.js';
 
@@ -28,7 +29,7 @@ export async function deleteAction(id: string, options: DeleteOptions): Promise<
     console.log(chalk.yellow(`\n${t('entriesDeleteHeader')}`));
     console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${entry.id}`);
     console.log(`  ${chalk.gray(`${t('labelDescription')}:`)} ${entry.descricao}`);
-    console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(entry.valor)}`);
+    console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(entry.valor, await loadAccountSymbol(entry.conta))}`);
     console.log(`  ${chalk.gray(`${t('labelDate')}:`)} ${entry.data}`);
     if (todos !== undefined) {
       console.log(`  ${chalk.gray(`${t('labelSeries')}:`)} ${entry.parcela}`);

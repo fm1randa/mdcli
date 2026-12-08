@@ -8,6 +8,7 @@ import { describeCategoryTypeMismatch, resolveEntryCategory } from './category.j
 import type { CreateEntryPayload } from '../../types/index.js';
 import { describeStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { loadCurrencySymbol } from '../../lib/currencies.js';
 import { getCurrentMonthRange, isCalendarDate, now, toLocalDateString } from '../../lib/dates.js';
 import { resolveCardDueDate } from './card-invoice.js';
 import { cardEntryLookup } from './card-entries.js';
@@ -220,14 +221,14 @@ export async function createAction(options: CreateOptions): Promise<void> {
     console.log(JSON.stringify(response, null, 2));
     return;
   }
-  reportCreate(response, schedule, destinationId);
+  reportCreate(response, schedule, destinationId, await loadCurrencySymbol(account.moeda));
 }
 
 export function warnScheduledAlias(): void {
   console.error(chalk.yellow('⚠'), t('warningScheduledAlias'));
 }
 
-function describeSchedule(schedule: Schedule): string {
+function describeSchedule(schedule: Schedule, symbol: string): string {
   const { agenda, parcelas } = schedule;
   const every = t('scheduleEvery', intervalLabel(agenda.intervalo), agenda.frequencia);
   if (!parcelas) {
@@ -237,17 +238,17 @@ function describeSchedule(schedule: Schedule): string {
   const first = parcelas[0].valor;
   const rest = parcelas[parcelas.length - 1].valor;
   const split = first === rest
-    ? `${parcelas.length}x ${formatCurrency(rest)}`
-    : `1x ${formatCurrency(first)} + ${parcelas.length - 1}x ${formatCurrency(rest)}`;
+    ? `${parcelas.length}x ${formatCurrency(rest, symbol)}`
+    : `1x ${formatCurrency(first, symbol)} + ${parcelas.length - 1}x ${formatCurrency(rest, symbol)}`;
   const start = agenda.inicial > 1 ? t('scheduleStartingAtInstallment', agenda.inicial) : '';
   return `${split} (${every}${start})`;
 }
 
-function reportCreate(response: ResolvedCreateEntry, schedule: Schedule | undefined, destinationId: number | null): void {
+function reportCreate(response: ResolvedCreateEntry, schedule: Schedule | undefined, destinationId: number | null, symbol: string): void {
   logger.success(t('entryCreated'));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${response.id}`);
   console.log(`  ${chalk.gray(`${t('labelDescription')}:`)} ${response.descricao}`);
-  console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(response.valor)}`);
+  console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(response.valor, symbol)}`);
   console.log(`  ${chalk.gray(`${t('labelDate')}:`)} ${response.data}`);
   if (destinationId !== null) {
     console.log(`  ${chalk.gray(`${t('labelToAccount')}:`)} ${destinationId}`);
@@ -255,6 +256,6 @@ function reportCreate(response: ResolvedCreateEntry, schedule: Schedule | undefi
   console.log(`  ${chalk.gray(`${t('labelStatus')}:`)} ${describeStatus(response.status, response.dataPrevista ?? response.data)}`);
   if (schedule) {
     const label = schedule.parcelas ? `${t('labelInstallments')}:` : `${t('labelRecurrence')}:`;
-    console.log(`  ${chalk.gray(label)} ${describeSchedule(schedule)}`);
+    console.log(`  ${chalk.gray(label)} ${describeSchedule(schedule, symbol)}`);
   }
 }
