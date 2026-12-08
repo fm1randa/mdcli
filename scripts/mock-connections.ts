@@ -15,7 +15,8 @@ const UPDATE_PATH = /^\/api\/v1\/integracao\/connection\/update\/(\d+)$/;
 const MOCK_STATUS_CHECK_WINDOW_SECONDS = 0.05;
 
 // The health fields come in the real GET's shape: ISO timestamps, a connector object and
-// `canLoadTransactions` per account. A clean run: SUCCESS, no description, every account loads.
+// `canLoadTransactions` per account. A clean run: SUCCESS, every account loads. Every real connection
+// sends a non-empty statusDescription, SUCCESS included (real use 2026-12-07).
 const LOADS = { canLoadTransactions: true, lastVerifiedAt: null };
 
 const MOCK_CONNECTIONS: ConnectionsResponse = [
@@ -23,7 +24,7 @@ const MOCK_CONNECTIONS: ConnectionsResponse = [
     id: 501,
     status: 'UPDATED',
     executionStatus: 'SUCCESS',
-    statusDescription: null,
+    statusDescription: 'Sincronização concluída',
     lastUpdatedAt: null,
     nextUpdateAt: null,
     connector: { name: 'Banco Teste', isOpenFinance: true },

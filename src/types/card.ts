@@ -16,6 +16,8 @@ export interface CardInvoiceEntry {
   conta?: number;
   /** The other side of a payment (checking account). */
   contaT?: number;
+  /** The other side's planned value, sent on a payment (real use 2026-12-07). */
+  valorPrevistoT?: number;
   transferencia?: number;
   dataPrevista?: string;
   dataCompetencia?: string;

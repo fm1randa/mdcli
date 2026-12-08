@@ -41,6 +41,7 @@ const PAYMENT: Entry = {
   descricao: 'Pagamento Fatura Cartão Teste Pagamento',
   tipo: 'p',
   valor: -300,
+  valorPrevistoT: 300,
   data: DUE,
   dataPrevista: DUE,
   status: 'agendado',
@@ -63,7 +64,7 @@ export function paymentCardInvoice(cardId: number, dueDate: string): CardInvoice
   if (dueDate !== DUE) return { vencimento: dueDate, fechamento: dueDate, valor: 0, lancamentos: [] };
   const lancamentos: CardInvoiceEntry[] = [
     { id: 7003, descricao: 'Loja Ficticia', valor: -300, data: '2026-03-01', dataCompetencia: '2026-03-01', categoria: 10, tipo: 'd', status: 'nconciliado' },
-    { id: 7002, descricao: PAYMENT.descricao, valor: 300, data: DUE, dataCompetencia: DUE, tipo: 'p', status: 'nconciliado', contaT: PIX_ACCOUNT.id },
+    { id: 7002, descricao: PAYMENT.descricao, valor: 300, data: DUE, dataCompetencia: DUE, tipo: 'p', status: 'nconciliado', contaT: PIX_ACCOUNT.id, valorPrevistoT: -300 },
   ];
   return {
     vencimento: `${DUE}T00:00:00`,

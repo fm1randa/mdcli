@@ -64,6 +64,7 @@ export function invoiceItems(cardId: number, dueDate: string): CardInvoiceEntry[
           id: 2,
           descricao: 'Pagamento cartão',
           valor: 100,
+          valorPrevistoT: -100,
           data: '2025-12-16',
           categoria: 30,
           tipo: 'p',
