@@ -61,6 +61,33 @@ describe('local/no-registry-name-resolution', () => {
     'a destructured nome': 'export const id = categories.find(({ nome }) => nome === input)?.id;',
     'a name returned to the caller': 'export function nameOf(a: Account): string { return a.nome; }\nexport const hit = nameOf(items[0]!) === input;',
     'a name keyed in an object': 'export const byName = { [items[0]!.nome]: 1 };',
+    // #409: the rule follows the RecordName value, not the `.nome` syntax, so a copy keeps it.
+    'a name copied to a property, then compared': 'export const id = items.map((a) => ({ id: a.id, label: a.nome })).find((x) => x.label === input)?.id;',
+    'a name read back from a Map entry': 'export const id = [...new Map(items.map((a) => [a.id, a.nome]))].find(([, n]) => n === input)?.[0];',
+    'a name read back from a Map by id': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = names.get(1) === input;',
+    'a name searched in Object.values': 'export const hit = Object.values({ n: items[0]!.nome }).includes(input);',
+    'a name cache filled by Map.set': 'export const ids = new Map<string, number>();\nfor (const a of items) ids.set(a.nome, a.id);',
+    'a name read from a spread copy': 'export const id = items.find((a) => ({ ...a }).nome === input)?.id;',
+    'a structural callback parameter': 'export const id = items.find((x: { nome: string }) => x.nome === input)?.id;',
+    'a structural helper': 'function named(x: { nome: string }): boolean {\n  return x.nome === input;\n}\nexport const id = categories.find((c) => named(c))?.id;',
+    'a sort comparator that compares to the input': 'export const first = items.toSorted((a) => (a.nome === input ? -1 : 1))[0];',
+    'a two-parameter comparator that compares to the input': 'export const first = items.toSorted((a, b) => (a.nome === input ? -1 : b.id - a.id))[0];',
+    'a key held in a const': "const K = 'nome';\nexport const id = items.find((a) => a[K] === input)?.id;",
+    'a message compared to the input': "export const id = items.find((a) => t('x', a.nome) === input)?.id;",
+    'a name in a template, then compared': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = `${names.get(1) ?? \'\'}` === input;',
+    'a name from a Map in a switch': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport function kind(): number {\n  switch (names.get(1)) {\n    case 'Lazer': return 1;\n    default: return 0;\n  }\n}",
+    'a name from a Map through a string method': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = names.get(1)?.startsWith(input);',
+    'a name from a Map as an object key': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const byName = { [names.get(1) ?? \'\']: 1 };',
+    'a name from a Map as a member key': 'declare const byName: Record<string, number>;\nconst names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const id = byName[names.get(1) ?? \'\'];',
+    'a name from a Map as a switch case': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport function kind(): number {\n  switch (input) {\n    case names.get(1): return 1;\n    default: return 0;\n  }\n}",
+    'a name from a Map as a string method argument': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = input.startsWith(names.get(1) ?? \'\');',
+    'a name from a Map searched in a list': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = [input].includes(names.get(1) ?? \'\');',
+    'a list of names searched': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const at = Array.from(names.values()).indexOf(input);',
+    'a structural list parameter': 'function named(xs: { nome: string }[]): boolean {\n  return xs.some((x) => x.nome === input);\n}\nexport const hit = named(tags);',
+    'a name from a Map as a Map.set key': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const ids = new Map<string, number>();\nids.set(names.get(1) ?? '', 1);",
+    'a message with a name from a Map compared': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const hit = t('x', names.get(1)) === input;",
+    'a destructured nome returned': 'export function nameOf({ nome }: Account): string {\n  return nome;\n}',
+    'a Set of names from a Map': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const known = new Set(names.values()).has(input);',
   };
   for (const [name, code] of Object.entries(copies)) {
     test(`fires on ${name}, and not in the owner`, async () => {
@@ -87,11 +114,20 @@ describe('local/no-registry-name-resolution', () => {
     'a Map set value': 'export const names = new Map<number, string>();\nfor (const tag of tags) names.set(tag.id, tag.nome);',
     'an object property': 'export const rows = items.map((a) => ({ id: a.id, name: a.nome }));',
     'a sort': 'export const sorted = [...items].sort((a, b) => (a.nome.toLowerCase() < b.nome.toLowerCase() ? -1 : 1));',
+    'a sort through non-null assertions': 'export const sorted = categories.toSorted((a, b) => a.nome!.localeCompare(b.nome!));',
     'a localeCompare sort': 'export const sorted = categories.toSorted((a, b) => a.nome.localeCompare(b.nome));',
     'a table row value': 'export const row = [String(items[0]?.id), items[0]?.nome ?? \'-\'];',
     // #395: an account type is a fixed meta list, not a registry record; accounts/create.ts dropped its disable.
     'a nome of another type': "declare const types: { id: number; nome: string }[];\nexport const type = types.find((x) => x.nome === input);",
     'two plain strings through sameName': "export const same = sameName('Moradia', input);",
+    // #409: a copy of the name is still shown, stored and passed on.
+    'a copied name shown': "export const lines = items.map((a) => ({ label: a.nome })).map((x) => t('x', x.label));",
+    'a Map entry shown': 'const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nfor (const [id, name] of names) logger.info(`${id} ${name}`);',
+    'a name from a Map in a table row': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const row = [String(1), names.get(1) ?? '-'];",
+    'a name stored in an object passed on': 'declare function save(row: { name: string }): void;\nsave({ name: items[0]!.nome });',
+    'a record passed whole and a typed callback': 'declare function show(a: Account): string;\nexport const shown = items.filter((a: Account) => a.status).map((a) => show(a));',
+    'a list of records passed to a generic': 'declare function first<R extends { nome: string }>(xs: readonly R[]): R | undefined;\nexport const head = first(tags);',
+    'a name from a Map pushed to a row': "const names = new Map(tags.map((tag) => [tag.id, tag.nome]));\nexport const row: string[] = [];\nrow.push(names.get(1) ?? '-');",
   };
   for (const [name, code] of Object.entries(displays)) {
     test(`does not fire on ${name}`, async () => {
