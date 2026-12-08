@@ -240,6 +240,12 @@ mdcli accounts delete 201
 # --dangerously-skip-confirmation pula a confirmação (para scripts); vale para todo delete
 mdcli accounts delete 201 --dangerously-skip-confirmation
 
+# Com "Senha para exclusão de cadastros" ligada nas configurações, excluir conta,
+# categoria ou tag pede a senha do Meu Dinheiro no lugar do y/N, como o web, e só
+# exclui se a API a aceitar; --dangerously-skip-confirmation não pula a senha. Sem
+# terminal, a senha é a primeira linha do stdin (nunca um argumento):
+printf '%s\n' "$SENHA" | mdcli tags delete 501
+
 # Cria um alias para acesso rápido
 mdcli accounts alias add --id 201 --name principal
 

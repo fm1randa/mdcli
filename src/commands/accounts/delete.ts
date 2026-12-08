@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitAfterFlush, exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { promptConfirmation } from '../../utils/prompt.js';
+import { confirmDeletion } from '../../lib/delete-confirmation.js';
 import { fetchAccounts, normalizeAccounts, deleteAccount } from '../../lib/api.js';
 import { parseId } from '../../utils/parse.js';
 
@@ -18,20 +18,16 @@ export async function deleteAccountAction(id: string, options: DeleteAccountOpti
     exitWithError(t('errorInvalidAccountId'));
   }
 
-  if (!options.dangerouslySkipConfirmation) {
+  const confirmed = await confirmDeletion(options.dangerouslySkipConfirmation, async () => {
     const account = normalizeAccounts(await fetchAccounts()).find((a) => a.id === accountId);
     if (!account) {
       exitWithError(t('errorAccountNotFound', accountId));
     }
-
-    const confirmed = await promptConfirmation(
-      chalk.red(t('confirmDeleteAccount', account.name, accountId))
-    );
-
-    if (!confirmed) {
-      logger.info(t('deletionCancelled'));
-      await exitAfterFlush(0);
-    }
+    return chalk.red(t('confirmDeleteAccount', account.name, accountId));
+  });
+  if (!confirmed) {
+    logger.info(t('deletionCancelled'));
+    await exitAfterFlush(0);
   }
 
   await deleteAccount(accountId);
