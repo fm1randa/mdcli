@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MdcliConfig } from '../src/types/index.js';
 import type { ApiResponses, ApiRoute } from './api-routes.js';
-import { SESSION_RESPONSE } from './fixtures.js';
+import { SESSION_RESPONSE, USAGE_SETTINGS } from './fixtures.js';
 import { attachTerminal, run } from './run.js';
 import { POLL_DEADLINE_MS, waitFor } from './timeouts.js';
 
@@ -64,6 +64,8 @@ export function startMockApi(): MockApi {
   const requests: RecordedRequest[] = [];
   // Every entries list or sum first reads the user's preferences (GET /frontend/sessao).
   routes.set('GET /v1/frontend/sessao', { handler: SESSION_RESPONSE, status: 200 });
+  // Every entries create reads the usage settings first, for the fields they make required.
+  routes.set('GET /v1/usuarios/configuracoes', { handler: USAGE_SETTINGS, status: 200 });
 
   const server = Bun.serve({
     port: 0,

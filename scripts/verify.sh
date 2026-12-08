@@ -250,7 +250,7 @@ expect_json_error() { # expect_json_error <regex on .error> <args...> — fails,
 PKG_VERSION=$(bun -e 'console.log((await Bun.file("package.json").json()).version)')
 step "cli --version"        expect_ok "^${PKG_VERSION//./\\.}\$" --version
 step "cli --help"           expect_ok 'accounts' --help
-for c in auth accounts categories tags rules entries cards sync; do
+for c in auth accounts categories tags rules settings entries cards sync; do
   step "cli $c --help"      expect_ok 'Usage' "$c" --help
 done
 step "cli sync list --help" expect_ok 'Usage' sync list --help
@@ -550,6 +550,26 @@ rules_list_read_only() {
 }
 step "cli rules list (mock)"        rules_list_read_only
 step "cli rules list --json (mock)" expect_json 'd.map((r) => r.id).join() === "71,74,72,73,75" && d[3].destinationAccountName === "Poupança Teste" && d[1].plasticName === "Adicional" && d[0].keywords.join("|") === "mercado teste|supermercado" && d[0].tagNames[0] === "Trabalho"' rules list --json
+# Usage settings (#418): read from GET /v1/usuarios/configuracoes, and only read.
+settings_read_only() {
+  local log="$MDCLI_MOCK_LOG"
+  local before=0
+  [ -f "$log" ] && before=$(wc -l <"$log")
+  local out
+  out=$("${CLI[@]}" settings </dev/null 2>&1) || { echo "output: $out"; return 1; }
+  grep -Eq 'subcategoriasObr +│ false' <<<"$out" || { echo "expected subcategoriasObr in: $out"; return 1; }
+  local fresh
+  fresh=$(tail -n +"$((before + 1))" "$log")
+  grep -Fq '"method":"GET","path":"/api/v1/usuarios/configuracoes"' <<<"$fresh" || { echo "missing GET of /v1/usuarios/configuracoes: $fresh"; return 1; }
+  if grep -Ev '"method":"GET"' <<<"$fresh" | grep -q .; then
+    echo "settings must not write: $fresh"
+    return 1
+  fi
+}
+step "cli settings (mock)"        settings_read_only
+step "cli settings --json (mock)" expect_json 'd.contatosO === false && d.subcategoriasObr === false && d.moeda === 1' settings --json
+step "cli entries create campos das configurações --dry-run (mock)" expect_json 'd.ndocumento === "NF-7" && d.contato === 5 && d.centro === 6 && d.forma === 8 && d.projeto === 7 && d.dataCompetencia === "2025-12-31"' entries create -a 201 -d Feira -v 30 -c 11 -D 2026-01-05 --document NF-7 --contact 5 --cost-center 6 --payment-method 8 --project 7 --accrual-date 2025-12-31 --dry-run
+step "cli entries create --accrual-date em cartão recusado (mock)" expect_fail '--accrual-date does not apply to a credit card' entries create -a 202 -d Voo -v 10 -c 10 -D 2026-01-05 --accrual-date 2025-12-31
 step "cli cards list (mock)"                 expect_ok 'Cartão Teste' cards list
 step "cli cards invoice (mock)"              expect_ok 'Mercado' cards invoice -a 202 --month 2026-01
 # Bill total (-87.50) must ignore the payment (+100) listed among the items.

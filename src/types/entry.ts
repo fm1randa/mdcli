@@ -213,10 +213,17 @@ export interface CreateEntryPayload {
   transferencia: boolean;
   conciliado: boolean;
   dataEfetiva: string | null;
+  /** A card purchase's purchase date, or the --accrual-date of any other entry. */
   dataCompetencia?: string;
   dataPrevista: string;
   valorEfetivo: number | null;
   valorPrevisto: number;
+  /** The fields the usage settings add (entries create --document, --contact, ...); each is left out unless given. */
+  ndocumento?: string;
+  contato?: number;
+  centro?: number;
+  forma?: number;
+  projeto?: number;
   /** Transfers: the destination half's value (positive). */
   valorT?: number;
   valorPrevistoT?: number;

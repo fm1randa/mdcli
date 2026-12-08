@@ -11,3 +11,4 @@ export { fetchEntry, fetchAllEntries, createEntry, updateEntry, deleteEntry } fr
 export { fetchSavingsGoals } from './api/savings-goals.js';
 export { saveBudgetGoals } from './api/budget.js';
 export { fetchRules } from './api/rules.js';
+export { fetchUsageSettings } from './api/settings.js';

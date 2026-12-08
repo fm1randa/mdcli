@@ -23,6 +23,7 @@ import type {
   TagsResponse,
 } from '../src/types/index.js';
 import type { SessionResponse } from './fixtures.js';
+import type { UsageSettings } from '../src/lib/usage-settings.js';
 
 /**
  * A row of an invoice projection (GET /v2/lancamentos with faturas: true): the
@@ -58,6 +59,7 @@ export interface ApiResponses {
   [route: `DELETE /v1/cadastros/tags/${number}`]: null;
   'GET /v1/cadastros/plasticos': CardPlastic[];
   'GET /v1/regras': RulesResponse;
+  'GET /v1/usuarios/configuracoes': UsageSettings;
   'GET /v1/integracao/connections': ConnectionsResponse;
   [route: `GET /v1/integracao/account/${number}/transactions`]: BankStatementResponse;
   [route: `PUT /v1/integracao/connection/update/${number}`]: SyncRequestResponse | null;

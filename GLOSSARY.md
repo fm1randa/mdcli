@@ -87,6 +87,10 @@ _Avoid_: "config" for these (the local config file holds Aliases, not these sett
 A rule of the web's Regras de preenchimento (`GET /v1/regras`): keywords matched against a Bank Transaction's description that fill its Category, description, Account (origin and destination for a transfer; a plastic for a card rule) and Tags on Import, when the Import preferences have rules on. Each has a type (expense, income or transfer) and can be inactive. `rules list` reads them in the web's order, by type and then the inactive ones, each sorted by description; the CLI does not create or edit them.
 _Avoid_: "regra" (Portuguese only), "category rule" (a Fill rule fills more than the Category)
 
+**Usage settings**:
+The account's "Configurações de utilização" (web `/configuracoes`, `GET /v1/usuarios/configuracoes`, the object the web keeps as `usuario.conta.config`): the enabled registries (contacts, centers, payment methods, projects), the additional entry fields (document number, accrual date), the required ones (`ndocumentoO`, `contatosO`, `centrosO`, `formasO`, `projetosO`) and mandatory subcategories (`subcategoriasObr`). `settings` reads them and never writes. `entries create` takes `--document`, `--contact`, `--cost-center`, `--payment-method`, `--project` and `--accrual-date` as optional flags and refuses, before saving, an entry that lacks a field the settings make required (contact, center and project not on a transfer, payment method not on a credit card), or a parent category while subcategories are mandatory.
+_Avoid_: "config" (the local config file holds Aliases), "preferences" (that is the Import preferences)
+
 **Alias**:
 A user-defined short string mapped to exactly one Account, Category, or Tag ID. Stored locally in `~/.config/mdcli/mdcli.config.json`. The ID an Alias maps to is still checked against the live registry, like any Identifier.
 _Avoid_: "shortcut", "nickname"

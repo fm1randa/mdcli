@@ -46,6 +46,12 @@ export const ptBRResources = {
   rulesHeader: (count: number) => `Regras de preenchimento (${count})`,
   labelKeywords: () => 'Palavras-chave',
 
+  // --- Usage settings ------------------------------------------------------------
+  settingsDescription: () => 'Configurações de utilização da conta (só leitura), como o web as guarda',
+  settingsHeader: (count: number) => `Configurações de utilização (${count})`,
+  labelSetting: () => 'Configuração',
+  errorUsageSettingsShape: () => 'A API não devolveu as configurações de utilização como um objeto.',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Gerenciar as tags',
   tagsListDescription: () => 'Listar todas as tags',

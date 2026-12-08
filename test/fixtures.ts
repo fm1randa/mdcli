@@ -1,5 +1,6 @@
 import type { EntriesPage } from './api-routes.js';
 import type { Account, AccountsResponse, CardInvoiceResponse, CategoriesResponse, FirstInvoiceResponse, Category, EntriesResponse, Entry, SavingsGoal, TagsResponse } from '../src/types/index.js';
+import type { UsageSettings } from '../src/lib/usage-settings.js';
 
 const editable = { visivel: true, acoes: { editar: true, excluir: true } };
 const locked = { visivel: true, acoes: { editar: false, excluir: false } };
@@ -116,6 +117,32 @@ export const SESSION_RESPONSE: SessionResponse = {
       },
     },
   },
+};
+
+/**
+ * GET /v1/usuarios/configuracoes: the usage settings object the web keeps as usuario.conta.config,
+ * synthetic values in the keys the web's /configuracoes page saves. Every field requirement is off,
+ * so an entry needs nothing beyond what the web asks with the defaults.
+ */
+export const USAGE_SETTINGS: UsageSettings = {
+  contatos: true,
+  centros: true,
+  formas: true,
+  projetos: false,
+  tags: true,
+  ndocumento: true,
+  observacoes: true,
+  dataCompetencia: false,
+  dataCompetenciaUltimoMes: false,
+  ndocumentoO: false,
+  contatosO: false,
+  centrosO: false,
+  formasO: false,
+  projetosO: false,
+  subcategoriasObr: false,
+  visaoCompetencia: false,
+  pendentesPresente: true,
+  moeda: 1,
 };
 
 function entry(id: number, conta: number, categoria: number | undefined, tipo: 'd' | 'r' | 't', valor: number, data: string, descricao = `Entry ${id}`): Entry {
