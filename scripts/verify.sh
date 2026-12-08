@@ -435,6 +435,40 @@ import_list_roundtrip() {
   reads_and_ai_only "$fresh" "entries import list --json > --plan"
 }
 step "cli entries import list --json is a --plan (mock)" import_list_roundtrip
+# A plan's "search" is the window the run asks candidates for, and --search-to overrides its own side (#406).
+# A conciliate whose entry is not a candidate is refused, naming the window the run used (the mock
+# statement's 2026-10-01..2026-10-20, ±2 days).
+import_run_plan_search() {
+  local log="$MDCLI_MOCK_LOG"
+  local plan="$SANDBOX/import-plan-search.json"
+  local from to flag_to
+  from=$(bun -e 'import { localDay } from "./test/helpers.ts"; console.log(localDay(-40))')
+  to=$(bun -e 'import { localDay } from "./test/helpers.ts"; console.log(localDay(-35))')
+  flag_to=$(bun -e 'import { localDay } from "./test/helpers.ts"; console.log(localDay(-30))')
+  printf '{"search":{"from":"%s","to":"%s"},"transactions":[{"id":"aaaaaaaa","action":"skip"}]}\n' "$from" "$to" >"$plan"
+  local before=0
+  [ -f "$log" ] && before=$(wc -l <"$log")
+  "${CLI[@]}" entries import run -a 201 --plan "$plan" --dry-run --json </dev/null >/dev/null \
+    || { echo "entries import run --plan with search failed"; return 1; }
+  "${CLI[@]}" entries import run -a 201 --plan "$plan" --search-to "$flag_to" --dry-run --json </dev/null >/dev/null \
+    || { echo "entries import run --plan with search and --search-to failed"; return 1; }
+  local fresh
+  fresh=$(tail -n +"$((before + 1))" "$log")
+  grep -Fq "inicio=$from&fim=$to&" <<<"$fresh" \
+    || { echo "the --plan run must ask candidates in the plan's search ($from..$to): $fresh"; return 1; }
+  grep -Fq "inicio=$from&fim=$flag_to&" <<<"$fresh" \
+    || { echo "--search-to must override the plan's search end ($from..$flag_to): $fresh"; return 1; }
+  reads_and_ai_only "$fresh" "entries import run --plan with search"
+  printf '{"transactions":[{"id":"aaaaaaaa","action":"conciliate","entry":999999}]}\n' >"$plan"
+  local out
+  if out=$("${CLI[@]}" entries import run -a 201 --plan "$plan" --dry-run </dev/null 2>&1); then
+    echo "a conciliate with an entry outside the window must be refused: $out"
+    return 1
+  fi
+  grep -Fq 'This run searched candidates from 2026-09-29 to 2026-10-22.' <<<"$out" \
+    || { echo "expected the refusal to name the search window in: $out"; return 1; }
+}
+step "cli entries import run --plan search window (mock)" import_run_plan_search
 # Rehearses an Import chosen in $EDITOR. A fake editor checks the line the file
 # opened with (the AI category included) and rewrites the description. The
 # temporary file must be gone afterwards.
