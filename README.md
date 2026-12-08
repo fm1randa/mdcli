@@ -584,6 +584,7 @@ mdcli categories delete 12345 --move-to "Outros"
 
 # Metas do período (despesa, receita e investimento): meta, confirmado, projetado, falta e excedente.
 # O padrão é o mês atual e o regime cash (caixa). --month não combina com --from ou --to.
+# accrual exige a visão da competência ligada na conta, como no entries summary.
 mdcli budget
 mdcli budget --month 2026-11
 mdcli budget --from 2026-11-01 --to 2026-11-30 --regime accrual --json

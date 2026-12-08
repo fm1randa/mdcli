@@ -3,8 +3,7 @@ import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { parseSummaryGrouping } from '../../lib/i18n/summary-grouping.js';
 import { exitAfterFlush, exitWithError } from '../../utils/action.js';
-import { fetchWebConfig, normalizeEntries } from '../../lib/api.js';
-import { competenceViewEnabled } from '../../lib/entries-preferences.js';
+import { normalizeEntries } from '../../lib/api.js';
 import { fetchListEntries, type FailedInvoice } from './card-entries.js';
 import { toCsv } from '../../lib/csv.js';
 import { summarize, totalRow } from '../../lib/summary.js';
@@ -15,7 +14,8 @@ import { loadGoalNamesFor, loadNames, nameOf, tagNames, withGoalName } from './n
 import { cell, truncate } from '../../utils/text.js';
 import { newTable } from '../../utils/table.js';
 import type { ApiRegime } from '../../types/index.js';
-import { parseRegime, regimeCode, type Regime } from '../../lib/regime.js';
+import { regimeCode } from '../../lib/regime.js';
+import { parseRegimeOption } from '../regime-option.js';
 
 const LIST_COL_WIDTHS = [12, 12, 36, 15, 12, 12, 13];
 const GOAL_COL_WIDTH = 20;
@@ -129,20 +129,6 @@ export async function listAction(options: ListOptions): Promise<void> {
   console.log(table.toString());
 }
 
-/**
- * The --regime of the web reports' "Visão de caixa" / "Visão da competência" toggle. The web offers
- * accrual only under visaoCompetencia and silently sends cash otherwise; the CLI refuses instead.
- */
-async function resolveSummaryRegime(input: string | undefined): Promise<Regime | undefined> {
-  if (input === undefined) return undefined;
-  const regime = parseRegime(input);
-  if (regime === null) exitWithError(t('errorInvalidRegime', input));
-  if (regime === 'accrual' && !(await competenceViewEnabled(fetchWebConfig()))) {
-    exitWithError(t('errorAccrualViewOff'));
-  }
-  return regime;
-}
-
 interface SummaryOptions extends FilterOptions {
   by?: string;
   regime?: string;
@@ -158,7 +144,7 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
     exitWithError(t('errorInvalidBy', options.by ?? ''));
   }
 
-  const regime = await resolveSummaryRegime(options.regime);
+  const regime = options.regime === undefined ? undefined : await parseRegimeOption(options.regime);
   const { params, accounts, entries: filtered, excludedByCategory } = await loadEntries(options, regime && regimeCode(regime));
   // Transfers stay optional via --include-transfers. Payments (tipo p) and
   // invoice projections are never income/expense: always leave them out of

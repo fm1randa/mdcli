@@ -18,9 +18,9 @@ function numberOrUndefined(value: unknown): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
-/** The session user of `config`; without the config every field is absent, the web's default. */
-function sessionUser(config: WebConfig | null): SessionUser {
-  const user = asRecord(config?.usuario);
+/** The session user of `config`; a field the user never saved is absent, the web's default. */
+function sessionUser(config: WebConfig): SessionUser {
+  const user = asRecord(config.usuario);
   const usage = asRecord(asRecord(user?.conta)?.config);
   return {
     usage: {
@@ -64,11 +64,11 @@ function resolveEntriesPreferences(user: SessionUser, accounts: Account[]): Entr
 
 /**
  * The logged-in user's preferences: window.mdconfig.usuario becomes
- * usuariosService.usuario (mdb.js 52085); without the config (src/lib/web-session.ts)
- * the user has none and every preference is the web's default.
+ * usuariosService.usuario (mdb.js 52085). A session state that cannot be read
+ * (src/lib/web-session.ts) rejects instead of giving the web's defaults (#407).
  * `accounts`, every account.
  */
-export async function loadEntriesPreferences(config: Promise<WebConfig | null>, accounts: Promise<Account[]>): Promise<EntriesPreferences> {
+export async function loadEntriesPreferences(config: Promise<WebConfig>, accounts: Promise<Account[]>): Promise<EntriesPreferences> {
   const [mdconfig, list] = await Promise.all([config, accounts]);
   return resolveEntriesPreferences(sessionUser(mdconfig), list);
 }
@@ -84,6 +84,6 @@ export function setEntriesPreferences(query: URLSearchParams, preferences: Entri
  * Whether the user may pick the accrual regime: the web shows the cash/accrual toggle only under
  * c.utilizacao.visaoCompetencia and otherwise sends regime "ca" (relatoriosDatasource G, mdb.js 44178).
  */
-export async function competenceViewEnabled(config: Promise<WebConfig | null>): Promise<boolean> {
+export async function competenceViewEnabled(config: Promise<WebConfig>): Promise<boolean> {
   return sessionUser(await config).usage.visaoCompetencia === true;
 }

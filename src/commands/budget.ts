@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { action, exitWithError } from '../utils/action.js';
+import { action } from '../utils/action.js';
 import { formatCurrency } from '../utils/currency.js';
 import { logger } from '../utils/logger.js';
 import { newTable } from '../utils/table.js';
@@ -8,7 +8,8 @@ import { monthRange, today, type DateRange } from '../lib/dates.js';
 import { parsePeriodOptions, type PeriodOptions } from './period-options.js';
 import { loadBudget, type BudgetKind, type BudgetReport, type CategoryRef, type GoalFigures, type KindBudget } from '../lib/budget.js';
 import { registerBudgetWrites } from './budget-write.js';
-import { parseRegime, type Regime } from '../lib/regime.js';
+import type { Regime } from '../lib/regime.js';
+import { parseRegimeOption } from './regime-option.js';
 
 interface BudgetOptions extends PeriodOptions {
   regime?: string;
@@ -25,9 +26,8 @@ function kindLabel(kind: BudgetKind): string {
   return KIND_LABEL[kind]();
 }
 
-function parseBudgetOptions(options: BudgetOptions): { period: DateRange; regime: Regime } {
-  const regime = options.regime === undefined ? 'cash' : parseRegime(options.regime);
-  if (regime === null) exitWithError(t('errorInvalidRegime', options.regime ?? ''));
+async function parseBudgetOptions(options: BudgetOptions): Promise<{ period: DateRange; regime: Regime }> {
+  const regime = options.regime === undefined ? 'cash' : await parseRegimeOption(options.regime);
   return { period: parsePeriodOptions(options, monthRange(today().slice(0, 7))), regime };
 }
 
@@ -77,7 +77,7 @@ function printBudget(report: BudgetReport): void {
 }
 
 async function budgetAction(options: BudgetOptions): Promise<void> {
-  const report = await loadBudget(parseBudgetOptions(options));
+  const report = await loadBudget(await parseBudgetOptions(options));
   if (options.json) {
     console.log(JSON.stringify(report, null, 2));
     return;

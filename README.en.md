@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 7beefcc (base: 7beefcc2516935d01b1dbf001fbac69ca7af1ee7; readme-blob: 96bcd4fb14457ac937b07c85b44239d7e0212140); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ bb22669 (base: bb22669288c42d76fed58b2137248b9db18c0277; readme-blob: e8af160a6362b6465be774222b42ed771461b3dd); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -589,6 +589,7 @@ mdcli categories delete 12345 --move-to "Outros"
 
 # Budget goals for the period (expense, income and investment): goal, confirmed, projected, remaining and surplus.
 # The default is the current month and cash. --month is not combined with --from or --to.
+# accrual needs the competence view on for the account, as in entries summary.
 mdcli budget
 mdcli budget --month 2026-11
 mdcli budget --from 2026-11-01 --to 2026-11-30 --regime accrual --json

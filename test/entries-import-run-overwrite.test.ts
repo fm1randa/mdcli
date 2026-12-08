@@ -171,21 +171,19 @@ describe('entries import run overwrite preference', () => {
     expect(sessao[0].query.get('uid')).toBe('42');
   });
 
-  test('when the session state cannot be read, the web default applies and the summary says why', async () => {
+  test('when the session state cannot be read, the run stops with that error instead of the web default (#407)', async () => {
     api.fail('GET /v1/frontend/sessao', 500, { message: 'no' });
     linkedEntry();
 
     const result = await run(['--dry-run']);
 
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain(
-      'The overwrite preferences could not be read, so the web default applies: linked entries keep their fields.'
-    );
-    expect(api.requests.some((request) => request.path === '/v1/frontend/sessao')).toBe(true);
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain('API request failed (GET /v1/frontend/sessao?uid=42): 500');
+    expect(result.output).not.toContain('Overwrite');
   });
 
-  test('a session state that is not the logged-in app is not read as preferences', async () => {
-    // Full preferences with both on: only the branch check can turn them into the default.
+  test('a session state that is not the logged-in app stops the run instead of reading as the default (#407)', async () => {
+    // Full preferences with both on: only the branch check can refuse them.
     api.on('GET /v1/frontend/sessao', {
       branch: 'signin',
       payload: { ngInit: { usuario: { config: { mdweb: { conciliacao: { o: 'd', s: true, sd: true } } } } } },
@@ -194,8 +192,9 @@ describe('entries import run overwrite preference', () => {
 
     const result = await run(['--dry-run', '--json']);
 
-    expect(result.exitCode).toBe(0);
-    expect(JSON.parse(result.stdout).overwrite).toEqual({ value: false, description: false, valueSource: 'default', descriptionSource: 'default' });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(JSON.parse(result.stderr).error).toStartWith('The web session could not be read');
   });
 });
 

@@ -17,6 +17,8 @@ export const enInternals: typeof SectionType = {
   errorFirstInvoiceNoDueDate: (cardId) =>
     `The API did not send the due date of card ${cardId}'s first invoice (primeiraFatura without vencimento).`,
   errorNotAuthenticated: () => 'Not authenticated. Run "mdcli auth login" first.',
+  errorWebSessionUnreadable: () =>
+    'The web session could not be read: the API did not answer with the logged-in app. Run "mdcli auth login" and try again.',
   contextAfterRefresh: (context) => `${context}, after refresh`,
   captchaNoApiKey: () => '⚠ reCAPTCHA detected but no 2captcha API key configured.',
   captchaConfigureHint: () =>
