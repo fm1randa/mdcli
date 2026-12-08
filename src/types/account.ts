@@ -1,3 +1,5 @@
+import type { RecordName } from './record-name.js';
+
 interface AccountTypeMeta {
   id: number;
   nome: string;
@@ -43,7 +45,7 @@ interface AccountPermissions {
 
 export interface Account {
   id: number;
-  nome: string;
+  nome: RecordName;
   tipo: string;
   tipoNovo: number;
   classificacaobp?: string;

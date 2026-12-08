@@ -1,3 +1,5 @@
+import type { RecordName } from './record-name.js';
+
 interface CategoryDfcDre {
   id: number;
   tipo: string[];
@@ -47,7 +49,7 @@ interface CategoryPermissions {
 
 export interface Category {
   id: number;
-  nome: string;
+  nome: RecordName;
   nomeRel: string;
   tipo: 'd' | 'r' | 't';
   status: boolean;

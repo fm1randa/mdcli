@@ -1,6 +1,8 @@
+import type { RecordName } from './record-name.js';
+
 interface Tag {
   id: number;
-  nome: string;
+  nome: RecordName;
   status: boolean;
   cor: string;
 }
