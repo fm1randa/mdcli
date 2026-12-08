@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ bb22669 (base: bb22669288c42d76fed58b2137248b9db18c0277; readme-blob: e8af160a6362b6465be774222b42ed771461b3dd); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ a107f14 (base: a107f14f53175ccaa4b0dad120624662ab99a6d6; readme-blob: c2afa5dc89e6a7b1ae1167c6a9efc02ec6cdeae5); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -365,6 +365,13 @@ mdcli entries create --account principal --description "IPVA" --value 800 --cate
 # Credit card purchases are always left unreconciled on the invoice.
 mdcli entries create --account principal --description "Feira" --value 30 --category food --confirmed
 
+# Fields of the usage settings: document number, contact, center, payment
+# method and project (the last four by ID), and the accrual date outside credit
+# cards. They are optional; create requires them only when the account's
+# settings mark the field as required (see mdcli settings), and refuses a parent
+# category when they require a subcategory. The check runs before anything is saved.
+mdcli entries create --account principal --description "Feira" --value 30 --category food --document NF-7 --contact 5 --cost-center 6 --payment-method 8 --project 7 --accrual-date 2026-01-31
+
 # Update an entry (only the fields you pass are changed). -T sets the type, and
 # with it the sign of the value (income positive, expense negative) and
 # estorno, as in the web app; -c has to be of the same type, and changing -T on
@@ -622,6 +629,11 @@ mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
 # registry no longer has the item) and the import description.
 mdcli rules list
 mdcli rules list --json
+
+# The account's usage settings (read only), as the web keeps them: additional and
+# required fields, mandatory subcategories, the accrual view and so on.
+mdcli settings
+mdcli settings --json
 
 # List only active tags
 mdcli tags list --active

@@ -58,6 +58,12 @@ entriesCommand
   .option('--per-installment', t('entriesCreatePerInstallmentOption'))
   .option('--invoice <YYYY-MM>', t('entriesCreateInvoiceOption'))
   .option('--savings-goal <id>', t('entriesCreateSavingsGoalOption'))
+  .option('--document <number>', t('entriesDocumentOption'))
+  .option('--contact <id>', t('entriesContactOption'))
+  .option('--cost-center <id>', t('entriesCostCenterOption'))
+  .option('--payment-method <id>', t('entriesPaymentMethodOption'))
+  .option('--project <id>', t('entriesProjectOption'))
+  .option('--accrual-date <date>', t('entriesAccrualDateOption'))
   .option('--dry-run', t('entriesCreateDryRunOption'))
   .option('--json', t('jsonOption'))
   .action(action(createAction));
