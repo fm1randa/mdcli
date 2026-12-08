@@ -46,6 +46,7 @@ describe('delete with the deletion password setting on', () => {
     expect(result.output).toContain('Meu Dinheiro password (required to delete records)');
     expect(result.output).not.toContain('(y/N)');
     expect(result.output).not.toContain(PASSWORD);
+    expect(JSON.stringify(home.readConfig())).not.toContain(PASSWORD);
   });
 
   test('a wrong password refuses even with --dangerously-skip-confirmation, and nothing is deleted', async () => {
