@@ -112,7 +112,7 @@ export const SESSION_RESPONSE: SessionResponse = {
     ngInit: {
       mdUid: '42',
       usuario: {
-        conta: { config: { pendentesPresente: true, metasRD: false, moeda: 1 } },
+        conta: { config: { pendentesPresente: true, metasRD: false, moeda: 1, visaoCompetencia: true } },
         config: { mdweb: { moeda: { m: 1 } } },
       },
     },

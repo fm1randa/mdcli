@@ -4,18 +4,14 @@ import { overwrittenFields, type ExistingEntry } from './candidates.js';
 import type { ImportDocument } from './document.js';
 import type { Overwrite, RunDocument } from './run-document.js';
 
-/** The web default (`getConfig("conciliacao", {o: "d", s: false, sd: false})`), used when the preference cannot be read. */
-const DEFAULT_OVERWRITE: Overwrite = { value: false, description: false, valueSource: 'default', descriptionSource: 'default' };
-
 /**
  * The user's `conciliacao` preference, read like the web: configuracoesService takes
  * `usuario.config.mdweb` from window.mdconfig (mdb.js 49687-49689), and getConfig fills what was
- * never saved with the defaults (mdb.js 49696-49701, 20900-20903). Without the config
- * (src/lib/web-session.ts: a failed request or a state that is not the logged-in app) it is the web default.
+ * never saved with the defaults (mdb.js 49696-49701, 20900-20903). A session state that cannot be
+ * read (src/lib/web-session.ts) rejects, so the run stops before anything is written (#407).
  */
 export async function readOverwrite(): Promise<Overwrite> {
   const mdconfig = await fetchWebConfig();
-  if (mdconfig === null) return DEFAULT_OVERWRITE;
   const mdweb = asRecord(asRecord(asRecord(mdconfig.usuario)?.config)?.mdweb);
   const saved = asRecord(mdweb?.conciliacao) ?? {};
   return { value: saved.s === true, description: saved.sd === true, valueSource: 'preferences', descriptionSource: 'preferences' };

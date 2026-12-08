@@ -264,6 +264,8 @@ step "cli auth status"      expect_ok 'Authenticated: No' auth status
 step "cli pt-BR --help"     expect_ok_ptbr 'Uso:' --help
 step "cli pt-BR auth status" expect_ok_ptbr 'Autenticado:' auth status
 step "cli sem login"        expect_fail 'Not authenticated' accounts list
+# #407: without credentials --regime accrual says so too, instead of reading as the accrual view being off.
+step "cli entries summary --regime accrual sem login" expect_fail 'Not authenticated' entries summary -a 204 --regime accrual
 
 # One JSON line per request, so the sync list step can see the method.
 # Unset, the mock does not write this file. Older steps do not read it.
@@ -733,6 +735,21 @@ step "cli entries summary --regime accrual (mock)" expect_json 'd.regime === "ac
 step "cli entries summary sem --regime (mock)" expect_json 'd.regime === null && d.total.count === 2' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --json
 step "cli entries summary --regime --csv (mock)" expect_ok '^month,entries,income,expenses,net' entries summary -a 204 -f 2026-03-01 -t 2026-03-31 --by month --regime accrual --csv
 step "cli entries summary --regime inválido (mock)" expect_fail 'Invalid regime "x"' entries summary -a 204 --regime x
+# #407: the mock's session has the accrual view on, so the budget sends regime co on both of its reads.
+budget_accrual() {
+  local log="$MDCLI_MOCK_LOG" before=0
+  [ -f "$log" ] && before=$(wc -l <"$log")
+  expect_json 'd.regime === "accrual"' budget --month 2026-11 --regime accrual --json || return 1
+  local fresh; fresh=$(tail -n +"$((before + 1))" "$log")
+  [ "$(grep -Ec '"path":"/api/v2/lancamentos/metasorcamento","query":"[^"]*regime=co' <<<"$fresh")" = 2 ] \
+    || { echo "expected two budget reads with regime=co: $fresh"; return 1; }
+}
+step "cli budget --regime accrual (mock)" budget_accrual
+# #407: a session state the API cannot give (here a 404 under a wrong base path) is reported as that
+# HTTP error, in summary and budget, never as the accrual view being off.
+session_unreadable() { MDCLI_API_URL="${MDCLI_API_URL%/api}/off-api" "$@"; }
+step "cli entries summary --regime accrual sessão ilegível (mock)" session_unreadable expect_fail 'GET /v1/frontend/sessao\?uid=verify-uid\): 404' entries summary -a 204 --regime accrual
+step "cli budget --regime accrual sessão ilegível --json (mock)" session_unreadable expect_json_error 'GET /v1/frontend/sessao\?uid=verify-uid\): 404' budget --month 2026-11 --regime accrual --json
 step "cli entries show (mock)" expect_ok 'Repetition: Installment \(2/6\)' entries show 60
 step "cli entries show --json (mock)" expect_json 'd.id === 60 && d.notes === "parcelado" && d.seriesId === 99 && d.competenceDate === "2026-01-10"' entries show 60 --json
 step "cli entries show 60 --raw (mock)" expect_json 'd.dataEfetiva === "2026-01-10" && Object.hasOwn(d, "transferencia") === false' entries show 60 --raw

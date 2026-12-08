@@ -156,17 +156,18 @@ describe('GET /v2/lancamentos sends the user preferences, as the web does', () =
     expect(sentPreferences('sum')).toEqual({ pendentesPresente: null, apenasMetasDefinidas: null, moeda: '1' });
   });
 
-  test('a session state that cannot be read: the list still runs, with the web defaults', async () => {
+  test('a session state that cannot be read stops the list with that error, not the web defaults (#407)', async () => {
     api.fail('GET /v1/frontend/sessao', 500, { message: 'no' });
 
     const result = await runCli(['entries', 'list', '-a', '201', '-f', '2026-01-01', '-t', '2026-01-31', '--json'], { home, api });
 
-    expect(result.exitCode).toBe(0);
-    expect(sentPreferences('list')).toEqual({ pendentesPresente: null, apenasMetasDefinidas: null, moeda: '1' });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).error).toStartWith('API request failed (GET /v1/frontend/sessao?uid=42): 500');
+    expect(lancamentos('list')).toEqual([]);
   });
 
-  test('a session state that is not the logged-in app is not read as preferences', async () => {
-    // Every preference set: only the branch check can turn them into the defaults.
+  test('a session state that is not the logged-in app is an error, not the default preferences (#407)', async () => {
+    // Every preference set: only the branch check can refuse them.
     api.on('GET /v1/frontend/sessao', {
       ...session({ config: { pendentesPresente: true, metasRD: true, moeda: 1 }, mdwebMoeda: 2 }),
       branch: 'signin',
@@ -174,7 +175,8 @@ describe('GET /v2/lancamentos sends the user preferences, as the web does', () =
 
     const result = await runCli(['accounts', 'list', '--json', '--at', '2026-09-30'], { home, api });
 
-    expect(result.exitCode).toBe(0);
-    expect(sentPreferences('sum')).toEqual({ pendentesPresente: null, apenasMetasDefinidas: null, moeda: '1' });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).error).toStartWith('The web session could not be read');
+    expect(lancamentos('sum')).toEqual([]);
   });
 });
