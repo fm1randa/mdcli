@@ -52,6 +52,11 @@ export const ptBRResources = {
   labelSetting: () => 'Configuração',
   errorUsageSettingsShape: () => 'A API não devolveu as configurações de utilização como um objeto.',
 
+  // --- Deletion password ("Senha para exclusão de cadastros") ---------------------
+  deletePasswordPrompt: () => 'Senha do Meu Dinheiro (exigida para excluir cadastros): ',
+  errorDeletePasswordMissing: () => 'A configuração "Senha para exclusão de cadastros" está ligada: informe a senha para excluir.',
+  errorDeletePasswordInvalid: () => 'Senha inválida. Nada foi excluído.',
+
   // --- Tags ----------------------------------------------------------------------
   tagsManageDescription: () => 'Gerenciar as tags',
   tagsListDescription: () => 'Listar todas as tags',

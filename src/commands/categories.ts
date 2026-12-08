@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { action, exitWithError } from '../utils/action.js';
-import { promptConfirmation } from '../utils/prompt.js';
+import { confirmDeletion } from '../lib/delete-confirmation.js';
 import {
   fetchCategories,
   normalizeCategories,
@@ -262,14 +262,12 @@ async function deleteCategoryAction(id: string, options: DeleteCategoryOptions):
     exitWithError(t('errorMoveToSameType', category.nome));
   }
 
-  if (!options.dangerouslySkipConfirmation) {
-    const confirmed = await promptConfirmation(
-      chalk.red(t('confirmDeleteCategory', category.nome, categoryId, destination.nome))
-    );
-    if (!confirmed) {
-      logger.info(t('deletionCancelled'));
-      return;
-    }
+  const confirmed = await confirmDeletion(options.dangerouslySkipConfirmation, () =>
+    chalk.red(t('confirmDeleteCategory', category.nome, categoryId, destination.nome))
+  );
+  if (!confirmed) {
+    logger.info(t('deletionCancelled'));
+    return;
   }
 
   await deleteCategory(categoryId, destination.id);

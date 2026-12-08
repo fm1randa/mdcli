@@ -5,7 +5,7 @@ import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, CURRENCIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
 import { rulesRoute } from './mock-rules.js';
-import { settingsRoute } from './mock-settings.js';
+import { settingsRoute, validatePasswordRoute } from './mock-settings.js';
 import { ENTRIES_PATH, entriesListRoute, entriesRoute } from './mock-entries.js';
 import { badRequest, idOf, json, latestRelease, notFound, readJsonBody, requiredNumber, unauthorized } from './mock-http.js';
 import { connectionsRoute, recordMockRequest } from './mock-connections.js';
@@ -168,6 +168,8 @@ const server = Bun.serve({
     if (url.pathname === TAGS_PATH && req.method === 'GET') {
       return json<'GET /v1/cadastros/tags'>(MOCK_TAGS);
     }
+    const validated = await validatePasswordRoute(req, url.pathname);
+    if (validated) return validated;
     if (url.pathname.startsWith('/api/v1/cartoes/')) {
       const paid = await invoicePaymentRoute(req, url.pathname);
       if (paid) return paid;
