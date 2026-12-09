@@ -1,11 +1,11 @@
 import type { Account, Currency } from '../types/index.js';
-import { BRL_SYMBOL } from '../utils/currency.js';
+import { BRL_SYMBOL, UNLISTED_SYMBOL } from '../utils/currency.js';
 import { fetchAccounts, fetchCurrencies } from './api/registry.js';
 
 /** BRL, the currency the web falls back to when the user has none (`utilizacao.moeda || 1`, mdb.js 19065). */
 export const DEFAULT_CURRENCY = 1;
 
-/** The symbol the web's `moeda` filter shows for a currency ID; '' for one the list lacks, as in the web. */
+/** The symbol the web's `moeda` filter shows for a currency ID; `UNLISTED_SYMBOL` for one the list lacks. */
 export type SymbolOf = (currency: number) => string;
 
 // Read once per run, as moedaService loads the list once.
@@ -16,9 +16,9 @@ let currencies: Promise<Currency[]> | null = null;
  * currency reads the list the web reads (GET /cadastros/contas/moedas, mdb.js 17302).
  */
 export async function loadCurrencySymbols(used: Iterable<number>): Promise<SymbolOf> {
-  if ([...used].every((id) => id === DEFAULT_CURRENCY)) return (id) => (id === DEFAULT_CURRENCY ? BRL_SYMBOL : '');
+  if ([...used].every((id) => id === DEFAULT_CURRENCY)) return (id) => (id === DEFAULT_CURRENCY ? BRL_SYMBOL : UNLISTED_SYMBOL);
   const symbols = new Map((await (currencies ??= fetchCurrencies())).map((c) => [c.id, c.simbolo]));
-  return (id) => symbols.get(id) ?? '';
+  return (id) => symbols.get(id) ?? UNLISTED_SYMBOL;
 }
 
 /** The symbol of one currency, for figures that all belong to one account. */

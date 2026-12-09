@@ -4,7 +4,8 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, createAccount, fetchDefaultCurrency } from '../../lib/api.js';
 import { loadCurrencySymbol } from '../../lib/currencies.js';
-import type { AccountMeta, CreateAccountPayload } from '../../types/index.js';
+import { prepareWriteReport } from '../../lib/write-report.js';
+import type { Account, AccountMeta, CreateAccountPayload } from '../../types/index.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { parseId } from '../../utils/parse.js';
 import { defaultBalanceDate, liquidityFor, parseAccountForm, signedBalance } from './form.js';
@@ -77,15 +78,11 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
     payload.banco = options.bank;
   }
 
-  // Read before the write, so a failed read cannot fail a run that already saved.
-  const symbol = options.json ? '' : await loadCurrencySymbol(currency);
-  const account = await createAccount(payload);
+  const report = await prepareWriteReport(options.json, () => loadCurrencySymbol(currency), printCreated);
+  report(await createAccount(payload));
+}
 
-  if (options.json) {
-    console.log(JSON.stringify(account, null, 2));
-    return;
-  }
-
+function printCreated(account: Account, symbol: string): void {
   logger.success(t('accountCreated', account.nome));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${account.id}`);
   console.log(`  ${chalk.gray(`${t('labelType')}:`)} ${account.tipo}`);
