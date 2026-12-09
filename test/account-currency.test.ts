@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, mutations, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CHECKING_ACCOUNT, CURRENCIES_RESPONSE, entriesPage, SESSION_RESPONSE, type SessionResponse } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CHECKING_ACCOUNT, CURRENCIES_RESPONSE, entriesPage, sessionIn } from './fixtures.js';
 
 // Issue #419: the web creates an account in the user's default currency
 // (utilizacao.moeda, mdb.js 8548) and shows a figure with its account's
@@ -12,24 +12,6 @@ let api: MockApi;
 let home: TestHome;
 
 const DOLLAR_ACCOUNT = { ...CHECKING_ACCOUNT, id: 211, nome: 'Conta Dólar Teste', moeda: 2 };
-
-/** A session whose default currency is `moeda` and whose picked currency (config.mdweb.moeda) is `picked`. */
-function sessionIn(moeda: number | undefined, picked = moeda): SessionResponse {
-  const { ngInit } = SESSION_RESPONSE.payload;
-  return {
-    ...SESSION_RESPONSE,
-    payload: {
-      ngInit: {
-        ...ngInit,
-        usuario: {
-          ...ngInit.usuario,
-          conta: { config: { ...ngInit.usuario.conta?.config, moeda } },
-          config: { mdweb: picked === undefined ? {} : { moeda: { m: picked } } },
-        },
-      },
-    },
-  };
-}
 
 /** The output with the non-breaking space of the money format as a plain space. */
 const plain = (text: string) => text.replace(/\u00a0/g, ' ');

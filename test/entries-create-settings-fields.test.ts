@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, mutations, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT, sessionWithUsage } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT, cardInvoice, sessionWithUsage } from './fixtures.js';
 import { serveCreate } from './entry-routes.js';
 
 // #418: entries create takes the fields the usage settings add (document number, contact,
@@ -84,6 +84,27 @@ describe('entries create: the usage settings fields (#418)', () => {
     expect(mutations(api)).toEqual([]);
   });
 
+  test('a credit card purchase needs no payment method: the web asks it only outside a card', async () => {
+    requireSettings({ formasO: true });
+    api.on('GET /v1/cartoes/202/fatura/2025-12-16', cardInvoice('2025-12-16', '2025-12-08'));
+    api.on('GET /v1/cartoes/202/fatura/2026-01-16', cardInvoice('2026-01-16', '2026-01-08'));
+    const result = await runCli(['entries', 'create', '-a', '202', '-d', 'Voo', '-v', '10', '-c', '11', '-D', '2026-01-05', '--dry-run'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.output).not.toContain('--payment-method');
+  });
+
+  test('a transfer keeps its top-level transfer category when subcategories are required', async () => {
+    requireSettings({ subcategoriasObr: true });
+    const result = await runCli(
+      ['entries', 'create', '-a', '201', '-T', 'transfer', '--to-account', '204', '-c', '30', '-d', 'Reserva', '-v', '500', '-D', '2026-01-05', '--json'],
+      { home, api },
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(mutations(api)).toHaveLength(1);
+  });
+
   test('a parent category is refused when subcategories are required, and its subcategory passes', async () => {
     requireSettings({ subcategoriasObr: true });
     const parent = await runCli(['entries', 'create', '-a', '201', '-d', 'Feira', '-v', '30', '-c', '10', '-D', '2026-01-05'], { home, api });
@@ -111,6 +132,16 @@ describe('entries create: the usage settings fields (#418)', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('Invalid ID in --contact: "abc"');
+    expect(api.requests).toEqual([]);
+  });
+
+  test('an empty or blank --document is refused before any request', async () => {
+    for (const document of ['', '   ']) {
+      const result = await create('--document', document);
+
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain('--document cannot be empty.');
+    }
     expect(api.requests).toEqual([]);
   });
 

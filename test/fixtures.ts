@@ -146,6 +146,24 @@ export const SESSION_RESPONSE: SessionResponse = {
   },
 };
 
+/** SESSION_RESPONSE with the default currency `moeda` and the picked one (config.mdweb.moeda) `picked`. */
+export function sessionIn(moeda: number | undefined, picked = moeda): SessionResponse {
+  const { ngInit } = SESSION_RESPONSE.payload;
+  return {
+    ...SESSION_RESPONSE,
+    payload: {
+      ngInit: {
+        ...ngInit,
+        usuario: {
+          ...ngInit.usuario,
+          conta: { config: { ...ngInit.usuario.conta?.config, moeda } },
+          config: { mdweb: picked === undefined ? {} : { moeda: { m: picked } } },
+        },
+      },
+    },
+  };
+}
+
 /** SESSION_RESPONSE with `settings` over its usage settings (usuario.conta.config), where the web reads them. */
 export function sessionWithUsage(settings: Record<string, unknown>): SessionResponse {
   const { ngInit } = SESSION_RESPONSE.payload;

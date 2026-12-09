@@ -38,6 +38,15 @@ describe('settings (#418)', () => {
     expect(result.stdout).toMatch(/moeda\s+│ 1/);
   });
 
+  test('the table prints a text setting as is, without JSON quotes', async () => {
+    api.on('GET /v1/frontend/sessao', sessionWithUsage({ apelido: 'Texto Teste' }));
+    const result = await runCli(['settings'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/apelido\s+│ Texto Teste\s+│/);
+    expect(result.stdout).not.toContain('"Texto Teste"');
+  });
+
   test('only reads: its one request is the GET of the session state', async () => {
     await runCli(['settings', '--json'], { home, api });
 

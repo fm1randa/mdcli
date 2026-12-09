@@ -131,6 +131,36 @@ describe('entries import run --plan search window', () => {
     expect(writes()).toEqual([]);
   });
 
+  test('a one-day plan search, from and to the same day, is a window', async () => {
+    entries([entryOn(localDay(-12))]);
+    const search = { from: localDay(-12), to: localDay(-12) };
+
+    const result = await cli(['run', '--plan', planFile({ search, transactions: [CONCILIATE] }), '--dry-run', '--json']);
+
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    expect(candidatesWindow()).toEqual(search);
+    expect(conciliatedEntries(result.stdout)).toEqual([ENTRY]);
+  });
+
+  test('a plan search with a null side is read, and the refusal names the side the run had', async () => {
+    // A statement without an end leaves the run no default window, so only the plan's side is set.
+    api.on('GET /v1/integracao/account/301/transactions', (request) => ({
+      inicio: request.query.get('start') ?? '',
+      saldo: 0,
+      lancamentos: [{ integrationId: TX1, descricao: 'Padaria Ficticia', valor: -12.34, data: localDay(-1), moeda: 1 }],
+    }));
+    entries([entryOn(localDay(-12))]);
+
+    const result = await cli(['run', '--plan', planFile({ search: { from: localDay(-14), to: null }, transactions: [CONCILIATE] }), '--dry-run', '--json']);
+
+    expect(result.exitCode).toBe(1);
+    const refusal: string = JSON.parse(result.stderr).error;
+    expect(refusal).toContain(`entry ${ENTRY} is not a candidate`);
+    expect(refusal).toContain(`This run searched candidates from ${localDay(-14)} to ?.`);
+    expect(writes()).toEqual([]);
+  });
+
   test('--search-from and --search-to override the plan\'s search, each its own side', async () => {
     entries([entryOn(localDay(-12))]);
     const search = { from: localDay(-30), to: localDay(-25) };
@@ -191,6 +221,11 @@ describe('entries import run --plan search window', () => {
     expect(refusal).toContain(`entry ${ENTRY} is not a candidate (candidates: 777).`);
     expect(refusal).toContain('This run had no date search window (on a card, candidates come from the invoice).');
     expect(refusal).not.toContain('This run searched candidates from');
+
+    // The card's own listing writes `search: { from: null, to: null }`; its plan reads the same.
+    const listed = await card({ search: { from: null, to: null }, transactions: [CONCILIATE] });
+    expect(listed.exitCode).toBe(1);
+    expect(JSON.parse(listed.stderr).error).toContain(`entry ${ENTRY} is not a candidate (candidates: 777).`);
 
     const windowed = await card({ search: { from: localDay(-14), to: localDay(-10) }, transactions: [CONCILIATE] });
     expect(windowed.exitCode).toBe(1);
