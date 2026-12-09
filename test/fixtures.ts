@@ -119,6 +119,24 @@ export const SESSION_RESPONSE: SessionResponse = {
   },
 };
 
+/** SESSION_RESPONSE with the default currency `moeda` and the picked one (config.mdweb.moeda) `picked`. */
+export function sessionIn(moeda: number | undefined, picked = moeda): SessionResponse {
+  const { ngInit } = SESSION_RESPONSE.payload;
+  return {
+    ...SESSION_RESPONSE,
+    payload: {
+      ngInit: {
+        ...ngInit,
+        usuario: {
+          ...ngInit.usuario,
+          conta: { config: { ...ngInit.usuario.conta?.config, moeda } },
+          config: { mdweb: picked === undefined ? {} : { moeda: { m: picked } } },
+        },
+      },
+    },
+  };
+}
+
 /**
  * GET /v1/usuarios/configuracoes: the usage settings object the web keeps as usuario.conta.config,
  * synthetic values in the keys the web's /configuracoes page saves. Every field requirement is off,
