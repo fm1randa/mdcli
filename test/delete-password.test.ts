@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { createHome, KEY, MANUAL_AUTH, mutations, runCli, runCliInTerminal, startMockApi, type MockApi, type RecordedRequest, type TestHome } from './helpers.js';
+import { createHome, KEY, MANUAL_AUTH, mutations, offContract, runCli, runCliInTerminal, startMockApi, type MockApi, type RecordedRequest, type TestHome } from './helpers.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, TAGS_RESPONSE, USAGE_SETTINGS } from './fixtures.js';
 
 // "Senha para exclusão de cadastros" (usage setting senhaDelecao) on: the web's delete dialog
@@ -56,6 +56,17 @@ describe('delete with the deletion password setting on', () => {
     expect(result.output).toContain('Invalid password. Nothing was deleted.');
     expect(calls()).toEqual(['POST /v1/usuarios/validarSenha']);
     expect(mutations(api)[0].body).toEqual({ senha: 'errada' });
+  });
+
+  // The web deletes only on a truthy answer (mdb.js 10384-10402): an empty one is a refusal too.
+  test.each([['null', null], ['0', 0]])('an answer of %s from the password check deletes nothing', async (_name, answer) => {
+    api.on('POST /v1/usuarios/validarSenha', offContract(answer));
+
+    const result = await runCli(['tags', 'delete', '501'], { home, api, stdin: `${PASSWORD}\n` });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain('Invalid password. Nothing was deleted.');
+    expect(calls()).toEqual(['POST /v1/usuarios/validarSenha']);
   });
 
   test('no password on stdin refuses before asking the API, even with --dangerously-skip-confirmation', async () => {

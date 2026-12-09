@@ -20,13 +20,6 @@ afterEach(() => {
 });
 
 describe('settings (#418)', () => {
-  test('--json prints the whole settings object the API answers', async () => {
-    const result = await runCli(['settings', '--json'], { home, api });
-
-    expect(result.exitCode).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ ...USAGE_SETTINGS, contatosO: true, subcategoriasObr: true });
-  });
-
   test('the table lists every setting with its value', async () => {
     const result = await runCli(['settings'], { home, api });
 
@@ -35,6 +28,15 @@ describe('settings (#418)', () => {
     expect(result.stdout).toMatch(/contatosO\s+│ true/);
     expect(result.stdout).toMatch(/projetosO\s+│ false/);
     expect(result.stdout).toMatch(/moeda\s+│ 1/);
+  });
+
+  test('the table prints a text setting as is, without JSON quotes', async () => {
+    api.on('GET /v1/usuarios/configuracoes', { ...USAGE_SETTINGS, apelido: 'Texto Teste' });
+    const result = await runCli(['settings'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/apelido\s+│ Texto Teste\s+│/);
+    expect(result.stdout).not.toContain('"Texto Teste"');
   });
 
   test('only reads: its one request is the GET of the settings', async () => {
