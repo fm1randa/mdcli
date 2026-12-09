@@ -4,6 +4,22 @@ import local from "./eslint-rules/index.js";
 
 const API_CLIENT = ["src/lib/api.ts", "src/lib/api/**"];
 
+const USAGE_SETTINGS_FIX =
+  "the web reads the usage settings only from the session state (usuario.conta.config, mdb.js 49687-49689) and never GETs /usuarios/configuracoes (#429); read them through usageSettingsOf or loadUsageSettings in src/lib/usage-settings.ts.";
+/** Ways a src module could read the usage settings without src/lib/usage-settings.ts (#429). */
+const USAGE_SETTINGS_READS = [
+  {
+    // usuario.conta.config, usuario?.conta?.config, asRecord(user?.conta)?.config: a `config`
+    // read whose object reads `conta`. Destructuring (`const { conta } = usuario`) is text only.
+    selector: "MemberExpression[property.name='config']:has(MemberExpression[property.name='conta'])",
+    message: `Read usuario.conta.config only in src/lib/usage-settings.ts: ${USAGE_SETTINGS_FIX}`,
+  },
+  {
+    selector: ":matches(Literal[value=/\\/usuarios\\/configuracoes/], TemplateElement[value.raw=/\\/usuarios\\/configuracoes/])",
+    message: `Do not call /usuarios/configuracoes: ${USAGE_SETTINGS_FIX}`,
+  },
+];
+
 const RAW_WRITER = "/^(apiPost|apiPut|apiDelete|request)$/";
 const RAW_WRITER_FIX =
   "add a named function for the endpoint to the resource module in src/lib/api/ (e.g. saveBudgetGoals in src/lib/api/budget.ts), export it from src/lib/api.ts, and have the caller import that function instead.";
@@ -257,12 +273,20 @@ export default tseslint.config(
     rules: { "local/no-raw-writer-import": "error" },
   },
   {
+    // The usage settings have one reader, src/lib/usage-settings.ts, and one source, the session
+    // state the web reads them from (#429). The client block below repeats these selectors,
+    // since a later no-restricted-syntax replaces this one for its files.
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    ignores: ["src/lib/usage-settings.ts"],
+    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS] },
+  },
+  {
     // The import ban above only reads what an import names, so a client module
     // could hand a raw writer back out under its own path (#358). Inside the
     // client, a raw writer is imported under its own name and only called.
     files: API_CLIENT,
     ignores: ["src/lib/api/request.ts"],
-    rules: { "no-restricted-syntax": ["error", ...RAW_WRITER_LEAKS] },
+    rules: { "no-restricted-syntax": ["error", ...RAW_WRITER_LEAKS, ...USAGE_SETTINGS_READS] },
   },
   {
     // scripts/mock-http.ts owns the mock's error answers (#276, #286).

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { git } from '../scripts/git.js';
 import { checkProva, parseProva, requiresProva } from '../scripts/prova.js';
 import { run } from './run.js';
 
@@ -99,6 +100,7 @@ describe('checkProva', () => {
       required: true,
       ok: false,
       status: { present: true, web: false, before: true, after: true },
+      unsourced: [],
     });
   });
 
@@ -107,7 +109,72 @@ describe('checkProva', () => {
       required: false,
       ok: true,
       status: { present: false, web: false, before: false, after: false },
+      unsourced: [],
     });
+  });
+});
+
+describe('the source of a new API read (#429)', () => {
+  const ROOT = join(import.meta.dir, '..');
+  // #420 (7ff871d) read the usage settings from GET /v1/usuarios/configuracoes, which the web never
+  // makes; its proof cited only the rule that used them (mdb.js 22106-22116), never where the web reads them.
+  const PR_420 = '7ff871d';
+  const PR_420_PROVA = readFileSync(join(import.meta.dir, 'fixtures', 'prova', 'pr-420-prova.md'), 'utf8');
+
+  function proof(web: string): string {
+    return ['## Prova', '', web, '', BEFORE, '', AFTER].join('\n');
+  }
+
+  /** The new reads a filled proof that cites only a rule leaves unsourced. */
+  function newApiReads(diff: string): unknown {
+    return checkProva(proof(WEB), diff).unsourced;
+  }
+
+  test('fails the #420 merge, whose Web line cites the rule and not the source of the data', async () => {
+    const diff = await git(['show', '--format=', PR_420, '--', 'src'], ROOT);
+    expect(newApiReads(diff)).toEqual(['/usuarios/configuracoes']);
+    expect(checkProva(PR_420_PROVA, diff)).toMatchObject({ required: true, ok: false, unsourced: ['/usuarios/configuracoes'] });
+    const sourced = PR_420_PROVA.replace('## Prova\n', '## Prova\n\nWeb: GET /usuarios/configuracoes, mdb.js 1-2\n');
+    expect(checkProva(sourced, diff)).toMatchObject({ ok: true, unsourced: [] });
+  });
+
+  test('reads the endpoint path of request and apiGet with a literal or a template, without version or query', () => {
+    const diff = [
+      'diff --git a/src/lib/api/x.ts b/src/lib/api/x.ts',
+      '--- a/src/lib/api/x.ts',
+      '+++ b/src/lib/api/x.ts',
+      '@@ -1,1 +1,4 @@',
+      "-  return request<A>('GET', '/v1/antigo');",
+      "+  return request<A<B>>('GET', '/v1/novo/lista?paginate=false');",
+      '+  return apiGet<B>(`/v2/outro/${id}/itens`);',
+      "+  return request('GET', '/v1/antigo');",
+      "+  return request('POST', '/v1/escrita', body);",
+    ].join('\n');
+    expect(newApiReads(diff)).toEqual(['/novo/lista', '/outro']);
+  });
+
+  test('does not count a GET outside src/ or one the diff only moves', () => {
+    const moved = [
+      'diff --git a/src/a.ts b/src/a.ts',
+      '--- a/src/a.ts',
+      '+++ b/src/a.ts',
+      '@@ -1 +1 @@',
+      "-  request<A>('GET', '/v1/cadastros/contas?meta=true');",
+      "+  const r = request<A>('GET', '/v1/cadastros/contas?meta=true&x=1');",
+    ].join('\n');
+    expect(newApiReads(moved)).toEqual([]);
+    expect(checkProva(proof(WEB), moved).ok).toBe(true);
+    expect(newApiReads(diffFor('scripts/mock-x.ts', '', "request('GET', '/v1/novo')"))).toEqual([]);
+  });
+
+  test('a new read needs a Web line naming its path, or the proof saying there is no web equivalent', () => {
+    const diff = diffFor('src/lib/api/x.ts', 'const a = 1;', "  return request<A>('GET', '/v1/usuarios/novo');");
+    expect(checkProva(proof(WEB), diff)).toMatchObject({ ok: false, unsourced: ['/usuarios/novo'] });
+    expect(checkProva(proof('Web: mdb.js 10-12 lê `$http.get("/usuarios/novo")`'), diff)).toMatchObject({ ok: true, unsourced: [] });
+    expect(checkProva(proof('Web: sem equivalente na web'), diff)).toMatchObject({ ok: true, unsourced: [] });
+    expect(checkProva(proof('Web: mdb.js 10 lê `/usuarios/novos`'), diff).unsourced).toEqual(['/usuarios/novo']);
+    const outside = ['## Problema', '', 'Web: /usuarios/novo', '', proof(WEB)].join('\n');
+    expect(checkProva(outside, diff).unsourced).toEqual(['/usuarios/novo']);
   });
 });
 
@@ -140,6 +207,13 @@ describe('prova CLI', () => {
     const failed = await runProva(BEFORE, BEHAVIOR);
     expect(failed.code).toBe(1);
     expect(failed.err).toContain('### Depois (branch)');
+  });
+
+  test('names the new read whose source the proof does not cite', async () => {
+    const diff = diffFor('src/lib/api/x.ts', 'const a = 1;', "  return request<A>('GET', '/v1/usuarios/novo');");
+    const result = await runProva(['## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n'), diff);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('a "Web:" line that names /usuarios/novo');
   });
 
   test('passes a docs-only change and a comment-only src change without the section', async () => {

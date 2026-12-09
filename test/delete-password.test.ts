@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, KEY, MANUAL_AUTH, mutations, runCli, runCliInTerminal, startMockApi, type MockApi, type RecordedRequest, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, TAGS_RESPONSE, USAGE_SETTINGS } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, sessionWithUsage, TAGS_RESPONSE } from './fixtures.js';
 
 // "Senha para exclusão de cadastros" (usage setting senhaDelecao) on: the web's delete dialog
 // asks only for the password and deletes only when POST /usuarios/validarSenha accepts it
-// (mdb.js 10384-10402). Synthetic password.
+// (mdb.js 10384-10402). The setting comes from the session state, as the web reads it (#429).
+// Synthetic password.
 const PASSWORD = 'senha-de-teste';
 
 let api: MockApi;
@@ -20,7 +21,7 @@ function calls(): string[] {
 
 beforeEach(() => {
   api = startMockApi();
-  api.on('GET /v1/usuarios/configuracoes', { ...USAGE_SETTINGS, senhaDelecao: true });
+  api.on('GET /v1/frontend/sessao', sessionWithUsage({ senhaDelecao: true }));
   api.on('POST /v1/usuarios/validarSenha', isPassword);
   api.on('GET /v1/cadastros/contas', ACCOUNTS_RESPONSE);
   api.on('GET /v1/cadastros/categorias', CATEGORIES_RESPONSE);

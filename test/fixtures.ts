@@ -88,43 +88,12 @@ export const CATEGORIES_RESPONSE: CategoriesResponse = {
 
 export const EMPTY_ENTRIES_RESPONSE: EntriesResponse = { list: [], meta: { total: 0, page: 1, pageSize: 200 } };
 
-/** GET /v1/frontend/sessao, trimmed to what the CLI reads (2026-10-26). The
- * CLI reads it as unknown (WebConfig), so there is no src/types response type:
- * the fixture owns this envelope. */
-export interface SessionResponse {
-  branch: string;
-  payload: {
-    ngInit: {
-      mdUid?: string;
-      usuario: {
-        conta?: { config?: { pendentesPresente?: boolean; metasRD?: boolean; moeda?: number; visaoCompetencia?: boolean; observacoes?: boolean } };
-        config?: { mdweb?: { moeda?: { m?: number }; [key: string]: unknown } };
-        [key: string]: unknown;
-      };
-      [key: string]: unknown;
-    };
-  };
-}
-
-export const SESSION_RESPONSE: SessionResponse = {
-  branch: 'app',
-  payload: {
-    ngInit: {
-      mdUid: '42',
-      usuario: {
-        conta: { config: { pendentesPresente: true, metasRD: false, moeda: 1, visaoCompetencia: true } },
-        config: { mdweb: { moeda: { m: 1 } } },
-      },
-    },
-  },
-};
-
 /**
- * GET /v1/usuarios/configuracoes: the usage settings object the web keeps as usuario.conta.config,
- * synthetic values in the keys the web's /configuracoes page saves. Every field requirement is off,
- * so an entry needs nothing beyond what the web asks with the defaults.
+ * The usage settings the session carries as usuario.conta.config (the web's c.utilizacao), synthetic
+ * values in the keys the web's /configuracoes page saves. Every field requirement is off, so an entry
+ * needs nothing beyond what the web asks with the defaults.
  */
-export const USAGE_SETTINGS: UsageSettings = {
+export const USAGE_SETTINGS = {
   contatos: true,
   centros: true,
   formas: true,
@@ -140,10 +109,51 @@ export const USAGE_SETTINGS: UsageSettings = {
   formasO: false,
   projetosO: false,
   subcategoriasObr: false,
-  visaoCompetencia: false,
+  visaoCompetencia: true,
   pendentesPresente: true,
+  metasRD: false,
   moeda: 1,
+} satisfies UsageSettings;
+
+/** GET /v1/frontend/sessao, trimmed to what the CLI reads (2026-10-26). The
+ * CLI reads it as unknown (WebConfig), so there is no src/types response type:
+ * the fixture owns this envelope. */
+export interface SessionResponse {
+  branch: string;
+  payload: {
+    ngInit: {
+      mdUid?: string;
+      usuario: {
+        conta?: { config?: { pendentesPresente?: boolean; metasRD?: boolean; moeda?: number; visaoCompetencia?: boolean; observacoes?: boolean; [key: string]: unknown } };
+        config?: { mdweb?: { moeda?: { m?: number }; [key: string]: unknown } };
+        [key: string]: unknown;
+      };
+      [key: string]: unknown;
+    };
+  };
+}
+
+export const SESSION_RESPONSE: SessionResponse = {
+  branch: 'app',
+  payload: {
+    ngInit: {
+      mdUid: '42',
+      usuario: {
+        conta: { config: USAGE_SETTINGS },
+        config: { mdweb: { moeda: { m: 1 } } },
+      },
+    },
+  },
 };
+
+/** SESSION_RESPONSE with `settings` over its usage settings (usuario.conta.config), where the web reads them. */
+export function sessionWithUsage(settings: Record<string, unknown>): SessionResponse {
+  const { ngInit } = SESSION_RESPONSE.payload;
+  return {
+    ...SESSION_RESPONSE,
+    payload: { ngInit: { ...ngInit, usuario: { ...ngInit.usuario, conta: { config: { ...USAGE_SETTINGS, ...settings } } } } },
+  };
+}
 
 function entry(id: number, conta: number, categoria: number | undefined, tipo: 'd' | 'r' | 't', valor: number, data: string, descricao = `Entry ${id}`): Entry {
   return { id, descricao, conta, categoria, tipo, valor, data, dataPrevista: data, status: 'conciliado' };

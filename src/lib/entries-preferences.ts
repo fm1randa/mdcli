@@ -1,6 +1,7 @@
 import type { Account } from '../types/index.js';
 import { asRecord } from './payload.js';
 import type { WebConfig } from './web-session.js';
+import { usageSettingsOf } from './usage-settings.js';
 
 /** What the CLI reads of window.mdconfig.usuario; a field of another type is left out. */
 interface SessionUser {
@@ -21,7 +22,7 @@ function numberOrUndefined(value: unknown): number | undefined {
 /** The session user of `config`; a field the user never saved is absent, the web's default. */
 function sessionUser(config: WebConfig): SessionUser {
   const user = asRecord(config.usuario);
-  const usage = asRecord(asRecord(user?.conta)?.config);
+  const usage = usageSettingsOf(config);
   return {
     usage: {
       pendentesPresente: booleanOrUndefined(usage?.pendentesPresente),

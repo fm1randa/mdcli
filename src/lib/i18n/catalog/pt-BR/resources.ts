@@ -50,7 +50,7 @@ export const ptBRResources = {
   settingsDescription: () => 'Configurações de utilização da conta (só leitura), como o web as guarda',
   settingsHeader: (count: number) => `Configurações de utilização (${count})`,
   labelSetting: () => 'Configuração',
-  errorUsageSettingsShape: () => 'A API não devolveu as configurações de utilização como um objeto.',
+  errorUsageSettingsShape: () => 'A sessão não trouxe as configurações de utilização (usuario.conta.config) como um objeto.',
 
   // --- Deletion password ("Senha para exclusão de cadastros") ---------------------
   deletePasswordPrompt: () => 'Senha do Meu Dinheiro (exigida para excluir cadastros): ',

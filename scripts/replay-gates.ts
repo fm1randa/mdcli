@@ -96,6 +96,7 @@ function missingProva(check: ReturnType<typeof checkProva>): string[] {
   if (!check.status.web) missing.push('a "Web:" line');
   if (!check.status.before) missing.push('a filled "### Antes (main)" block');
   if (!check.status.after) missing.push('a filled "### Depois (branch)" block');
+  for (const path of check.unsourced) missing.push(`a "Web:" line naming the source of ${path}`);
   return missing;
 }
 

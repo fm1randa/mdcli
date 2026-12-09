@@ -24,7 +24,6 @@ import type {
   TagsResponse,
 } from '../src/types/index.js';
 import type { SessionResponse } from './fixtures.js';
-import type { UsageSettings } from '../src/lib/usage-settings.js';
 
 /**
  * A row of an invoice projection (GET /v2/lancamentos with faturas: true): the
@@ -61,7 +60,6 @@ export interface ApiResponses {
   [route: `DELETE /v1/cadastros/tags/${number}`]: null;
   'GET /v1/cadastros/plasticos': CardPlastic[];
   'GET /v1/regras': RulesResponse;
-  'GET /v1/usuarios/configuracoes': UsageSettings;
   /** Whether `senha` is the account's password; the web deletes only on a truthy answer. */
   'POST /v1/usuarios/validarSenha': boolean;
   'GET /v1/integracao/connections': ConnectionsResponse;

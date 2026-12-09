@@ -13,6 +13,8 @@ export interface ProvaCheck {
   required: boolean;
   ok: boolean;
   status: ProvaStatus;
+  /** The API GETs the diff adds to src/ whose path no Web line of the proof names (#429). */
+  unsourced: string[];
 }
 
 const PROVA_HEADING = /^##\s+Prova\s*$/i;
@@ -81,6 +83,53 @@ export function parseProva(body: string): ProvaStatus {
 
 const SRC_PATH = /^src(?:\/|$)/;
 
+// request<T>('GET', '/v1/x?y') or apiGet<T>(`/v2/x/${id}`): the endpoint a src/ line reads. A call
+// split over lines is text only.
+const API_GET = /\b(?:request(?:<[^(]*>)?\(\s*'GET'\s*,\s*|apiGet(?:<[^(]*>)?\(\s*)(?:'([^']*)'|`([^`]*)`)/g;
+
+/** `/v1/usuarios/configuracoes?x=1` → `/usuarios/configuracoes`: the path the web's $http names, up to the first query or `${`. */
+function endpointPath(literal: string): string {
+  return literal.replace(/^\/v\d+(?=\/)/, '').split(/\?|\$\{/)[0].replace(/\/+$/, '');
+}
+
+function apiGets(lines: string[]): Set<string> {
+  const paths = new Set<string>();
+  for (const line of lines) {
+    for (const match of line.matchAll(API_GET)) {
+      const path = endpointPath(match[1] ?? match[2]);
+      if (path !== '') paths.add(path);
+    }
+  }
+  return paths;
+}
+
+/**
+ * The API reads the diff adds to src/: a GET endpoint on an added line that no removed line reads
+ * (a moved call is not new data). #420 read the usage settings from a GET the web never makes
+ * (#429); its Web line cited the rule that used the data, not where the web reads it.
+ */
+function newApiReads(diff: string): string[] {
+  const lines = parseDiff(diff)
+    .filter((file) => SRC_PATH.test(file.path))
+    .flatMap((file) => file.hunks.flat());
+  const removed = apiGets(lines.filter((line) => line.kind === 'remove').map((line) => line.text));
+  const added = apiGets(lines.filter((line) => line.kind === 'add').map((line) => line.text));
+  return [...added].filter((path) => !removed.has(path)).sort();
+}
+
+/**
+ * The new reads no Web line of the proof sources: each needs a `Web:` line that names its path, with
+ * the bundle snippet where the web reads that data, unless the proof says there is no web equivalent.
+ */
+function unsourcedReads(body: string, diff: string): string[] {
+  const section = sectionAfter(body.split('\n'), PROVA_HEADING) ?? [];
+  if (section.some((line) => NO_WEB_LINE.test(line) || /^\s*Web:\s*sem equivalente na web\s*$/i.test(line))) return [];
+  const webLines = section.filter((line) => WEB_LINE.test(line));
+  // The whole path: /cadastros/contas/moedas does not source /cadastros/contas.
+  const names = (line: string, path: string): boolean => line.split(path).slice(1).some((rest) => !/^[\w/]/.test(rest));
+  return newApiReads(diff).filter((path) => !webLines.some((line) => names(line, path)));
+}
+
 /** The proof is required only when a src/ change carries behavior, not a comment. */
 export function requiresProva(diff: string): boolean {
   return changesBehavior(parseDiff(diff), { includes: (path) => SRC_PATH.test(path) });
@@ -89,7 +138,8 @@ export function requiresProva(diff: string): boolean {
 export function checkProva(body: string, diff: string): ProvaCheck {
   const required = requiresProva(diff);
   const status = parseProva(body);
-  return { required, ok: !required || (status.web && status.before && status.after), status };
+  const unsourced = required ? unsourcedReads(body, diff) : [];
+  return { required, ok: !required || (status.web && status.before && status.after && unsourced.length === 0), status, unsourced };
 }
 
 interface Options {
@@ -129,6 +179,9 @@ async function main(): Promise<void> {
     }
     if (!check.status.before) missing.push('a filled code block under "### Antes (main)"');
     if (!check.status.after) missing.push('a filled code block under "### Depois (branch)"');
+    for (const path of check.unsourced) {
+      missing.push(`a "Web:" line that names ${path} with the bundle snippet where the web reads that data (its source, not only the rule that uses it)`);
+    }
     console.error(`prova: this PR changes src/ and needs ${missing.join(', ')}.`);
     console.error('prova: cite the web bundle ($HOME/.mdcli-team/ref/mdb.js) or say there is no web equivalent.');
     console.error('prova: run the commands against the mock (scripts/mock-api.ts), never a real account.');

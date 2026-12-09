@@ -47,7 +47,9 @@ Closes #n
 
 <!-- Paridade com a web (AGENTS.md, item 9): cite o trecho do bundle
      `$HOME/.mdcli-team/ref/mdb.js` que mostra o comportamento, ou escreva
-     `Web: sem equivalente na web`. -->
+     `Web: sem equivalente na web`. Se o PR lê um dado novo da API (um GET
+     novo em `src/`), uma linha `Web:` nomeia o caminho do endpoint com o
+     trecho em que o web lê esse dado: a fonte, não só a regra (#429). -->
 Web:
 
 ### Antes (main)
