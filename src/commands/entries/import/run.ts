@@ -1,4 +1,5 @@
 import { isCreditCard } from '../../../lib/api.js';
+import { settingOn } from '../../../lib/usage-settings.js';
 import { resolveReferenceOrExit } from '../../../lib/reference.js';
 import { today } from '../../../lib/dates.js';
 import type { Category } from '../../../types/index.js';
@@ -14,7 +15,7 @@ import { fillSuggestions, linkableOf, loadImport, statementRows, type ImportLoad
 import { nothingNewMessage } from './list-output.js';
 import { parseAutoLink, reportedSettings, type ImportPreferenceFlags } from './preferences.js';
 import type { ImportDocument } from './document.js';
-import { planRun } from './plan.js';
+import { planRun, type ImportRequirements } from './plan.js';
 import { pickBankTransactions, unmatchedPrefix } from './prefix.js';
 import { emptyRun, failOnProblems, runJson, type RunDocument } from './run-document.js';
 import { readPlanFile } from './plan-file.js';
@@ -90,7 +91,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
       statementRows: statementRows(payload),
       creditCard: account !== undefined && isCreditCard(account),
       markImportedWindowDays: loaded.markImportedWindowDays,
-      notesField: loaded.preferences.notesField,
+      notesField: settingOn(loaded.preferences.usage, 'observacoes'),
     });
     if (!options.json) logger.success(t('importWritten', String(context.accountName ?? run.accountId)));
   }
@@ -155,6 +156,7 @@ async function fromFlags(options: ImportRunOptions, today: string, flags: Import
     includeDuplicates: options.includeDuplicates === true,
     today,
     dryRun: options.dryRun === true,
+    required: importRequirements(loaded),
   });
   return { run, loaded, categories: category === null ? [] : [category] };
 }
@@ -179,6 +181,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
   }
   const run = planSelection(loaded.document, selection, {
     today,
+    required: importRequirements(loaded),
     dryRun: options.dryRun === true,
     source: '--plan',
     entryHint: () => t('importEntryHintPlan'),
@@ -198,6 +201,7 @@ async function fromEdit(options: ImportRunOptions, today: string, flags: ImportP
   if (options.includeDuplicates) includeDuplicates(loaded.document);
   const edited = await editRun(loaded.document, {
     today,
+    required: importRequirements(loaded),
     dryRun: options.dryRun === true,
     linkable: linkableOf(loaded),
     catalog,
@@ -205,6 +209,11 @@ async function fromEdit(options: ImportRunOptions, today: string, flags: ImportP
     existing: loaded.existing,
   });
   return edited === null ? null : { ...edited, loaded };
+}
+
+/** The required-fields rule of the plan: the loaded usage settings, on the imported account. */
+function importRequirements(loaded: LoadedImport): ImportRequirements {
+  return { settings: loaded.preferences.usage, isCard: loaded.account !== undefined && isCreditCard(loaded.account) };
 }
 
 /** No Bank Transaction to choose from: an empty run, so nothing is selected, prompted, or written. */

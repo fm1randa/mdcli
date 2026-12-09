@@ -61,6 +61,8 @@ export const ptBRImport = {
     'Um cartão de crédito não aceita janela de busca: os candidatos vêm da fatura do cartão. Tire --search-from e --search-to.',
   errorCardSearchWindowPlan: () =>
     'Um cartão de crédito não aceita janela de busca: os candidatos vêm da fatura do cartão. O "search" do plano traz datas; deixe "from" e "to" como null ou tire o "search".',
+  errorImportRequiredFields: (settings: string) =>
+    `As configurações de utilização da conta exigem campos que a importação não preenche (${settings}); o web também não importa este lançamento. Desligue a exigência em Configurações > Campos obrigatórios no web, ou registre-o com entries create.`,
   errorSearchStartAfterEnd: (from: string, to: string) =>
     `O início da busca (${from}) é depois do fim da busca (${to}).`,
   importNothingNew: (since: string) => `Nenhuma transação bancária desde ${since}.`,

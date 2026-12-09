@@ -195,6 +195,11 @@ function toBankTransactionRow(item: ParsedBankTransaction, id: string | null): B
   };
 }
 
+/** Why a search window cannot be searched (its start after its end), or null. A one-day window (`from == to`) is valid. */
+export function checkSearchWindow({ from, to }: { from: string | null; to: string | null }): string | null {
+  return from !== null && to !== null && from > to ? t('errorSearchStartAfterEnd', from, to) : null;
+}
+
 /** Statement period expanded by 2 days on each side (the web app's default search). */
 function searchWindow(start: string | null, end: string | null): { from: string | null; to: string | null } {
   if (start === null || end === null || !isCalendarDate(start) || !isCalendarDate(end)) {

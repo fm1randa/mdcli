@@ -67,8 +67,11 @@ function selection(toImport: BankTransactionRow[], rejects: BankTransactionRow[]
     includeDuplicates,
     today,
     dryRun: true,
+    required: NOTHING_REQUIRED,
   };
 }
+
+const NOTHING_REQUIRED = { settings: {}, isCard: false };
 
 describe('import row disposition', () => {
   test('a row dated today or earlier is imported reconciled', () => {
@@ -134,10 +137,18 @@ describe('import row disposition', () => {
   test('a row with the other account is imported as a transfer with a transfer category (#366)', () => {
     const run = emptyRun(statement(), true);
 
-    expect(planImport(bankRow(), { category: transfer, today, transferAccountId: 204 }, run)).toBeNull();
+    expect(planImport(bankRow(), { category: transfer, today, required: NOTHING_REQUIRED, transferAccountId: 204 }, run)).toBeNull();
     expect(run.imported).toEqual([
       expect.objectContaining({ integrationId: 'padaria-1', categoryId: 30, value: -12.5, transferAccountId: 204 }),
     ]);
+  });
+
+  test('an expense a usage setting requires a contact of is refused, a card needs no payment method (#435)', () => {
+    const contact = { ...selection([bankRow()]), required: { settings: { contatosO: true }, isCard: false } };
+    expect(() => planRun(statement(), contact)).toThrow('pad: As configurações de utilização da conta exigem campos que a importação não preenche (contatosO)');
+
+    const card = { ...selection([bankRow()]), required: { settings: { formasO: true }, isCard: true } };
+    expect(planRun(statement(), card).imported).toEqual([expect.objectContaining({ integrationId: 'padaria-1' })]);
   });
 
   test('one bank transaction cannot be imported and rejected', () => {

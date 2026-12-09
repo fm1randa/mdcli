@@ -2,6 +2,8 @@ import { isCalendarDate } from '../../../lib/dates.js';
 import type { Category } from '../../../types/index.js';
 import { roundToCents, toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
+import { missingRequiredFields } from '../../../lib/required-entry-fields.js';
+import type { UsageSettings } from '../../../lib/usage-settings.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
 import { emptyRun, failOnProblems, label, linkedIds, reference, type RunDocument } from './run-document.js';
@@ -16,6 +18,13 @@ export interface RunSelection {
   /** Local calendar day. On or before it is Reconciled; after it, Scheduled. */
   today: string;
   dryRun: boolean;
+  required: ImportRequirements;
+}
+
+/** What the required-fields rule reads of the run: the account's usage settings, and whether it is a credit card. */
+export interface ImportRequirements {
+  settings: UsageSettings;
+  isCard: boolean;
 }
 
 /**
@@ -157,13 +166,14 @@ function planSelected(row: BankTransactionRow, selection: RunSelection, run: Run
     run.skipped.push({ ...reference(row), reason: 'duplicate' });
     return null;
   }
-  return planImport(row, { category: selection.category, today: selection.today }, run);
+  return planImport(row, { category: selection.category, today: selection.today, required: selection.required }, run);
 }
 
 export interface ImportChoice {
   category: Category | null;
   /** Local calendar day. On or before it is Reconciled; after it, Scheduled. */
   today: string;
+  required: ImportRequirements;
   /** Replaces the bank value. Only the sign may differ (`checkWrittenValue`). */
   value?: number;
   /** Replaces the suggested description. */
@@ -188,7 +198,8 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
   if (row.value === 0) return zeroValue();
   const value = choice.value ?? row.value;
   const transferAccountId = choice.transferAccountId ?? null;
-  const problem = transferAccountId === null ? categoryProblem(category, value) : transferCategoryProblem(category);
+  const problem = (transferAccountId === null ? categoryProblem(category, value) : transferCategoryProblem(category))
+    ?? requiredFieldsProblem(choice.required, transferAccountId === null ? signedType(value) : 't');
   if (problem !== null) return problem;
   run.imported.push({
     ...reference(row),
@@ -202,6 +213,22 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
     ...(choice.notes === undefined ? {} : { notes: choice.notes }),
   });
   return null;
+}
+
+/**
+ * The import writes none of the fields the usage settings can require (the commit sends no contact,
+ * center, payment method or project), so the web's row check (mdb.js 22106-22116) fails on every
+ * Entry a setting requires one of, and the web does not import it.
+ */
+function requiredFieldsProblem(required: ImportRequirements, tipo: 'd' | 'r' | 't'): string | null {
+  const missing = missingRequiredFields(required.settings, {}, { tipo, isCard: required.isCard }, 'import');
+  if (missing.length === 0) return null;
+  return t('errorImportRequiredFields', missing.map(({ setting }) => setting).join(', '));
+}
+
+/** The tipo the commit writes for an expense or income: by the sign. */
+function signedType(value: number): 'd' | 'r' {
+  return value < 0 ? 'd' : 'r';
 }
 
 /** An expense or income: the category's tipo must match the sign, and a transfer category needs the other Account. */
