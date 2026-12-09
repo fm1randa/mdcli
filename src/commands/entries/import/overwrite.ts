@@ -2,7 +2,7 @@ import { fetchWebConfig } from '../../../lib/api.js';
 import { asRecord } from '../../../lib/payload.js';
 import { overwrittenFields, type ExistingEntry } from './candidates.js';
 import type { ImportDocument } from './document.js';
-import type { Overwrite, RunDocument } from './run-document.js';
+import type { Overwrite, OverwrittenRun, RunDocument } from './run-document.js';
 
 /**
  * The user's `conciliacao` preference, read like the web: configuracoesService takes
@@ -47,9 +47,10 @@ export interface OverwriteSources {
  * `tipoArquivo` is not "ofx", mdb.js 21369): `sd` fills only an Entry without a description with the
  * bank transaction's; `s` updates the Entries that are not reconciled, replacing contact, category,
  * cost center, project, tags and document number with the statement row's, never the value.
+ * Returns the same run, now typed as one whose overwrite was read.
  */
-export function applyOverwrite(run: RunDocument, overwrite: Overwrite, sources: OverwriteSources): void {
-  run.overwrite = overwrite;
+export function applyOverwrite(pending: RunDocument, overwrite: Overwrite, sources: OverwriteSources): OverwrittenRun {
+  const run = Object.assign(pending, { overwrite });
   const { document } = sources;
   for (const item of run.conciliated) {
     // A group (`agrupar`) carries each Entry's own fields; the server's overwrite of it is not previewed.
@@ -66,4 +67,5 @@ export function applyOverwrite(run: RunDocument, overwrite: Overwrite, sources: 
     Object.assign(item.before, before);
     Object.assign(item.after, link.wasReconciled ? before : overwrittenFields(asRecord(sources.statementRows[index]), before));
   }
+  return run;
 }

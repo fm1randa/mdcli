@@ -45,8 +45,8 @@ interface ConciliatedItem extends RunReference {
   notes?: string;
 }
 
-/** Where an overwrite toggle came from: a flag, the saved web preference, or the web default. */
-export type OverwriteSource = 'preferences' | 'default' | 'flag';
+/** Where an overwrite toggle came from: a flag or the saved web preference (`readOverwrite` fills what was never saved). */
+export type OverwriteSource = 'preferences' | 'flag';
 
 /**
  * The two overwrite toggles and the origin of each. `value` is the web's `s` (sobrescrever),
@@ -59,13 +59,20 @@ export interface Overwrite {
   descriptionSource: OverwriteSource;
 }
 
+/**
+ * The overwrite of a run that has not read the preference yet: both toggles off, as the web starts.
+ * Only a run with nothing to import keeps it (its `--json` says `default`); `applyOverwrite` replaces it.
+ */
+const PENDING_OVERWRITE = { value: false, description: false, valueSource: 'default', descriptionSource: 'default' } as const;
+type PendingOverwrite = typeof PENDING_OVERWRITE;
+
 /** What `entries import run` would write (dry run) or wrote. `runJson` is its `--json` form. */
 export interface RunDocument {
   dryRun: boolean;
   accountId: number;
   connectionAccount: number;
   statement: ImportDocument['statement'];
-  overwrite: Overwrite;
+  overwrite: Overwrite | PendingOverwrite;
   /** The linking mode, rules, AI and notes settings the run followed, each with its source. */
   settings: ImportSettings;
   imported: ImportedItem[];
@@ -84,6 +91,9 @@ interface ConciliatedJson extends RunReference {
   notes?: string;
   wasReconciled?: boolean;
 }
+
+/** A run whose overwrite was read: the only kind the summary prints. */
+export type OverwrittenRun = RunDocument & { overwrite: Overwrite };
 
 type RunJson = Omit<RunDocument, 'conciliated'> & { conciliated: ConciliatedJson[] };
 
@@ -113,14 +123,14 @@ export function linkedIds(link: EntryLink): number[] {
   return link.kind === 'one' ? [link.entryId] : link.entries.map((entry) => entry.candidate.id);
 }
 
-/** A run with nothing in it yet, with the web default overwrite until `applyOverwrite` reads the preference. */
+/** A run with nothing in it yet, its overwrite pending until `applyOverwrite` reads the preference. */
 export function emptyRun(document: ImportDocument, dryRun: boolean): RunDocument {
   return {
     dryRun,
     accountId: document.account.id,
     connectionAccount: document.connection.connectionAccount,
     statement: document.statement,
-    overwrite: { value: false, description: false, valueSource: 'default', descriptionSource: 'default' },
+    overwrite: PENDING_OVERWRITE,
     settings: reportedSettings(DEFAULT_PREFERENCES),
     imported: [],
     conciliated: [],

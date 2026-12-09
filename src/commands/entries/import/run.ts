@@ -54,11 +54,11 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
     if (!options.json) logger.info(t('importNothingToDo'));
     return;
   }
-  const { run, loaded, categories } = planned;
-  run.settings = reportedSettings(loaded.preferences);
+  const { run: pending, loaded, categories } = planned;
+  pending.settings = reportedSettings(loaded.preferences);
   const { document, account, payload } = loaded;
   if (document.transactions.length === 0) {
-    if (options.json) console.log(JSON.stringify(runJson(run), null, 2));
+    if (options.json) console.log(JSON.stringify(runJson(pending), null, 2));
     else logger.info(t('importNothingNewWritten', nothingNewMessage(document)));
     return;
   }
@@ -67,7 +67,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
     overwrite: options.overwrite,
     fillDescription: options.fillDescription,
   });
-  applyOverwrite(run, overwrite, { document, statementRows: statementRows(payload), existing: loaded.existing });
+  const run = applyOverwrite(pending, overwrite, { document, statementRows: statementRows(payload), existing: loaded.existing });
   const context = {
     accountName: document.account.name,
     categories,
@@ -172,8 +172,7 @@ async function fromPlan(options: ImportRunOptions, path: string, today: string, 
   const loaded = await loadImport({
     ...options,
     since: options.since ?? planSince ?? undefined,
-    searchFrom: options.searchFrom ?? planSearch.from ?? undefined,
-    searchTo: options.searchTo ?? planSearch.to ?? undefined,
+    planSearch,
   }, flags);
   if (loaded.document.transactions.length === 0) {
     failOnProblems(withNothingNew(items.map((item) => unmatchedPrefix(item.id ?? '', '--plan')), loaded.document));
