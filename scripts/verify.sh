@@ -546,7 +546,8 @@ rules_list_read_only() {
 }
 step "cli rules list (mock)"        rules_list_read_only
 step "cli rules list --json (mock)" expect_json 'd.map((r) => r.id).join() === "71,74,72,73,75" && d[3].destinationAccountName === "Poupança Teste" && d[1].plasticName === "Adicional" && d[0].keywords.join("|") === "mercado teste|supermercado" && d[0].tagNames[0] === "Trabalho"' rules list --json
-# Usage settings (#418): read from GET /v1/usuarios/configuracoes, and only read.
+# Usage settings (#418): read from the session state (usuario.conta.config, #429), as the web does,
+# never from a GET /v1/usuarios/configuracoes the web does not make, and only read.
 settings_read_only() {
   local log="$MDCLI_MOCK_LOG"
   local before=0
@@ -556,7 +557,11 @@ settings_read_only() {
   grep -Eq 'subcategoriasObr +│ false' <<<"$out" || { echo "expected subcategoriasObr in: $out"; return 1; }
   local fresh
   fresh=$(tail -n +"$((before + 1))" "$log")
-  grep -Fq '"method":"GET","path":"/api/v1/usuarios/configuracoes"' <<<"$fresh" || { echo "missing GET of /v1/usuarios/configuracoes: $fresh"; return 1; }
+  grep -Fq '"method":"GET","path":"/api/v1/frontend/sessao"' <<<"$fresh" || { echo "missing GET of /v1/frontend/sessao: $fresh"; return 1; }
+  if grep -Fq '/usuarios/configuracoes' <<<"$fresh"; then
+    echo "settings must come from the session, not /v1/usuarios/configuracoes: $fresh"
+    return 1
+  fi
   if grep -Ev '"method":"GET"' <<<"$fresh" | grep -q .; then
     echo "settings must not write: $fresh"
     return 1

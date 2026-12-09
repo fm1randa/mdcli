@@ -50,7 +50,7 @@ export const enResources: typeof SectionType = {
   settingsDescription: () => "The account's usage settings (read only), as the web keeps them",
   settingsHeader: (count) => `Usage settings (${count})`,
   labelSetting: () => 'Setting',
-  errorUsageSettingsShape: () => 'The API did not answer the usage settings as an object.',
+  errorUsageSettingsShape: () => 'The session did not carry the usage settings (usuario.conta.config) as an object.',
 
   // --- Deletion password ("Senha para exclusão de cadastros") ---------------------
   deletePasswordPrompt: () => 'Meu Dinheiro password (required to delete records): ',

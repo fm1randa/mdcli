@@ -1,6 +1,7 @@
 import { fetchWebConfig } from '../../../lib/api.js';
 import { t } from '../../../lib/i18n/index.js';
 import { asRecord } from '../../../lib/payload.js';
+import { usageSettingsOf } from '../../../lib/usage-settings.js';
 import { exitWithError } from '../../../utils/action.js';
 
 /**
@@ -73,7 +74,7 @@ export async function readImportPreferences(): Promise<ImportPreferences> {
     rules: saved(file.r, Boolean, DEFAULT_PREFERENCES.rules),
     ai: saved(linking.ia, Boolean, DEFAULT_PREFERENCES.ai),
     notes: saved(file.obs, Boolean, DEFAULT_PREFERENCES.notes),
-    notesField: Boolean(asRecord(asRecord(usuario?.conta)?.config)?.observacoes),
+    notesField: Boolean(usageSettingsOf(mdconfig)?.observacoes),
   };
 }
 

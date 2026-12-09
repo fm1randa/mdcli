@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, mutations, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT, USAGE_SETTINGS, cardInvoice } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT, cardInvoice, sessionWithUsage } from './fixtures.js';
 import { serveCreate } from './entry-routes.js';
 
 // #418: entries create takes the fields the usage settings add (document number, contact,
@@ -8,7 +8,7 @@ import { serveCreate } from './entry-routes.js';
 // POST only when the account's settings make a field required ("Campos obrigatórios") or
 // require a subcategory ("Uso obrigatório de subcategorias"). The web checks the required
 // fields as its import does (mdb.js 22106-22116) and hides parent categories when
-// subcategories are required (mdb.js 12100-12108).
+// subcategories are required (mdb.js 12100-12108). The settings come from the session state (#429).
 
 let api: MockApi;
 let home: TestHome;
@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 function requireSettings(settings: Record<string, unknown>): void {
-  api.on('GET /v1/usuarios/configuracoes', { ...USAGE_SETTINGS, ...settings });
+  api.on('GET /v1/frontend/sessao', sessionWithUsage(settings));
 }
 
 function create(...extra: string[]): ReturnType<typeof runCli> {
