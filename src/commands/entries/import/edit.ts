@@ -11,6 +11,7 @@ import { parseEditFile, renderEditFile, withErrors } from './edit-file.js';
 import { PlanError, type RunDocument } from './run-document.js';
 import { resolveSelection } from './resolved-selection.js';
 import { planSelection } from './selection.js';
+import type { ImportRequirements } from './plan.js';
 
 /** The edited run and the categories it imports with. */
 export interface EditedRun {
@@ -20,6 +21,7 @@ export interface EditedRun {
 
 interface EditOptions {
   today: string;
+  required: ImportRequirements;
   dryRun: boolean;
   linkable: (row: BankTransactionRow) => readonly ImportCandidate[];
   /** The Category catalog, read once for the file and every round of checks. */
@@ -92,6 +94,7 @@ async function planItems(
   try {
     const run = planSelection(document, selection, {
       today: options.today,
+      required: options.required,
       dryRun: options.dryRun,
       source: '--edit',
       entryHint: (prefix) => t('importEntryHintEdit', prefix),

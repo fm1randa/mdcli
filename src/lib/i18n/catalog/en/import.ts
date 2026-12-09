@@ -62,6 +62,8 @@ export const enImport: typeof SectionType = {
     'A credit card takes no search window: candidates come from the card invoice. Remove --search-from and --search-to.',
   errorCardSearchWindowPlan: () =>
     'A credit card takes no search window: candidates come from the card invoice. The plan\'s "search" has dates; set "from" and "to" to null or remove "search".',
+  errorImportRequiredFields: (settings) =>
+    `The account's usage settings require fields the import does not fill (${settings}); the web does not import this entry either. Turn the requirement off in the web's Settings > Required fields, or record it with entries create.`,
   errorSearchStartAfterEnd: (from, to) =>
     `Search start ${from} is after search end ${to}.`,
   importNothingNew: (since) => `No bank transactions since ${since}.`,

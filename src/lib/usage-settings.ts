@@ -7,6 +7,20 @@ import type { WebConfig } from './web-session.js';
 export type UsageSettings = Readonly<Record<string, unknown>>;
 
 /**
+ * The settings the CLI tests, as the web names them (Configurações de utilização, mdb.js 56961-57094).
+ * A key outside this union is a typo that would read "off" and fail open, so tsc refuses it.
+ */
+export type UsageSettingKey =
+  | 'ndocumentoO'
+  | 'contatosO'
+  | 'centrosO'
+  | 'formasO'
+  | 'projetosO'
+  | 'subcategoriasObr'
+  | 'senhaDelecao'
+  | 'observacoes';
+
+/**
  * The usage settings in the session state: usuario.conta.config, which the web's configuracoesService
  * keeps as c.utilizacao (setConfigUtilizacao, mdb.js 49687-49689). The web never GETs them; its
  * /configuracoes page only saves them with PUT /usuarios/configuracoes (mdb.js 60050-60062).
@@ -28,6 +42,6 @@ export async function loadUsageSettings(): Promise<UsageSettings> {
 }
 
 /** Whether `key` is on: the web tests each setting by truthiness (`wt.contatosO && !lt.contato`, mdb.js 22106-22116). */
-export function settingOn(settings: UsageSettings, key: string): boolean {
+export function settingOn(settings: UsageSettings, key: UsageSettingKey): boolean {
   return Boolean(settings[key]);
 }

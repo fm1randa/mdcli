@@ -1,6 +1,7 @@
 import { t } from '../../lib/i18n/index.js';
 import { isCalendarDate } from '../../lib/dates.js';
 import { settingOn, type UsageSettings } from '../../lib/usage-settings.js';
+import { missingRequiredFields, type RequiredEntryField, type RequiredFieldsEntry } from '../../lib/required-entry-fields.js';
 import { exitWithError } from '../../utils/action.js';
 import { parseId } from '../../utils/parse.js';
 import type { Category } from '../../types/index.js';
@@ -27,13 +28,22 @@ export interface EntryFields {
 
 type RegistryField = 'contato' | 'centro' | 'forma' | 'projeto';
 
-/** The registry ID flags: the payload field, the flag, and the usage setting that makes it required. */
-const REGISTRY_FIELDS: ReadonlyArray<{ field: RegistryField; option: keyof EntryFieldOptions; flag: string; required: string }> = [
-  { field: 'contato', option: 'contact', flag: '--contact', required: 'contatosO' },
-  { field: 'centro', option: 'costCenter', flag: '--cost-center', required: 'centrosO' },
-  { field: 'forma', option: 'paymentMethod', flag: '--payment-method', required: 'formasO' },
-  { field: 'projeto', option: 'project', flag: '--project', required: 'projetosO' },
+/** The registry ID flags: the payload field and the flag. */
+const REGISTRY_FIELDS: ReadonlyArray<{ field: RegistryField; option: keyof EntryFieldOptions; flag: string }> = [
+  { field: 'contato', option: 'contact', flag: '--contact' },
+  { field: 'centro', option: 'costCenter', flag: '--cost-center' },
+  { field: 'forma', option: 'paymentMethod', flag: '--payment-method' },
+  { field: 'projeto', option: 'project', flag: '--project' },
 ];
+
+/** The flag that sets each field the usage settings can require. */
+const REQUIRED_FIELD_FLAGS: Readonly<Record<RequiredEntryField, string>> = {
+  ndocumento: '--document',
+  contato: '--contact',
+  centro: '--cost-center',
+  forma: '--payment-method',
+  projeto: '--project',
+};
 
 /** Reads the flags; an ID that is not a positive integer or a date that is not a calendar day exits before any API call. */
 export function parseEntryFields(options: EntryFieldOptions): EntryFields {
@@ -56,24 +66,9 @@ export function parseEntryFields(options: EntryFieldOptions): EntryFields {
   return fields;
 }
 
-/**
- * The flags the usage settings make required and the entry lacks. The web checks them as its
- * import does (mdb.js 22106-22116): contact, center and project on every entry but a transfer,
- * the payment method on every entry outside a credit card, and the document number on all.
- */
-function missingRequiredFlags(settings: UsageSettings, fields: EntryFields, entry: { tipo: 'd' | 'r' | 't'; isCard: boolean }): string[] {
-  const missing: string[] = [];
-  if (settingOn(settings, 'ndocumentoO') && fields.ndocumento === undefined) missing.push('--document');
-  for (const { field, flag, required } of REGISTRY_FIELDS) {
-    const applies = field === 'forma' ? !entry.isCard : entry.tipo !== 't';
-    if (applies && settingOn(settings, required) && fields[field] === undefined) missing.push(flag);
-  }
-  return missing;
-}
-
-/** Exits, before anything is written, when the usage settings require a field the entry lacks. */
-export function checkRequiredFields(settings: UsageSettings, fields: EntryFields, entry: { tipo: 'd' | 'r' | 't'; isCard: boolean }): void {
-  const missing = missingRequiredFlags(settings, fields, entry);
+/** Exits, before anything is written, when the usage settings require a field the entry lacks (src/lib/required-entry-fields.ts). */
+export function checkRequiredFields(settings: UsageSettings, fields: EntryFields, entry: RequiredFieldsEntry): void {
+  const missing = missingRequiredFields(settings, fields, entry, 'form').map(({ field }) => REQUIRED_FIELD_FLAGS[field]);
   if (missing.length > 0) exitWithError(t('errorRequiredEntryFields', missing.join(', ')));
 }
 

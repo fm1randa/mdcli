@@ -1,11 +1,11 @@
 import * as readline from 'node:readline';
 import { validatePassword } from './api.js';
-import { loadUsageSettings, settingOn } from './usage-settings.js';
+import { loadUsageSettings, settingOn, type UsageSettingKey } from './usage-settings.js';
 import { t } from './i18n/index.js';
 import { promptConfirmation } from '../utils/prompt.js';
 
 /** The usage setting "Senha para exclusão de cadastros" (Configurações de utilização → Segurança, mdb.js 57094). */
-const DELETE_PASSWORD_SETTING = 'senhaDelecao';
+const DELETE_PASSWORD_SETTING: UsageSettingKey = 'senhaDelecao';
 
 /**
  * Asks before deleting an account, category or tag, as the web's delete dialog does

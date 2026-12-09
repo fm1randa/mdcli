@@ -13,6 +13,7 @@ import {
   planConciliateGroup,
   planImport,
   planReject,
+  type ImportRequirements,
 } from './plan.js';
 import { matchPrefix } from './prefix.js';
 import { resolveEach } from './resolve-each.js';
@@ -98,6 +99,7 @@ export function planSelection(
 
 interface SelectionOptions {
   today: string;
+  required: ImportRequirements;
   /** How to name the Entry when `conciliate` has no automatically linked one, in the source's syntax. */
   entryHint: (prefix: string) => string;
   /** Every Entry `conciliate` may name for the row: its candidates and the Reconciled ones they hide. */
@@ -142,6 +144,7 @@ function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: Item
       return planImport(row, {
         category: item.category,
         today: options.today,
+        required: options.required,
         value: item.value ?? undefined,
         description: item.description ?? undefined,
         transferAccountId: item.transferAccount,

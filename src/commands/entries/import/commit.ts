@@ -34,7 +34,7 @@ export interface CommitInput {
   creditCard: boolean;
   /** The Connection's `markImportedWindowDays`, read like the web; null when the Connection did not send it. */
   markImportedWindowDays: number | null;
-  /** The account's "Observações" field is on (`ImportPreferences.notesField`). */
+  /** The account's "Observações" field is on (`observacoes` in `ImportPreferences.usage`). */
   notesField: boolean;
 }
 

@@ -10,7 +10,7 @@ import { fillAiCategories } from './ai.js';
 import { fillTransferCategories } from './transfer.js';
 import { invoiceItems } from './card-invoices.js';
 import { automaticLinks, candidatesFor, readExisting, type ExistingEntry, type ImportCandidate } from './candidates.js';
-import { toImportDocument, type ImportDocument, type BankTransactionRow, type SuggestedCategory } from './document.js';
+import { checkSearchWindow, toImportDocument, type ImportDocument, type BankTransactionRow, type SuggestedCategory } from './document.js';
 import { printStatement } from './list-output.js';
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
 import { aiEnabled, parseAutoLink, readImportPreferences, resolveImportPreferences, settingNotes, type ImportPreferenceFlags, type ImportPreferences } from './preferences.js';
@@ -115,11 +115,8 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
   if (searchFrom !== undefined) document.search.from = searchFrom;
   if (searchTo !== undefined) document.search.to = searchTo;
   // One flag alone can cross the default end the statement sets, so the window is checked once, here.
-  const from = document.search.from;
-  const to = document.search.to;
-  if (from !== null && to !== null && from > to) {
-    exitWithError(t('errorSearchStartAfterEnd', from, to));
-  }
+  const windowProblem = checkSearchWindow(document.search);
+  if (windowProblem !== null) exitWithError(windowProblem);
   await fillDuplicates(document, accountId);
   const { linkable, existing } = await fillCandidates(document, account, payload, preferences);
   return { document, account, payload, linkable, existing, markImportedWindowDays: link.markImportedWindowDays, preferences };

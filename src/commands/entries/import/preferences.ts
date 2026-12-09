@@ -1,7 +1,7 @@
 import { fetchWebConfig } from '../../../lib/api.js';
 import { t } from '../../../lib/i18n/index.js';
 import { asRecord } from '../../../lib/payload.js';
-import { usageSettingsOf } from '../../../lib/usage-settings.js';
+import { usageSettingsOf, type UsageSettings } from '../../../lib/usage-settings.js';
 import { exitWithError } from '../../../utils/action.js';
 
 /**
@@ -35,10 +35,11 @@ export interface ImportSettings {
 /** What the run reads besides the settings it reports. */
 export interface ImportPreferences extends ImportSettings {
   /**
-   * `usuario.conta.config.observacoes`, the account's "Observações" field: the web copies the bank
-   * description to `observacoes` only when it is on (mdb.js 22146-22149).
+   * The account's usage settings (`usuario.conta.config`): the plan refuses an Entry they require a
+   * field of, and the commit copies the bank description to `observacoes` only with the "Observações"
+   * field on (mdb.js 22146-22149).
    */
-  notesField: boolean;
+  usage: UsageSettings;
 }
 
 /** Which flag sets each setting for this run. Undefined follows the saved preference. */
@@ -55,13 +56,14 @@ export const DEFAULT_PREFERENCES: ImportPreferences = {
   rules: { value: true, source: 'default' },
   ai: { value: true, source: 'default' },
   notes: { value: false, source: 'default' },
-  notesField: false,
+  usage: {},
 };
 
 /**
  * The saved import preferences, read like the web: getConfig merges each saved key over the default
  * (mdb.js 49696-49701), and the web tests each value for truthiness. A key never saved keeps the
- * default and says so. A session state that cannot be read (src/lib/web-session.ts) rejects (#407).
+ * default and says so. A session state that cannot be read (src/lib/web-session.ts) rejects (#407); one
+ * without the usage settings object reads them as all off, as the import did before #435.
  */
 export async function readImportPreferences(): Promise<ImportPreferences> {
   const mdconfig = await fetchWebConfig();
@@ -74,7 +76,7 @@ export async function readImportPreferences(): Promise<ImportPreferences> {
     rules: saved(file.r, Boolean, DEFAULT_PREFERENCES.rules),
     ai: saved(linking.ia, Boolean, DEFAULT_PREFERENCES.ai),
     notes: saved(file.obs, Boolean, DEFAULT_PREFERENCES.notes),
-    notesField: Boolean(usageSettingsOf(mdconfig)?.observacoes),
+    usage: usageSettingsOf(mdconfig) ?? {},
   };
 }
 
@@ -87,7 +89,7 @@ export function resolveImportPreferences(preferences: ImportPreferences, flags: 
     rules: flagged(flags.rules, preferences.rules),
     ai: flagged(flags.ai, preferences.ai),
     notes: flagged(flags.notesFromDescription, preferences.notes),
-    notesField: preferences.notesField,
+    usage: preferences.usage,
   };
 }
 

@@ -5,6 +5,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
+  checkSearchWindow,
   entryGroup,
   type EntryGroup,
   type ImportPlanItem,
@@ -124,8 +125,9 @@ function readSearch(input: Present, report: (problem: string) => void): PlanSear
     report(t('errorPlanSearch'));
     return NO_SEARCH;
   }
-  if (from !== null && to !== null && from > to) {
-    report(t('errorSearchStartAfterEnd', from, to));
+  const problem = checkSearchWindow({ from, to });
+  if (problem !== null) {
+    report(problem);
     return NO_SEARCH;
   }
   return { from, to };

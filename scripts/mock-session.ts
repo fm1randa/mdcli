@@ -2,13 +2,14 @@
 import type { SessionResponse } from '../test/fixtures.js';
 import { SESSION_RESPONSE } from '../test/fixtures.js';
 import { json } from './mock-http.js';
-import { DELETE_PASSWORD } from './mock-settings.js';
+import { DELETE_PASSWORD, usageSettingsOverride } from './mock-settings.js';
 
 const { ngInit } = SESSION_RESPONSE.payload;
 const mdweb = ngInit.usuario.config?.mdweb ?? {};
 
 // The test fixture's preferences and usage settings (usuario.conta.config, which settings,
-// entries create and the delete confirmation read; senhaDelecao on under MDCLI_MOCK_DELETE_PASSWORD)
+// entries create and the delete confirmation read; senhaDelecao on under MDCLI_MOCK_DELETE_PASSWORD,
+// and any key MDCLI_MOCK_USAGE_SETTINGS sets)
 // plus the import preferences import list and run read (payload.ngInit.usuario.config.mdweb:
 // conciliacao, v2_conciliacao, importArq). The import settings are the
 // web defaults except importArq.obs, on as in real use, so the verify steps keep their links and AI.
@@ -20,7 +21,13 @@ const SESSION_STATE: SessionResponse = {
       ...ngInit,
       usuario: {
         ...ngInit.usuario,
-        conta: { config: DELETE_PASSWORD ? { ...ngInit.usuario.conta?.config, senhaDelecao: true } : ngInit.usuario.conta?.config },
+        conta: {
+          config: {
+            ...ngInit.usuario.conta?.config,
+            ...(DELETE_PASSWORD ? { senhaDelecao: true } : {}),
+            ...usageSettingsOverride(),
+          },
+        },
         config: {
           mdweb: {
             ...mdweb,
