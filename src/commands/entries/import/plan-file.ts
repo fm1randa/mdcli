@@ -29,6 +29,14 @@ interface PlanSearch {
 
 const NO_SEARCH: PlanSearch = { from: null, to: null };
 
+/** A value a plan key holds: absent and null are both "not given" and never reach a reader. */
+type Present = NonNullable<unknown>;
+
+/** Reads an optional plan key: null when it is absent or null, otherwise what `read` makes of it. */
+function present<T>(input: unknown, read: (input: Present, report: (problem: string) => void) => T, report: (problem: string) => void = () => undefined): T | null {
+  return input === undefined || input === null ? null : read(input, report);
+}
+
 /**
  * The keys a plan item carries. The selection keys are what the run reads (`notes` and `tags` only a
  * hand-written plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
@@ -87,8 +95,8 @@ export function readPlanFile(path: string): PlanFile {
   if (rows.length === 0) throw invalid([t('errorPlanEmpty')]);
 
   const problems: string[] = [];
-  const since = readSince(plan.since, (problem) => problems.push(problem));
-  const search = readSearch(plan.search, (problem) => problems.push(problem));
+  const since = present(plan.since, readSince, (problem) => problems.push(problem));
+  const search = present(plan.search, readSearch, (problem) => problems.push(problem)) ?? NO_SEARCH;
   const items: ImportPlanItem[] = [];
   rows.forEach((row: unknown, index) => {
     const where = `transactions[${index}]`;
@@ -99,21 +107,19 @@ export function readPlanFile(path: string): PlanFile {
   return { accountId, since, search, transactions: items };
 }
 
-/** The `since` from `import list --json`: a calendar day, or null when absent or null. */
-function readSince(input: unknown, report: (problem: string) => void): string | null {
-  if (input === undefined || input === null) return null;
+/** The `since` from `import list --json`: a calendar day. */
+function readSince(input: Present, report: (problem: string) => void): string | null {
   if (typeof input === 'string' && isCalendarDate(input)) return input;
   report(t('errorPlanSince'));
   return null;
 }
 
 /** The `search` from `import list --json`: `from` and `to`, each a calendar day or null, `from` not after `to`. */
-function readSearch(input: unknown, report: (problem: string) => void): PlanSearch {
-  if (input === undefined || input === null) return NO_SEARCH;
+function readSearch(input: Present, report: (problem: string) => void): PlanSearch {
   const search = asRecord(input);
   const keysOk = search !== null && Object.keys(search).every((key) => key === 'from' || key === 'to');
-  const from = keysOk ? searchDay(search.from) : undefined;
-  const to = keysOk ? searchDay(search.to) : undefined;
+  const from = keysOk ? present(search.from, searchDay) : undefined;
+  const to = keysOk ? present(search.to, searchDay) : undefined;
   if (from === undefined || to === undefined) {
     report(t('errorPlanSearch'));
     return NO_SEARCH;
@@ -125,9 +131,8 @@ function readSearch(input: unknown, report: (problem: string) => void): PlanSear
   return { from, to };
 }
 
-/** One side of `search`: a calendar day, null when absent or null, undefined when it is neither. */
-function searchDay(input: unknown): string | null | undefined {
-  if (input === undefined || input === null) return null;
+/** One side of `search`: a calendar day, undefined when it is not one. */
+function searchDay(input: Present): string | undefined {
   return typeof input === 'string' && isCalendarDate(input) ? input : undefined;
 }
 
@@ -159,14 +164,14 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
     counted(t('errorPlanActionOneOf', SELECTION_ACTIONS.join(', ')));
     return null;
   }
-  const category = readCategory(row.category, counted);
-  const value = readValue(row.value, counted);
-  const description = readDescription(row.description, counted);
-  const entry = readEntry(row.entry, counted);
-  const transferAccount = readTransferAccount(row.transferAccount, counted);
-  const notes = readNotes(row.notes, counted);
-  const tags = readTags(row.tags, counted);
-  const entries = readEntries(row.entries, counted);
+  const category = present(row.category, readCategory, counted);
+  const value = present(row.value, readValue, counted);
+  const description = present(row.description, readDescription, counted);
+  const entry = present(row.entry, readEntry, counted);
+  const transferAccount = present(row.transferAccount, readTransferAccount, counted);
+  const notes = present(row.notes, readNotes, counted);
+  const tags = present(row.tags, readTags, counted);
+  const entries = present(row.entries, readEntries, counted);
   if (entries !== null && entry !== null) counted(t('errorPlanEntryAndEntries'));
   if (entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
   if (action !== 'conciliate' && entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
@@ -191,48 +196,42 @@ function readLink(entry: number | null, entries: EntryGroup | null): PlanLink {
   return entry === null ? { kind: 'none' } : { kind: 'one', entry };
 }
 
-function readCategory(input: unknown, report: (problem: string) => void): string | null {
-  if (input === undefined || input === null) return null;
+function readCategory(input: Present, report: (problem: string) => void): string | null {
   if (typeof input === 'string' && input.trim() !== '') return input.trim();
   if (isPositiveSafeInteger(input)) return String(input);
   report(t('errorPlanCategory'));
   return null;
 }
 
-function readTransferAccount(input: unknown, report: (problem: string) => void): string | null {
-  if (input === undefined || input === null) return null;
+function readTransferAccount(input: Present, report: (problem: string) => void): string | null {
   if (typeof input === 'string' && input.trim() !== '') return input.trim();
   if (isPositiveSafeInteger(input)) return String(input);
   report(t('errorPlanTransferAccount'));
   return null;
 }
 
-function readValue(input: unknown, report: (problem: string) => void): number | null {
-  if (input === undefined || input === null) return null;
+function readValue(input: Present, report: (problem: string) => void): number | null {
   if (typeof input === 'number' && Number.isFinite(input)) return input;
   report(t('errorPlanValue'));
   return null;
 }
 
-function readDescription(input: unknown, report: (problem: string) => void): string | null {
-  if (input === undefined || input === null) return null;
+function readDescription(input: Present, report: (problem: string) => void): string | null {
   if (typeof input === 'string') return input;
   report(t('errorPlanDescription'));
   return null;
 }
 
 /** Any text, empty included: an empty `notes` clears what the run would send. */
-function readNotes(input: unknown, report: (problem: string) => void): string | null {
-  if (input === undefined || input === null) return null;
+function readNotes(input: Present, report: (problem: string) => void): string | null {
   if (typeof input === 'string') return input;
   report(t('errorPlanNotes'));
   return null;
 }
 
 /** A list of tag ids, aliases, or names; an empty list clears the suggested tags. */
-function readTags(input: unknown, report: (problem: string) => void): string[] | null {
-  if (input === undefined || input === null) return null;
-  const tags = Array.isArray(input) ? input.map((tag: unknown) => readCategory(tag, () => undefined)) : null;
+function readTags(input: Present, report: (problem: string) => void): string[] | null {
+  const tags = Array.isArray(input) ? input.map((tag: unknown) => present(tag, readCategory, () => undefined)) : null;
   if (tags === null || tags.some((tag) => tag === null)) {
     report(t('errorPlanTags'));
     return null;
@@ -241,9 +240,8 @@ function readTags(input: unknown, report: (problem: string) => void): string[] |
 }
 
 /** Two or more distinct Entry ids, linked together (the web's `agrupar`). */
-function readEntries(input: unknown, report: (problem: string) => void): EntryGroup | null {
-  if (input === undefined || input === null) return null;
-  const ids = Array.isArray(input) ? input.map((id: unknown) => readEntry(id, report)) : null;
+function readEntries(input: Present, report: (problem: string) => void): EntryGroup | null {
+  const ids = Array.isArray(input) ? input.map((id: unknown) => present(id, readEntry, report)) : null;
   if (ids === null || ids.length < 2 || new Set(ids).size !== ids.length) {
     report(t('errorPlanEntries'));
     return null;
@@ -251,8 +249,7 @@ function readEntries(input: unknown, report: (problem: string) => void): EntryGr
   return ids.some((id) => id === null) ? null : entryGroup(ids.filter((id) => id !== null));
 }
 
-function readEntry(input: unknown, report: (problem: string) => void): number | null {
-  if (input === undefined || input === null) return null;
+function readEntry(input: Present, report: (problem: string) => void): number | null {
   const read = typeof input === 'number' ? readEntryId(input) : null;
   if (read === null) {
     report(t('errorPlanEntry'));

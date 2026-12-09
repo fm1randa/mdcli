@@ -486,6 +486,8 @@ mdcli entries import run --account principal --plan plan.json --yes
 # máximo 90 dias atrás). Do mesmo jeito, o run busca os candidatos na janela
 # "search" do plano ({"from": ..., "to": ...}), e --search-from/--search-to no
 # run sobrepõem cada lado; sem os dois, a janela é o período do extrato ±2 dias.
+# Num cartão não há janela: o run recusa --search-from/--search-to e um "search"
+# do plano com datas, e a recusa diz qual dos dois tirar.
 # Uma linha import sem categoria (nem a regra nem a IA sugeriram uma) faz o plano
 # inteiro ser recusado.
 # Transferência: "transferAccount" (ID, alias ou nome da outra conta) importa a

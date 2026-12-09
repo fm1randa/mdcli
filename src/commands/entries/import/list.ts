@@ -26,6 +26,8 @@ export interface ImportLoadOptions {
   since?: string;
   searchFrom?: string;
   searchTo?: string;
+  /** The `search` of a `--plan` file; `--search-from` and `--search-to` each override their own side. */
+  planSearch?: { from: string | null; to: string | null };
 }
 
 /** The flags that override the saved import settings for one run (`ImportPreferenceFlags`). */
@@ -71,8 +73,10 @@ export interface LoadedImport {
  * The AI suggestion is a separate step (`fillSuggestions`): `import run --ids` takes its category from --category.
  */
 export async function loadImport(options: ImportLoadOptions, flags: ImportPreferenceFlags): Promise<LoadedImport> {
-  const searchFrom = calendarDateFlag(options.searchFrom);
-  const searchTo = calendarDateFlag(options.searchTo);
+  const flagFrom = calendarDateFlag(options.searchFrom);
+  const flagTo = calendarDateFlag(options.searchTo);
+  const searchFrom = flagFrom ?? options.planSearch?.from ?? undefined;
+  const searchTo = flagTo ?? options.planSearch?.to ?? undefined;
 
   const day = today();
   const requested = explicitSince(options.since, day);
@@ -86,7 +90,8 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
   warnConnectionHealth(link.connectionId, link.health);
   const card = isCreditCard(account);
   if (card && (searchFrom !== undefined || searchTo !== undefined)) {
-    exitWithError(t('errorCardSearchWindow'));
+    // The refusal names what set the window: a flag wins over the plan, so a flag is what to remove first.
+    exitWithError(t(flagFrom !== undefined || flagTo !== undefined ? 'errorCardSearchWindow' : 'errorCardSearchWindowPlan'));
   }
   // Like the web: the import badge shows the connection's summary (what the server has not seen imported),
   // but a GET rarely has one (the web gets it from the sync PUT, which the CLI never sends on its own).

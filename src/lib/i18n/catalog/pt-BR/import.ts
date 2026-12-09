@@ -58,7 +58,9 @@ export const ptBRImport = {
   errorConnectionMissingAccountId: (accountId: number, connectionId: number) =>
     `A conta ${accountId} está vinculada à conexão ${connectionId}, que não incluiu o ID da conta da conexão.`,
   errorCardSearchWindow: () =>
-    'Uma janela de busca num cartão de crédito não é permitida. Os candidatos vêm da fatura atual do cartão.',
+    'Um cartão de crédito não aceita janela de busca: os candidatos vêm da fatura do cartão. Tire --search-from e --search-to.',
+  errorCardSearchWindowPlan: () =>
+    'Um cartão de crédito não aceita janela de busca: os candidatos vêm da fatura do cartão. O "search" do plano traz datas; deixe "from" e "to" como null ou tire o "search".',
   errorSearchStartAfterEnd: (from: string, to: string) =>
     `O início da busca (${from}) é depois do fim da busca (${to}).`,
   importNothingNew: (since: string) => `Nenhuma transação bancária desde ${since}.`,

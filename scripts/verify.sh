@@ -174,13 +174,7 @@ audit_deps() {
   bun audit --prod --audit-level=high || return 1
   local plan
   plan=$(bun audit fix --dry-run --json) || { echo "bun audit fix --dry-run falhou"; return 1; }
-  bun -e '
-    const plan = JSON.parse(process.argv[1]);
-    if (plan.fixes.length === 0) process.exit(0);
-    for (const fix of plan.fixes) console.log(`${fix.name} ${fix.from} -> ${fix.to}`);
-    console.log("correção disponível dentro do range; rode `bun audit fix` e confira o bun.lock");
-    process.exit(1);
-  ' "$plan" || return 1
+  bun scripts/audit-plan.ts "$plan" || return 1
   bun audit --audit-level=high >/dev/null 2>&1 \
     || echo "⚠ audit: vulnerabilidade high/critical em devDependencies sem correção no range (aviso, não reprova); rode \`bun audit\`"
   return 0

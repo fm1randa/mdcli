@@ -66,14 +66,24 @@ async function writeBudget(options: WriteFlags, value: number): Promise<void> {
   });
 
   const payload = buildSavePayload(write);
-  // The goal in the currency the budget is read in (moedaService.moeda), as `budget` shows it.
-  const symbol = options.json ? '' : await loadCurrencySymbol(await fetchViewCurrency());
-  if (options.dryRun) {
-    printPlan(write, payload, true, options.json === true, symbol);
+  if (options.json) {
+    if (!options.dryRun && !options.dangerouslySkipConfirmation) exitWithError(t('errorBudgetJsonNeedsSkip'));
+    if (!options.dryRun) await save(payload);
+    console.log(JSON.stringify(options.dryRun ? payload : savedBody(write), null, 2));
     return;
   }
-  if (options.json && !options.dangerouslySkipConfirmation) exitWithError(t('errorBudgetJsonNeedsSkip'));
+  // The goal in the currency the budget is read in (moedaService.moeda), as `budget` shows it.
+  const symbol = await loadCurrencySymbol(await fetchViewCurrency());
+  if (options.dryRun) {
+    printPlan(write, true, symbol);
+    return;
+  }
   if (!options.dangerouslySkipConfirmation) await confirm(write, symbol);
+  await save(payload);
+  printPlan(write, false, symbol);
+}
+
+async function save(payload: BudgetGoalSave): Promise<void> {
   try {
     await saveBudgetGoals(payload);
   } catch (error) {
@@ -81,7 +91,6 @@ async function writeBudget(options: WriteFlags, value: number): Promise<void> {
     if (words) exitWithError(words.join('\n'));
     throw error;
   }
-  printPlan(write, payload, false, options.json === true, symbol);
 }
 
 /** The write, and the category catalog it was resolved against, so the month reads reuse it. */
@@ -116,11 +125,7 @@ async function confirm(write: GoalWrite, symbol: string): Promise<void> {
   await exitAfterFlush(0);
 }
 
-function printPlan(write: GoalWrite, payload: BudgetGoalSave, dryRun: boolean, json: boolean, symbol: string): void {
-  if (json) {
-    console.log(JSON.stringify(dryRun ? payload : savedBody(write), null, 2));
-    return;
-  }
+function printPlan(write: GoalWrite, dryRun: boolean, symbol: string): void {
   const months = monthsOf(write);
   const name = write.category.name;
   const id = write.category.id;

@@ -213,7 +213,8 @@ describe('entries import run --plan search window', () => {
       fechamento: '2026-01-08',
       valor: -12.34,
     });
-    const card = (plan: unknown) => runCli(['entries', 'import', 'run', '-a', '202', '--since', localDay(-10), '--plan', planFile(plan), '--dry-run', '--json'], { home, api });
+    const card = (plan: unknown, ...flags: string[]) =>
+      runCli(['entries', 'import', 'run', '-a', '202', '--since', localDay(-10), '--plan', planFile(plan), ...flags, '--dry-run', '--json'], { home, api });
 
     const refused = await card({ transactions: [CONCILIATE] });
     expect(refused.exitCode).toBe(1);
@@ -227,9 +228,17 @@ describe('entries import run --plan search window', () => {
     expect(listed.exitCode).toBe(1);
     expect(JSON.parse(listed.stderr).error).toContain(`entry ${ENTRY} is not a candidate (candidates: 777).`);
 
+    // A window from the plan names the plan's `search`; one from a flag names the flags, which win over the plan.
     const windowed = await card({ search: { from: localDay(-14), to: localDay(-10) }, transactions: [CONCILIATE] });
     expect(windowed.exitCode).toBe(1);
-    expect(windowed.stderr).toContain('A search window on a credit card is not specified.');
+    expect(JSON.parse(windowed.stderr).error).toBe(
+      'A credit card takes no search window: candidates come from the card invoice. The plan\'s "search" has dates; set "from" and "to" to null or remove "search".',
+    );
+    const flagged = await card({ search: { from: localDay(-14), to: localDay(-10) }, transactions: [CONCILIATE] }, '--search-to', localDay(-9));
+    expect(flagged.exitCode).toBe(1);
+    expect(JSON.parse(flagged.stderr).error).toBe(
+      'A credit card takes no search window: candidates come from the card invoice. Remove --search-from and --search-to.',
+    );
     expect(writes()).toEqual([]);
   });
 });

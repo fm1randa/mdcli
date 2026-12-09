@@ -201,7 +201,7 @@ describe('entries import run status', () => {
 
     const result = await run(['--ids', 'aaaa', '-c', '10', '--search-to', '2026-10-20'], '202');
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('not specified');
+    expect(result.stderr).toContain('Remove --search-from and --search-to.');
     expect(mutations(api)).toHaveLength(0);
   });
 });
