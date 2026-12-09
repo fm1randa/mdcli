@@ -170,15 +170,16 @@ describe('entries import list card candidates', () => {
     expect(row.action).toBe('conciliate');
   });
 
-  test('rejects --search-from or --search-to on a card as not specified', async () => {
+  test('rejects --search-from or --search-to on a card, naming the flags to remove', async () => {
     invoice([]);
     for (const args of [['--search-from', '2026-09-01'], ['--search-to', '2026-10-20']]) {
       api.requests.length = 0;
       const result = await list(args);
       expect(result.exitCode).toBe(1);
       expect(result.stdout).toBe('');
-      expect(result.stderr).toContain('not specified');
-      expect(JSON.parse(result.stderr).error).toContain('not specified');
+      expect(JSON.parse(result.stderr).error).toBe(
+        'A credit card takes no search window: candidates come from the card invoice. Remove --search-from and --search-to.',
+      );
       expect(api.requests.some((r) => r.path === INVOICE || r.path.includes('/fatura'))).toBe(false);
       expect(api.requests.some((r) => r.path === '/v2/lancamentos')).toBe(false);
     }

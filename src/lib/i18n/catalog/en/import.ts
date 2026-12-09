@@ -59,7 +59,9 @@ export const enImport: typeof SectionType = {
   errorConnectionMissingAccountId: (accountId, connectionId) =>
     `Account ${accountId} is linked to connection ${connectionId}, which did not include its connection account id.`,
   errorCardSearchWindow: () =>
-    'A search window on a credit card is not specified. Candidates come from the current card invoice.',
+    'A credit card takes no search window: candidates come from the card invoice. Remove --search-from and --search-to.',
+  errorCardSearchWindowPlan: () =>
+    'A credit card takes no search window: candidates come from the card invoice. The plan\'s "search" has dates; set "from" and "to" to null or remove "search".',
   errorSearchStartAfterEnd: (from, to) =>
     `Search start ${from} is after search end ${to}.`,
   importNothingNew: (since) => `No bank transactions since ${since}.`,

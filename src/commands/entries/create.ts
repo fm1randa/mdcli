@@ -9,6 +9,7 @@ import type { CreateEntryPayload } from '../../types/index.js';
 import { describeStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { loadCurrencySymbol } from '../../lib/currencies.js';
+import { prepareWriteReport } from '../../lib/write-report.js';
 import { getCurrentMonthRange, isCalendarDate, now, toLocalDateString } from '../../lib/dates.js';
 import { resolveCardDueDate } from './card-invoice.js';
 import { cardEntryLookup } from './card-entries.js';
@@ -223,18 +224,14 @@ export async function createAction(options: CreateOptions): Promise<void> {
     return;
   }
 
-  // Read before the write, so a failed read cannot fail a run that already saved.
-  const symbol = options.json ? '' : await loadCurrencySymbol(account.moeda);
+  const report = await prepareWriteReport(options.json, () => loadCurrencySymbol(account.moeda), (response: ResolvedCreateEntry, symbol) => {
+    reportCreate(response, schedule, destinationId, symbol);
+  });
   const created = await createEntry(payload);
   const lookup = cardDueDate
     ? cardEntryLookup({ id: accountId, dueDate: cardDueDate, description: options.description, value: effectiveValue })
     : scheduledEntryLookup({ accountId, date: dateStr, description: options.description, value: effectiveValue });
-  const response = await resolveCreatedEntryId(created, lookup);
-  if (options.json) {
-    console.log(JSON.stringify(response, null, 2));
-    return;
-  }
-  reportCreate(response, schedule, destinationId, symbol);
+  report(await resolveCreatedEntryId(created, lookup));
 }
 
 export function warnScheduledAlias(): void {

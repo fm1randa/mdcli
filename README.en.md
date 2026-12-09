@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ f5515c4 (base: f5515c45b64b330c90254d1ea520f10dbab2245c; readme-blob: 3f33edbb930386fe1e01af1fb8938f8d0fe2f59a); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ b522778 (base: b5227788bbe1a7690967b42ed1f9dea7bf6ae826; readme-blob: 7c5a7500b75d0a66bc9dbf6e6435b49c0f845d31); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -492,6 +492,8 @@ mdcli entries import run --account principal --plan plan.json --yes
 # searches candidates in the plan's "search" window ({"from": ..., "to": ...}),
 # and --search-from/--search-to on the run override each side; without either,
 # the window is the statement period ±2 days.
+# A card has no window: the run refuses --search-from/--search-to and a plan
+# "search" with dates, and the refusal says which of the two to remove.
 # An import row without a category (neither a rule nor the AI suggested one)
 # makes the whole plan be refused.
 # Transfer: "transferAccount" (ID, alias, or name of the other account) imports

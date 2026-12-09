@@ -133,6 +133,19 @@ describe('entries import run selection', () => {
     expect(error.error).toEndWith('use: mdcli entries import list -a "Conta Teste"');
   });
 
+  // Nothing new reads no overwrite preference, so its --json keeps the web default overwrite and says so.
+  test('--edit --json against an empty statement writes the empty run, its overwrite the unread web default', async () => {
+    statement([]);
+
+    const result = await run(['--edit', '--dry-run', '--json']);
+
+    expect(result.exitCode).toBe(0);
+    const document = JSON.parse(result.stdout);
+    expect(document.overwrite).toEqual({ value: false, description: false, valueSource: 'default', descriptionSource: 'default' });
+    expect(document.imported).toEqual([]);
+    expect(mutations(api)).toHaveLength(0);
+  });
+
   test('every --ids and --reject prefix that matches nothing is named, in the --json error format, and nothing is written', async () => {
     statement([bank(TX1), bank(TX2, { valor: -5 })]);
 

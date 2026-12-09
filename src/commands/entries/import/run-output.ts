@@ -5,7 +5,7 @@ import { logger } from '../../../utils/logger.js';
 import { t } from '../../../lib/i18n/index.js';
 import { cell, listCell } from '../../../utils/text.js';
 import type { OverwrittenFields } from './candidates.js';
-import { linkedIds, type OverwriteSource, type RunDocument } from './run-document.js';
+import { linkedIds, type OverwriteSource, type OverwrittenRun, type RunDocument } from './run-document.js';
 import { settingNotes, settingOrigin } from './preferences.js';
 import { newTable } from '../../../utils/table.js';
 
@@ -19,7 +19,7 @@ type ConciliatedItem = RunDocument['conciliated'][number];
 
 /** The summary of a run: statement, counts, and each item by action. */
 export function printRun(
-  run: RunDocument,
+  run: OverwrittenRun,
   context: { accountName: string | null; symbol: string; categories: readonly Category[]; names: OverwrittenNames | null },
 ): void {
   const name = context.accountName ?? String(run.accountId);
@@ -105,7 +105,7 @@ export function printRun(
  * Names for the summary of the fields `sobrescrever` replaces, or null when nothing is replaced.
  * Tags are fetched only when a side has one.
  */
-export async function overwrittenNames(run: RunDocument): Promise<OverwrittenNames | null> {
+export async function overwrittenNames(run: OverwrittenRun): Promise<OverwrittenNames | null> {
   const replaced = run.conciliated.filter((item) => item.link.kind === 'one' && item.link.wasReconciled === false);
   if (!run.overwrite.value || replaced.length === 0) return null;
   const hasTags = replaced.some((item) => (item.before.tagIds?.length ?? 0) + (item.after.tagIds?.length ?? 0) > 0);
@@ -169,7 +169,7 @@ function fieldText(key: keyof OverwrittenFields, value: OverwrittenFields[keyof 
  * "Atualizar os lançamentos não conciliados com as informações disponíveis no arquivo"
  * (partials/importacao__v2-importacao-confirmar.html, line 1, `tipoArquivo != 'ofx'`).
  */
-function overwriteNotes(overwrite: RunDocument['overwrite']): string[] {
+function overwriteNotes(overwrite: OverwrittenRun['overwrite']): string[] {
   const fields = t('importOverwriteFields');
   return [
     overwrite.value
@@ -181,10 +181,9 @@ function overwriteNotes(overwrite: RunDocument['overwrite']): string[] {
   ];
 }
 
-/** The provenance suffix of a note: empty for a flag, otherwise which source chose the value. */
+/** The provenance suffix of a note: empty for a flag, otherwise the saved preference. */
 function origin(source: OverwriteSource): string {
   if (source === 'flag') return '';
-  if (source === 'default') return t('importOverwriteDefaultOrigin');
   return t('importOverwritePreferenceOrigin');
 }
 

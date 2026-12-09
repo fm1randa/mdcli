@@ -3,7 +3,6 @@ import { t } from '../../../lib/i18n/index.js';
 import { asRecord } from '../../../lib/payload.js';
 import { usageSettingsOf } from '../../../lib/usage-settings.js';
 import { exitWithError } from '../../../utils/action.js';
-import type { OverwriteSource } from './run-document.js';
 
 /**
  * The web's automatic linking setting (`v2_conciliacao.c`, mdb.js 21526-21530): 1 never, 2 the same
@@ -12,10 +11,13 @@ import type { OverwriteSource } from './run-document.js';
 const AUTO_LINK_MODES = ['never', 'same-day', '1-day', '2-days'] as const;
 export type AutoLinkMode = (typeof AUTO_LINK_MODES)[number];
 
-/** A setting's value and where it came from: a flag, the saved web preference, or the web default. */
+/** Where a setting came from: a flag, the saved web preference, or the web default for a key never saved. */
+type SettingSource = 'preferences' | 'default' | 'flag';
+
+/** A setting's value and where it came from. */
 interface ImportSetting<T> {
   value: T;
-  source: OverwriteSource;
+  source: SettingSource;
 }
 
 /** The import settings the web keeps in the user's preferences, as each run uses them. */
@@ -145,7 +147,7 @@ const AUTO_LINK_LABELS = {
 } as const;
 
 /** Where a setting came from, as the overwrite notes say it: nothing for a flag. */
-export function settingOrigin(source: ImportSettings['rules']['source']): string {
+export function settingOrigin(source: SettingSource): string {
   if (source === 'flag') return t('importSettingFlagOrigin');
   if (source === 'default') return t('importOverwriteDefaultOrigin');
   return t('importOverwritePreferenceOrigin');

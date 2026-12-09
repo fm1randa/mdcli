@@ -9,14 +9,18 @@ function brl(value: number): string {
 /** The symbol of BRL, the currency the format below is written in. */
 export const BRL_SYMBOL = 'R$';
 
+/** The symbol of a currency the list lacks: the web's `moeda` filter prints it as '', so the number shows alone. */
+export const UNLISTED_SYMBOL = '';
+
 /**
  * The BRL format with `symbol` in place of R$, so BRL keeps its format and another currency shows
- * its own symbol, as the web's `currency` filter with `moeda` does. An empty symbol (a currency
- * the list lacks, which the web's filter prints as '') leaves the number alone.
+ * its own symbol, as the web's `currency` filter with `moeda` does. `UNLISTED_SYMBOL` leaves the
+ * number alone.
  */
 function inCurrency(value: number, symbol: string): string {
   const text = brl(value);
-  return symbol === BRL_SYMBOL ? text : text.replace(/R\$\s/u, () => (symbol ? `${symbol}\u00a0` : ''));
+  if (symbol === BRL_SYMBOL) return text;
+  return text.replace(/R\$\s/u, () => (symbol === UNLISTED_SYMBOL ? '' : `${symbol}\u00a0`));
 }
 
 function colored(value: number, text: string): string {
