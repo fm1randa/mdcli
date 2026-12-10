@@ -8,7 +8,7 @@ import { newTable } from '../utils/table.js';
 import { t } from '../lib/i18n/index.js';
 import { monthRange, today, type DateRange } from '../lib/dates.js';
 import { parsePeriodOptions, type PeriodOptions } from './period-options.js';
-import { loadBudget, type BudgetKind, type BudgetReport, type CategoryRef, type GoalFigures, type KindBudget } from '../lib/budget.js';
+import { BUDGET_KINDS, loadBudget, type BudgetKind, type BudgetReport, type CategoryRef, type GoalFigures, type KindBudget } from '../lib/budget.js';
 import { registerBudgetWrites } from './budget-write.js';
 import type { Regime } from '../lib/regime.js';
 import { parseRegimeOption } from './regime-option.js';
@@ -63,8 +63,7 @@ function pushKind(table: ReturnType<typeof newTable>, kindName: string, kind: Ki
 function printBudget(report: BudgetReport, symbol: string): void {
   const regime = t(report.regime === 'cash' ? 'budgetRegimeCash' : 'budgetRegimeAccrual');
   logger.header(t('budgetHeader', report.period.start, report.period.end, regime));
-  // eslint-disable-next-line local/no-type-assertion -- Object.keys types its keys as string; budgets is keyed by BudgetKind only, and the loop keeps the report's key order.
-  for (const kind of Object.keys(report.budgets) as BudgetKind[]) {
+  for (const [kind] of BUDGET_KINDS) {
     const section = report.budgets[kind];
     if (!section) continue;
     const label = kindLabel(kind);

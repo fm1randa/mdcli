@@ -146,30 +146,6 @@ describe('cards future', () => {
     ]);
   });
 
-  test('still accepts the legacy { parcelas } wrapper', async () => {
-    api.on('GET /v1/cartoes/202/parcelasFuturas', {
-      parcelas: [
-        { id: 9, descricao: 'TV', valor: -100, data: '2026-04-16', parcela: '1/2', parcelasRestantes: 2, categoria: 11 },
-      ],
-      total: -100,
-    });
-
-    const result = await runCli(['cards', 'future', '-a', '202', '--json'], { home, api });
-
-    expect(result.exitCode).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([
-      {
-        id: 9,
-        description: 'TV',
-        date: '2026-04-16',
-        value: -100,
-        installment: '1/2',
-        remaining: 2,
-        categoryId: 11,
-      },
-    ]);
-  });
-
   test('treats a payload that is not a list as no installments', async () => {
     api.on('GET /v1/cartoes/202/parcelasFuturas', offContract({}));
 

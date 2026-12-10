@@ -7,7 +7,7 @@ import type { Category } from '../types/category.js';
 import { roundToCents } from '../utils/currency.js';
 
 /** The kinds in report order, with their API code. Every map derives from this list. */
-const BUDGET_KINDS = [
+export const BUDGET_KINDS = [
   ['expense', 'd'],
   ['income', 'r'],
   ['investment', 'i'],
