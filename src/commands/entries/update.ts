@@ -29,10 +29,19 @@ interface ResolvedEntryType {
   estorno: boolean;
 }
 
+/** The new category's tipo for an ordinary entry: only an invoice payment takes a transfer category, so one exits here. */
+function ordinaryCategoryTipo(category: Category | null, entryId: number): 'd' | 'r' | undefined {
+  if (category === null) return undefined;
+  if (category.tipo === 't') {
+    exitWithError(t('errorCategoryOnlyTransfers', category.nome, category.id, entryId));
+  }
+  return category.tipo;
+}
+
 /**
  * Resolves the final entry type, sign, and estorno for an ordinary entry,
  * applying the web app rules (md.js filterCats/changeTipo/Tt):
- * - final type = -T > new category's type > current type (except p is locked)
+ * - final type = -T > new category's type > current type (p is locked)
  * - sign = +1 for r, -1 for d (p keeps its own sign)
  * - estorno = false when -T is given OR type changes; else keep existing
  * Validates category-type mismatches and refuses transfers before PUT.
@@ -40,20 +49,23 @@ interface ResolvedEntryType {
 async function resolveEntryType(
   entryId: number,
   existing: Entry,
+  currentTipo: ResolvedEntryType['tipo'],
   requestedType: 'd' | 'r' | 't' | undefined,
   replacementCategory: Category | null,
   findCategory: (id: number) => Promise<Category | null>,
 ): Promise<ResolvedEntryType> {
   const newCategory = replacementCategory;
 
-  // Invoice payments (tipo p) are locked: cannot change type, only transfer category.
-  if (existing.tipo === 'p') {
+  // Invoice payments (tipo p) are locked: cannot change type, only transfer
+  // category. The type stays p, so the sign and estorno stay as they are.
+  if (currentTipo === 'p') {
     if (requestedType !== undefined) {
       exitWithError(t('errorInvoicePaymentTypeChange'));
     }
     if (newCategory !== null && newCategory.tipo !== 't') {
       exitWithError(t('errorInvoicePaymentCategory', entryId));
     }
+    return { tipo: 'p', sign: signForType('p'), estorno: existing.estorno ?? false };
   }
 
   // An ordinary entry cannot become a transfer: it would carry tipo t with no
@@ -61,15 +73,11 @@ async function resolveEntryType(
   if (requestedType === 't') {
     exitWithError(t('errorEntryNotTransfer', entryId));
   }
-  if (newCategory?.tipo === 't' && existing.tipo !== 'p') {
-    exitWithError(t('errorCategoryOnlyTransfers', newCategory.nome, newCategory.id, entryId));
-  }
+  const categoryTipo = ordinaryCategoryTipo(newCategory, entryId);
 
-  // Final type: -T > new category's type > current type (p is handled above).
-  const currentTipo = existing.tipo ?? 'd';
-  // eslint-disable-next-line local/no-type-assertion -- the transfer type exited above through exitWithError, which tsc cannot see through the category's tipo field.
-  const finalType = existing.tipo === 'p' ? 'p' : (requestedType ?? newCategory?.tipo ?? currentTipo) as 'd' | 'r' | 'p';
-  if ((finalType === 'd' || finalType === 'r') && newCategory !== null && newCategory.tipo !== finalType) {
+  // Final type: -T > new category's type > current type.
+  const finalType = requestedType ?? categoryTipo ?? currentTipo;
+  if (newCategory !== null && newCategory.tipo !== finalType) {
     exitWithError(describeCategoryTypeMismatch(newCategory, finalType));
   }
   // -T alone must agree with the category the entry already has (web app rule).
@@ -88,7 +96,7 @@ async function resolveEntryType(
   // Web app signs value from type: r -> +1, d -> -1, p keeps its sign (0).
   const sign = signForType(finalType);
   // estorno = false when -T given OR type changes; else preserve existing.
-  const estorno = (requestedType !== undefined || finalType !== (existing.tipo ?? 'd')) ? false : existing.estorno ?? false;
+  const estorno = (requestedType !== undefined || finalType !== currentTipo) ? false : existing.estorno ?? false;
 
   return { tipo: finalType, sign, estorno };
 }
@@ -254,6 +262,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const resolved = await resolveEntryType(
     entryId,
     existing,
+    existing.tipo ?? 'd',
     requestedType,
     category,
     findCategory,

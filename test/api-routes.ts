@@ -17,7 +17,6 @@ import type {
   EntriesResponse,
   Entry,
   FirstInvoiceResponse,
-  LegacyCardFutureResponse,
   RulesResponse,
   SavingsGoal,
   SyncRequestResponse,
@@ -83,7 +82,7 @@ export interface ApiResponses {
   'POST /v1/smartmatch/ai': unknown;
   [route: `GET /v1/cartoes/${number}/primeiraFatura`]: FirstInvoiceResponse | null;
   [route: `GET /v1/cartoes/${number}/fatura/${string}`]: CardInvoiceResponse;
-  [route: `GET /v1/cartoes/${number}/parcelasFuturas`]: CardFutureResponse | LegacyCardFutureResponse;
+  [route: `GET /v1/cartoes/${number}/parcelasFuturas`]: CardFutureResponse;
   [route: `POST /v1/cartoes/${number}/pagar`]: CloseInvoiceResponse;
   /** The web's reopen; the CLI does not read the answer. */
   [route: `POST /v1/cartoes/${number}/reabrir`]: unknown;

@@ -148,15 +148,6 @@ interface CardFutureInstallment {
 /** The real API: a bare array. */
 export type CardFutureResponse = CardFutureInstallment[];
 
-/**
- * Older mocks / docs: { parcelas, total }, with parcelasRestantes, a field the
- * real API does not send. normalizeCardInstallments still reads it.
- */
-export interface LegacyCardFutureResponse {
-  parcelas: Array<CardFutureInstallment & { parcelasRestantes?: number }>;
-  total?: number;
-}
-
 export interface NormalizedCardEntry {
   id: number | string;
   description: string;

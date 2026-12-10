@@ -1,5 +1,5 @@
 import { parseInteger } from '../utils/parse.js';
-import type { CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, Entry, EntryRepetition, EntryStatus, CardInvoiceResponse, CardFutureResponse, LegacyCardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
+import type { CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, Entry, EntryRepetition, EntryStatus, CardInvoiceResponse, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
     d: 'expense',
@@ -183,22 +183,18 @@ function remainingFromInstallment(parcela: string | undefined): number {
 }
 
 /**
- * The real API returns a bare array from parcelasFuturas; older mocks wrapped
- * it in { parcelas }. Accept both, and treat any other shape as no
- * installments. Derive remaining from "N/M": the real API does not send
- * parcelasRestantes; only the legacy wrapper does.
+ * The API returns a bare array from parcelasFuturas; treat any other shape as
+ * no installments. Remaining comes from "N/M": the API sends no count of its own.
  */
-export function normalizeCardInstallments(response: CardFutureResponse | LegacyCardFutureResponse): NormalizedCardInstallment[] {
-  const raw = Array.isArray(response) ? response : response.parcelas;
-  if (!Array.isArray(raw)) return [];
-  const items: Array<CardFutureResponse[number] & { parcelasRestantes?: number }> = raw;
-  return items.map((item) => ({
+export function normalizeCardInstallments(response: CardFutureResponse): NormalizedCardInstallment[] {
+  if (!Array.isArray(response)) return [];
+  return response.map((item) => ({
     id: item.id,
     description: item.descricao,
     date: item.data,
     value: item.valor,
     installment: item.parcela,
-    remaining: item.parcelasRestantes ?? remainingFromInstallment(item.parcela),
+    remaining: remainingFromInstallment(item.parcela),
     categoryId: item.categoria ?? null,
   }));
 }
