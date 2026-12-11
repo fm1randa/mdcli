@@ -3,7 +3,7 @@ import { logger } from '../../utils/logger.js';
 import { action } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts } from '../../lib/api.js';
-import { buildAliasCommand } from '../../lib/aliases.js';
+import { buildAliasCommand } from '../alias.js';
 import { createAccountAction } from './create.js';
 import { deleteAccountAction } from './delete.js';
 import { listAction } from './list.js';

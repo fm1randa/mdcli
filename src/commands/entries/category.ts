@@ -1,6 +1,6 @@
 import { t } from '../../lib/i18n/index.js';
 import { fetchCategories } from '../../lib/api.js';
-import { checkReference, resolveReferenceOrExit } from '../../lib/reference.js';
+import { checkReference, resolveReferenceOrThrow } from '../../lib/reference.js';
 import type { Category } from '../../types/index.js';
 
 /** A reader of the Category catalog. */
@@ -21,7 +21,7 @@ export function categoryCatalog(): CategoryCatalog {
  * one exits with the message every command uses.
  */
 export async function resolveEntryCategory(input: string): Promise<Category> {
-  return resolveReferenceOrExit('categories', input, 'write');
+  return resolveReferenceOrThrow('categories', input, 'write');
 }
 
 /** The category with `id` from the catalog, or null when the catalog does not list it. */
