@@ -16,10 +16,10 @@ const SRC = 'src/lib/normalize.ts';
 const SCRIPTS = 'scripts/git.ts';
 const TEST_FILE = 'test/replay-gates.test.ts';
 const BIN = 'bin/cli.ts';
-const AREAS = [SRC, SCRIPTS, TEST_FILE];
+const AREAS = [SRC, SCRIPTS, TEST_FILE, BIN];
 
 // The first typed lint builds the TypeScript program.
-for (const area of [...AREAS, BIN]) {
+for (const area of AREAS) {
   await eslint.lintText('export const answer = 42;\n', { filePath: area });
 }
 
@@ -47,19 +47,14 @@ const floatingCall = call('work();');
 const awaitedCall = call('await work();');
 
 describe('@typescript-eslint promise rules', () => {
-  test('an unawaited promise is an error in src, scripts and test, and the awaited call is not', async () => {
+  test('an unawaited promise is an error in src, scripts, test and bin, and the awaited call is not', async () => {
     for (const filePath of AREAS) {
       expect(await promiseRules(floatingCall, filePath)).toEqual([FLOATING]);
       expect(await promiseRules(awaitedCall, filePath)).toEqual([]);
     }
   });
 
-  test('the same unawaited call is not an error in bin/cli.ts', async () => {
-    expect(await promiseRules(floatingCall, BIN)).toEqual([]);
-    expect(await promiseRules(floatingCall, SRC)).toEqual([FLOATING]);
-  });
-
-  test('awaiting a non-promise is an error in src, scripts and test', async () => {
+  test('awaiting a non-promise is an error in src, scripts, test and bin', async () => {
     const awaitedNumber = 'export async function run(): Promise<number> {\n  return await 1;\n}\n';
     const awaitedPromise = 'export async function run(): Promise<void> {\n  await Promise.resolve();\n}\n';
     for (const filePath of AREAS) {

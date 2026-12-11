@@ -1,5 +1,6 @@
 import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
+import type { MessageKey } from '../../lib/i18n/types.js';
 import { getOpItem, setOpItem } from '../../lib/config.js';
 import { captureAuthFromBrowser, captureAuthHeadless } from '../../lib/browser-auth.js';
 import { extractSessionFromBrowser } from '../../lib/browser-session/index.js';
@@ -116,22 +117,26 @@ export function isInteractiveTerminal(): boolean {
   return process.stdin.isTTY === true && process.stdout.isTTY === true;
 }
 
-export async function runFallbackPrompt(excludeMethod: AuthMethod): Promise<LoginAttempt | null> {
-  const allChoices: { value: string; name: string; method: AuthMethod }[] = [
-    { value: 'chrome', name: t('authFallbackChrome'), method: 'browser-chrome' },
-    { value: 'edge', name: t('authFallbackEdge'), method: 'browser-edge' },
-    { value: 'firefox', name: t('authFallbackFirefox'), method: 'browser-firefox' },
-    { value: '1password', name: t('authFallbackOnePassword'), method: '1password' },
-    { value: 'browser', name: t('authFallbackBrowser'), method: 'browser-manual' },
-    { value: 'manual', name: t('authFallbackManual'), method: 'manual' },
-  ];
+// The prompt's values form a literal union, so the switch below must name each
+// one: a new entry without a case fails typecheck and switch-exhaustiveness-check.
+const FALLBACK_CHOICES = [
+  { value: 'chrome', label: 'authFallbackChrome', method: 'browser-chrome' },
+  { value: 'edge', label: 'authFallbackEdge', method: 'browser-edge' },
+  { value: 'firefox', label: 'authFallbackFirefox', method: 'browser-firefox' },
+  { value: '1password', label: 'authFallbackOnePassword', method: '1password' },
+  { value: 'browser', label: 'authFallbackBrowser', method: 'browser-manual' },
+  { value: 'manual', label: 'authFallbackManual', method: 'manual' },
+] as const satisfies readonly { value: string; label: MessageKey; method: AuthMethod }[];
 
-  const choices = allChoices.filter((c) => c.method !== excludeMethod);
+type FallbackChoice = (typeof FALLBACK_CHOICES)[number]['value'] | 'abort';
+
+export async function runFallbackPrompt(excludeMethod: AuthMethod): Promise<LoginAttempt | null> {
+  const choices = FALLBACK_CHOICES.filter((c) => c.method !== excludeMethod);
 
   const { select } = await import('@inquirer/prompts');
-  const fallbackChoice = await select({
+  const fallbackChoice = await select<FallbackChoice>({
     message: t('authChooseMethod'),
-    choices: [...choices.map(({ value, name }) => ({ value, name })), { value: 'abort', name: t('authCancel') }],
+    choices: [...choices.map(({ value, label }) => ({ value, name: t(label) })), { value: 'abort', name: t('authCancel') }],
   });
 
   switch (fallbackChoice) {
@@ -147,7 +152,7 @@ export async function runFallbackPrompt(excludeMethod: AuthMethod): Promise<Logi
       return runBrowserManual();
     case 'manual':
       return runManualEntry();
-    default:
+    case 'abort':
       return null;
   }
 }
