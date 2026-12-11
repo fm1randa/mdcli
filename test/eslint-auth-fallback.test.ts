@@ -10,9 +10,10 @@ const eslint = sharedEslint();
 const FILE = 'src/commands/auth/methods.ts';
 const SWITCH_RULE = '@typescript-eslint/switch-exhaustiveness-check';
 const source = readFileSync(new URL(`../${FILE}`, import.meta.url), 'utf8');
-const marker = "  { value: 'manual', label: 'authFallbackManual', method: 'manual' },\n";
-const markerAt = source.indexOf(marker);
-const withNewChoice = `${source.slice(0, markerAt)}  { value: 'safari', label: 'authFallbackBrowser', method: 'browser-manual' },\n${source.slice(markerAt)}`;
+// The manual choice's line, copied under a new value: the list gains a choice
+// that the switch does not name.
+const manualChoice = /^ +\{ value: 'manual',.*\n/m.exec(source)?.[0] ?? '';
+const withNewChoice = source.replace(manualChoice, `${manualChoice.replace("'manual'", "'safari'")}${manualChoice}`);
 const switchLine = source.split('\n').findIndex((line) => line.includes('switch (fallbackChoice)')) + 1;
 
 async function switchMessages(code: string): Promise<{ line: number; text: string }[]> {
@@ -26,7 +27,7 @@ async function switchMessages(code: string): Promise<{ line: number; text: strin
 
 describe('auth fallback prompt switch', () => {
   test('every fallback choice has a case, and a new choice without one is reported', async () => {
-    expect(markerAt).toBeGreaterThanOrEqual(0);
+    expect(manualChoice).toContain("value: 'manual'");
     expect(await switchMessages(source)).toEqual([]);
     const reported = await switchMessages(withNewChoice);
     expect(reported.map(({ line }) => line)).toEqual([switchLine + 1]);
