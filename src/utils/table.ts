@@ -6,6 +6,6 @@ let TableClass: TableConstructor | undefined;
 export function newTable(
   options?: ConstructorParameters<TableConstructor>[0],
 ): InstanceType<TableConstructor> {
-  TableClass ??= requireModule<TableConstructor>(import.meta.url, 'cli-table3');
+  TableClass ??= requireModule('cli-table3');
   return new TableClass(options);
 }
