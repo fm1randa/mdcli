@@ -1,9 +1,10 @@
 import { Command } from 'commander';
 import { logger } from './logger.js';
 import { t } from '../lib/i18n/index.js';
+import { EXIT_FLUSH_TIMEOUT_MS, STDOUT_FLUSH_TIMEOUT_MS } from '../lib/timeouts.js';
 
 /** Flush stdout before the process exits, so piped output isn't truncated. */
-export function flushStdout(timeoutMs = 5000): Promise<void> {
+export function flushStdout(timeoutMs = STDOUT_FLUSH_TIMEOUT_MS): Promise<void> {
   return new Promise((resolve) => {
     const ok = process.stdout.write('');
     if (ok) {
@@ -27,7 +28,7 @@ export function flushStdout(timeoutMs = 5000): Promise<void> {
  */
 export async function exitAfterFlush(code: number): Promise<never> {
   try {
-    await flushStdout(3000);
+    await flushStdout(EXIT_FLUSH_TIMEOUT_MS);
   } catch {
     // A failed flush must not stop the exit; the old flush-then-exit sequence
     // exited anyway, and a rejection here would re-enter the handler.

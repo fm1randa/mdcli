@@ -22,7 +22,6 @@
     "scripts/**": "The rule guards fixed --since dates written in tests; scripts/ passes no --since."
   },
   "no-loose-deadline": {
-    "src/**": "The rule guards handwritten test deadlines; src/ does not poll the suite.",
     "scripts/**": "The rule guards handwritten test deadlines; scripts/ does not sleep on a suite budget."
   },
   "no-raw-dash": {

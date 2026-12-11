@@ -6,6 +6,7 @@ import { extractUidFromJwt, fetchPublicApiKey } from './jwt.js';
 import { cleanupTempDir, copyProfileToTemp } from './profile-copy.js';
 import { setupAuthCapture } from '../browser-auth.js';
 import { COOKIE_DOMAIN, WEB_URL } from '../meu-dinheiro-host.js';
+import { SESSION_BROWSER_LAUNCH_TIMEOUT_MS, SESSION_POLL_INTERVAL_MS, SESSION_SIGNAL_DEADLINE_MS } from '../timeouts.js';
 
 
 export {
@@ -57,7 +58,7 @@ export async function extractSessionFromBrowser(
       context = await browserLauncher.launchPersistentContext(tempDir, {
         headless: true,
         channel,
-        timeout: 30000,
+        timeout: SESSION_BROWSER_LAUNCH_TIMEOUT_MS,
       });
     } catch (error) {
       if (error instanceof Error && /Timeout .*exceeded/i.test(error.message)) {
@@ -104,7 +105,7 @@ export async function extractSessionFromBrowser(
       // loginconfig (unauthenticated -> login page), or a real API request
       // carrying auth headers (already authenticated -> straight to
       // dashboard, loginconfig may never be set at all).
-      const deadline = Date.now() + 10000;
+      const deadline = Date.now() + SESSION_SIGNAL_DEADLINE_MS;
       while (Date.now() < deadline && !apiHeadersRef.captured) {
         // The SPA can navigate mid-poll (login -> dashboard), destroying the
         // execution context. A failed evaluate just means "not yet" — retry
@@ -117,7 +118,7 @@ export async function extractSessionFromBrowser(
           })
           .catch(() => false);
         if (hasLoginConfig) break;
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await new Promise((resolve) => setTimeout(resolve, SESSION_POLL_INTERVAL_MS));
       }
 
       const loginConfig = await page

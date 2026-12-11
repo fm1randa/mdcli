@@ -4,6 +4,13 @@ import { getCredentialsFromOnePassword } from './onepassword.js';
 import { t } from './i18n/index.js';
 import { detectRecaptchaChallenge, solveRecaptcha } from './captcha.js';
 import { API_URL_PATTERN, WEB_URL } from './meu-dinheiro-host.js';
+import {
+  AUTH_CAPTURE_TIMEOUT_MS,
+  AUTH_POLL_INTERVAL_MS,
+  OTP_INPUT_TIMEOUT_MS,
+  OTP_RETRY_DELAY_MS,
+  SELECTOR_TIMEOUT_MS,
+} from './timeouts.js';
 
 const CHROMIUM_CHANNELS = ['chrome', 'msedge'] as const;
 
@@ -103,7 +110,7 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
     if (browserDisconnected) {
       throw new Error(t('errorBrowserClosedEarly'));
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, AUTH_POLL_INTERVAL_MS));
   }
 
   await browser.close();
@@ -124,7 +131,7 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
   return auth;
 }
 
-async function waitForSelector(page: Page, selector: string, timeout = 30000): Promise<void> {
+async function waitForSelector(page: Page, selector: string, timeout = SELECTOR_TIMEOUT_MS): Promise<void> {
   await page.waitForSelector(selector, { state: 'visible', timeout });
 }
 
@@ -216,7 +223,7 @@ async function checkForMfaError(page: Page): Promise<boolean> {
 }
 
 async function fillOtpForm(page: Page, otp: string): Promise<void> {
-  await waitForSelector(page, SELECTORS.otpInput, 60000);
+  await waitForSelector(page, SELECTORS.otpInput, OTP_INPUT_TIMEOUT_MS);
   await page.locator(SELECTORS.otpInput).first().pressSequentially(otp);
 
   await waitForSelector(page, SELECTORS.trustBrowserCheckbox);
@@ -228,7 +235,7 @@ async function fillOtpForm(page: Page, otp: string): Promise<void> {
 
 async function retryOtpIfInvalid(page: Page, opItemName: string, maxRetries = 3): Promise<void> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, OTP_RETRY_DELAY_MS));
 
     const hasError = await checkForMfaError(page);
     if (!hasError) {
@@ -251,12 +258,12 @@ async function retryOtpIfInvalid(page: Page, opItemName: string, maxRetries = 3)
 
 async function waitForAuthCapture(
   capturedRef: { headers: CapturedHeaders | null },
-  timeoutMs = 30000
+  timeoutMs = AUTH_CAPTURE_TIMEOUT_MS
 ): Promise<CapturedHeaders> {
   const startTime = Date.now();
 
   while (!capturedRef.headers && Date.now() - startTime < timeoutMs) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, AUTH_POLL_INTERVAL_MS));
   }
 
   if (!capturedRef.headers) {
