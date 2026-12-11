@@ -121,7 +121,7 @@ export function formattedNumberCandidates(text: string): string[] {
   for (const cluster of unescaped.match(FORMATTED_NUMBER) ?? []) {
     const groups = cluster.split(/[.,]/);
     const head = groups.slice(0, -1).join('');
-    const cents = groups[groups.length - 1]!;
+    const cents = groups[groups.length - 1];
     candidates.push(groups.join(''), head, `${head} ${cents}`);
     const trimmed = cents.replace(/0+$/, '');
     if (trimmed) candidates.push(`${head} ${trimmed}`);

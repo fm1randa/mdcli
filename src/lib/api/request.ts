@@ -42,9 +42,14 @@ async function reacquireAuth(): Promise<{ auth: AuthConfig; method: AuthMethod }
       }
       break;
     }
+    // manual and browser-manual need a human in the loop, and with no saved method there is
+    // nothing to replay, so there's nothing to retry automatically.
+    case 'manual':
+    case 'browser-manual':
+    case null:
+      break;
   }
 
-  // manual and browser-manual need a human in the loop, so there's nothing to retry automatically.
   throw new Error(t('errorReauth'));
 }
 

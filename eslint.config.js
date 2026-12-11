@@ -309,6 +309,22 @@ export default tseslint.config(
     },
   },
   {
+    // A deprecated API is replaced before it is removed, and a switch over a
+    // union names every member, so a new member fails here instead of falling
+    // through (#439).
+    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-deprecated": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+  {
+    // A non-null `!` hides an undefined the types allow; narrow it instead
+    // (#439). test/** asserts on values it just checked with expect().
+    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "error" },
+  },
+  {
     ignores: ["node_modules", "dist"],
   }
 );
