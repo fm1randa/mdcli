@@ -6,6 +6,7 @@ import { parseInteger } from '../utils/parse.js';
 import { t } from './i18n/index.js';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { BACKGROUND_UPDATE_TIMEOUT_MS, MANUAL_UPDATE_TIMEOUT_MS } from './timeouts.js';
 
 // Self-update for global installs made with `bun install -g github:fm1randa/mdcli`.
 //
@@ -18,8 +19,6 @@ import { basename, dirname, join } from 'node:path';
 const REPO = 'fm1randa/mdcli';
 const DEFAULT_RELEASE_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const BACKGROUND_TIMEOUT_MS = 1500;
-const MANUAL_TIMEOUT_MS = 10_000;
 const STATE_FILE = 'update-check.json';
 const CONFIG_FILE = 'mdcli.config.json';
 
@@ -158,7 +157,7 @@ export async function checkForUpdate(opts: Options): Promise<CheckResult> {
     if (env.MDCLI_NO_AUTO_UPDATE === '1' || env.CI || disabledInConfig(env)) return 'disabled';
     if (now - (state.checkedAt ?? 0) < CHECK_INTERVAL_MS) return 'recent';
     writeState(env, { checkedAt: now });
-    const tag = await fetchLatestTag(env, BACKGROUND_TIMEOUT_MS);
+    const tag = await fetchLatestTag(env, BACKGROUND_UPDATE_TIMEOUT_MS);
     if (!tag) return 'offline';
     if (compareVersions(tag.slice(1), installed) <= 0) return 'up-to-date';
     // Install the tag over the current one, never `remove -g` first: Bun keeps
@@ -182,7 +181,7 @@ export async function runManualUpdate(opts: Options): Promise<number> {
     return 1;
   }
   const installed = installedVersion(opts.packageRoot) ?? '0';
-  const tag = await fetchLatestTag(env, MANUAL_TIMEOUT_MS);
+  const tag = await fetchLatestTag(env, MANUAL_UPDATE_TIMEOUT_MS);
   if (!tag) {
     notify(t('updateCheckFailed'));
     return 1;

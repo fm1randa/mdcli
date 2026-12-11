@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { git } from '../scripts/git.js';
 import { sharedEslint } from './eslint-shared.js';
 
 const eslint = sharedEslint();
@@ -11,6 +14,30 @@ async function localRules(code: string, filePath: string): Promise<string[]> {
 }
 
 const RULE = 'local/no-loose-deadline';
+const ROOT = join(import.meta.dir, '..');
+
+// main at 5de2c05 waited in src/ through handwritten numbers: 60000 passed to
+// waitForSelector's `timeout` and setTimeout(resolve, 2000) (JAR-017), with
+// their neighbors in the same files.
+const BEFORE = '5de2c05';
+const COPIES: Record<string, number[]> = {
+  'src/lib/browser-auth.ts': [106, 127, 219, 231, 254, 259],
+  'src/lib/browser-session/index.ts': [60, 107, 120],
+  'src/lib/captcha.ts': [15],
+  'src/lib/self-update.ts': [21, 22, 161, 185],
+  'src/commands/sync/run.ts': [15],
+  'src/utils/action.ts': [6, 30],
+};
+
+async function hits(code: string, filePath: string): Promise<number[]> {
+  const [result] = await eslint.lintText(code, { filePath });
+  return result.messages.flatMap((message) => (message.ruleId === RULE ? [message.line] : []));
+}
+
+async function messages(code: string, filePath: string): Promise<string[]> {
+  const [result] = await eslint.lintText(`${code}\n`, { filePath });
+  return result.messages.flatMap((message) => (message.ruleId === RULE ? [message.message] : []));
+}
 
 describe('local/no-loose-deadline', () => {
   test('fires on the self-update sleep', async () => {
@@ -56,9 +83,65 @@ describe('local/no-loose-deadline', () => {
     ).toEqual([]);
   });
 
-  test('is off in the owner and outside test/', async () => {
+  test('is off in the owners and in scripts/', async () => {
     expect(await localRules('await Bun.sleep(100);', 'test/timeouts.ts')).toEqual([]);
-    expect(await localRules('await Bun.sleep(100);', 'src/lib/api.ts')).toEqual([]);
+    expect(await localRules('setTimeout(resolve, 2000);', 'src/lib/timeouts.ts')).toEqual([]);
+    expect(await localRules('export const OTP_RETRY_DELAY_MS = 2000;\nexport const OTP_INPUT_TIMEOUT_MS = 60000;', 'src/lib/timeouts.ts')).toEqual([]);
     expect(await localRules('await Bun.sleep(100);', 'scripts/risk.ts')).toEqual([]);
+  });
+
+  test('fires in src/ and names the owner of each area', async () => {
+    expect(await localRules('await Bun.sleep(100);', 'src/lib/api.ts')).toEqual([RULE]);
+    expect(await messages('await Bun.sleep(100);', 'src/lib/api.ts')).toEqual([
+      'Use a duration from src/lib/timeouts.ts instead of a handwritten number.',
+    ]);
+    expect(await messages('await Bun.sleep(100);', 'test/helpers.ts')).toEqual([
+      'Use a duration from test/timeouts.ts (waitFor, POLL_DEADLINE_MS, QUIET_WINDOW_MS) instead of a handwritten number.',
+    ]);
+  });
+
+  test('fires on a number passed to a timeout or deadline parameter of a function in the same file', async () => {
+    const declared = 'async function wait(page: unknown, selector: string, timeout = 30000) {}\n';
+    expect(await localRules(`${declared}await wait(page, '#otp', 60000);`, 'src/lib/browser-auth.ts')).toEqual([RULE, RULE]);
+    expect(await localRules('function wait(timeoutMs: number) {}\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('const wait = (deadline: number) => deadline;\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('const wait = function (stepTimeout: number) { return stepTimeout; };\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('const wait = ((timeout: number) => timeout) satisfies (t: number) => number;\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('const limit = 60000;\nfunction wait(timeout: number) {}\nwait(limit);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('function step(stepTimeoutMs: number) {}\nstep(10_000);', 'test/helpers.ts')).toEqual([RULE]);
+  });
+
+  test('allows a named duration, another parameter, and a callee it cannot see', async () => {
+    expect(await localRules("import { OTP_INPUT_TIMEOUT_MS } from './timeouts.js';\nfunction wait(timeout: number) {}\nwait(OTP_INPUT_TIMEOUT_MS);", 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('function retry(maxRetries: number) {}\nretry(3);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('function wait(...timeouts: number[]) {}\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('function wait({ timeout }: { timeout: number }) {}\nwait(60000);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('const limits = [60000];\nlimits.at(0);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules("import { wait } from './elsewhere.js';\nwait(60000);", 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('const wait = 5;\nString(wait);', 'src/lib/browser-auth.ts')).toEqual([]);
+  });
+
+  test('fires on a timer delay in src/ only', async () => {
+    expect(await localRules('setTimeout(resolve, 2000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('setInterval(tick, 500);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('globalThis.setTimeout(resolve, 2000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('globalThis["setTimeout"](resolve, 2000);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('const pause = 2000;\nsetTimeout(resolve, pause);', 'src/lib/browser-auth.ts')).toEqual([RULE]);
+    expect(await localRules('setTimeout(resolve, 2000);', 'test/api-refresh.test.ts')).toEqual([]);
+  });
+
+  test('allows a named, computed or missing timer delay in src/', async () => {
+    expect(await localRules("import { OTP_RETRY_DELAY_MS } from './timeouts.js';\nsetTimeout(resolve, OTP_RETRY_DELAY_MS);", 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('function sleep(ms: number) { return setTimeout(resolve, ms); }', 'src/commands/sync/run.ts')).toEqual([]);
+    expect(await localRules('setTimeout(resolve);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('other.setTimeout(resolve, 2000);', 'src/lib/browser-auth.ts')).toEqual([]);
+    expect(await localRules('clearTimeout(2000);', 'src/lib/browser-auth.ts')).toEqual([]);
+  });
+
+  test(`catches every wait main carried in src/ at ${BEFORE}, and the branch carries none`, async () => {
+    for (const [file, lines] of Object.entries(COPIES)) {
+      expect(await hits(await git(['show', `${BEFORE}:${file}`], ROOT), file)).toEqual(lines);
+      expect(await hits(readFileSync(join(ROOT, file), 'utf8'), file)).toEqual([]);
+    }
   });
 });

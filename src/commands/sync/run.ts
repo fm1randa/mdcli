@@ -12,7 +12,6 @@ import { printSyncList, toSyncList, type SyncListConnection } from './list.js';
 import type { SyncRequestResponse } from '../../types/index.js';
 import { executionIssue } from '../connection-health.js';
 
-export const DEFAULT_SYNC_TIMEOUT_SECONDS = 120;
 const DEFAULT_STATUS_CHECK_WINDOW_SECONDS = 5;
 
 interface RunOptions {

@@ -196,6 +196,14 @@ export default tseslint.config(
     rules: { "local/no-loose-deadline": "error" },
   },
   {
+    // The CLI's own waits (browser login, captcha, stdout flush) live in
+    // src/lib/timeouts.ts, so a pause passed as an argument or to setTimeout
+    // has a name and one place to tune it (JAR-017).
+    files: ["src/**/*.ts"],
+    ignores: ["src/lib/timeouts.ts"],
+    rules: { "local/no-loose-deadline": ["error", { owner: "src/lib/timeouts.ts", timers: true }] },
+  },
+  {
     // Short options with = must be preprocessed before commander parses argv (#151).
     // src/** and test/** are exempt in eslint-rules/scope-exemptions.json.
     files: ["bin/cli.ts"],
