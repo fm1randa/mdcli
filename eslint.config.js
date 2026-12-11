@@ -301,7 +301,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
     rules: {
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/await-thenable": "error",
