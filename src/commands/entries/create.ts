@@ -3,7 +3,7 @@ import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { createEntry, isCreditCard } from '../../lib/api.js';
-import { resolveReferenceListOrExit, resolveReferenceOrExit } from '../../lib/reference.js';
+import { resolveReferenceListOrThrow, resolveReferenceOrThrow } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, resolveEntryCategory } from './category.js';
 import type { CreateEntryPayload } from '../../types/index.js';
 import { describeStatus } from './format.js';
@@ -106,7 +106,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
   const finalValue = sign === 0 ? value : sign * Math.abs(value);
   const schedule = parseSchedule(options, finalValue, dateStr);
 
-  const account = await resolveReferenceOrExit('accounts', options.account, 'write');
+  const account = await resolveReferenceOrThrow('accounts', options.account, 'write');
   const accountId = account.id;
   const settings = await loadUsageSettings();
 
@@ -122,7 +122,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     }
     checkSubcategoryRequired(settings, category);
   }
-  const tagIds = options.tags ? (await resolveReferenceListOrExit('tags', options.tags, 'write')).map((tag) => tag.id) : [];
+  const tagIds = options.tags ? (await resolveReferenceListOrThrow('tags', options.tags, 'write')).map((tag) => tag.id) : [];
 
   // Credit card accounts reject the payload unless dataCompetencia is present.
   // Regular accounts already work without it, so only cards get the extra field.

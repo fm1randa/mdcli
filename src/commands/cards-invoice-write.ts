@@ -7,7 +7,7 @@ import { loadCurrencySymbol } from '../lib/currencies.js';
 import { t } from '../lib/i18n/index.js';
 import { calendarDay, dueDateInMonth, isCalendarDate, parseInvoiceMonth, shiftDueDate } from '../lib/dates.js';
 import { closeCardInvoice, fetchCardInvoice, isCreditCard, reopenCardInvoice } from '../lib/api.js';
-import { resolveReferenceOrExit } from '../lib/reference.js';
+import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { resolveCardOrExit } from './card-account.js';
 import { cardDueAnchor, ownDueDate } from './entries/card-invoice.js';
 import type { Account, CardInvoiceResponse, CloseInvoiceRequest, ReopenInvoiceRequest } from '../types/index.js';
@@ -44,7 +44,7 @@ async function payingAccount(card: Account, from: string | undefined): Promise<n
     if (card.contada === undefined) exitWithError(t('errorInvoiceCloseNoPayingAccount', card.id));
     return card.contada;
   }
-  const account = await resolveReferenceOrExit('accounts', from, 'write');
+  const account = await resolveReferenceOrThrow('accounts', from, 'write');
   if (isCreditCard(account)) exitWithError(t('errorInvoiceClosePaidByCard', account.id));
   return account.id;
 }
