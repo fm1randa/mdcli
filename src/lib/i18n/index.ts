@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module';
+import { requireModule } from '../require-module.js';
 import type { Catalog, MessageArgs, MessageKey } from './types.js';
-
-const require = createRequire(import.meta.url);
 
 /** The languages the CLI ships, in the order the error message lists them. */
 const LANGUAGES = ['pt-BR', 'en'] as const;
@@ -19,10 +17,8 @@ const DEFAULT_LANGUAGE: Language = 'pt-BR';
 const CATALOGS: Partial<Record<Language, Catalog>> = {};
 
 const LOADERS: Record<Language, () => Catalog> = {
-  // eslint-disable-next-line local/no-type-assertion -- a lazy require is untyped; the module is the catalog this repository ships, and the catalog-keys test loads it.
-  'pt-BR': () => (require('./pt-BR.ts') as { ptBRCatalog: Catalog }).ptBRCatalog,
-  // eslint-disable-next-line local/no-type-assertion -- a lazy require is untyped; the module is the catalog this repository ships, and the catalog-keys test loads it.
-  en: () => (require('./en.ts') as { enCatalog: Catalog }).enCatalog,
+  'pt-BR': () => requireModule<{ ptBRCatalog: Catalog }>(import.meta.url, './pt-BR.ts').ptBRCatalog,
+  en: () => requireModule<{ enCatalog: Catalog }>(import.meta.url, './en.ts').enCatalog,
 };
 
 function catalog(language: Language): Catalog {
