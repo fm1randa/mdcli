@@ -185,10 +185,10 @@ interface LoginCredentials {
 
 async function fillLoginForm(page: Page, username: string, password: string): Promise<void> {
   await waitForSelector(page, SELECTORS.loginInput);
-  await page.type(SELECTORS.loginInput, username);
+  await page.locator(SELECTORS.loginInput).first().pressSequentially(username);
 
   await waitForSelector(page, SELECTORS.passwordInput);
-  await page.type(SELECTORS.passwordInput, password);
+  await page.locator(SELECTORS.passwordInput).first().pressSequentially(password);
 
   await waitForSelector(page, SELECTORS.keepLoggedInCheckbox);
   await page.click(SELECTORS.keepLoggedInCheckbox);
@@ -217,7 +217,7 @@ async function checkForMfaError(page: Page): Promise<boolean> {
 
 async function fillOtpForm(page: Page, otp: string): Promise<void> {
   await waitForSelector(page, SELECTORS.otpInput, 60000);
-  await page.type(SELECTORS.otpInput, otp);
+  await page.locator(SELECTORS.otpInput).first().pressSequentially(otp);
 
   await waitForSelector(page, SELECTORS.trustBrowserCheckbox);
   await page.click(SELECTORS.trustBrowserCheckbox);
@@ -244,7 +244,7 @@ async function retryOtpIfInvalid(page: Page, opItemName: string, maxRetries = 3)
     const freshCredentials = await getCredentialsFromOnePassword(opItemName);
 
     await clearInput(page, SELECTORS.otpInput);
-    await page.type(SELECTORS.otpInput, freshCredentials.otp);
+    await page.locator(SELECTORS.otpInput).first().pressSequentially(freshCredentials.otp);
     await page.click(SELECTORS.continueButton);
   }
 }

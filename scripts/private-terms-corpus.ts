@@ -112,7 +112,7 @@ function coveredTokens(
     const max = Math.min(MAX_WORDS, tokens.length - start);
     for (let length = 1; length <= max; length++) {
       const end = start + length;
-      const span = text.slice(tokens[start]!.start, tokens[end - 1]!.end);
+      const span = text.slice(tokens[start].start, tokens[end - 1].end);
       const joined = tokens
         .slice(start, end)
         .map((token) => token.value)
@@ -135,12 +135,12 @@ function coveredTokens(
 /** True when the full phrase still occurs on one line of `head`. */
 function hasPhrase(head: HeadCorpus, joined: string): boolean {
   const parts = joined.split(' ');
-  const first = parts[0]!;
+  const first = parts[0];
   if (parts.length === 1) return head.tokens.has(first);
   const indexes = head.linesByToken.get(first);
   if (indexes === undefined) return false;
   const needle = ` ${joined} `;
-  return indexes.some((index) => ` ${head.lines[index]!} `.includes(needle));
+  return indexes.some((index) => ` ${head.lines[index]} `.includes(needle));
 }
 
 function isContentHash(joined: string, line: string): boolean {
@@ -176,8 +176,8 @@ function uncoveredRemovedTerms(
     if (tokens.length === 0) continue;
     const covered = coveredTokens(tokens, entry.text, terms, allowed, keyed, key);
     for (let start = 0; start < tokens.length; ) {
-      if (!phraseToken(tokens[start]!)) { start++; continue; }
-      let end = start; while (end < tokens.length && phraseToken(tokens[end]!)) end++;
+      if (!phraseToken(tokens[start])) { start++; continue; }
+      let end = start; while (end < tokens.length && phraseToken(tokens[end])) end++;
       const run = tokens.slice(start, end);
       const joined = run.map((token) => token.value).join(' ');
       if (run.length > MAX_WORDS && !hasPhrase(head, joined)) {
@@ -209,7 +209,7 @@ function uncoveredRemovedTerms(
       spans.push({ start, end, length: end - start, hash, numeric });
     };
     for (let index = 0; index < tokens.length; index++) {
-      if (covered[index] || !valueToken(tokens[index]!)) continue;
+      if (covered[index] || !valueToken(tokens[index])) continue;
       push(index, index + 1);
     }
     for (let start = 0; start < tokens.length; start++) {
@@ -218,7 +218,7 @@ function uncoveredRemovedTerms(
         const end = start + length;
         if (covered.slice(start, end).some(Boolean)) continue;
         const slice = tokens.slice(start, end);
-        const span = entry.text.slice(tokens[start]!.start, tokens[end - 1]!.end);
+        const span = entry.text.slice(tokens[start].start, tokens[end - 1].end);
         const formatted = slice.every((token) => token.number) && isFormattedNumber(span);
         if (!formatted && !slice.every(phraseToken)) continue;
         push(start, end);

@@ -40,14 +40,14 @@ export function getChromeCookieValue(cookieName: string, domain: string): string
 
     const encryptedValue = Buffer.from(value);
 
-    if (encryptedValue.slice(0, 3).toString() !== 'v10') {
+    if (encryptedValue.subarray(0, 3).toString() !== 'v10') {
       return null;
     }
 
     const iv = Buffer.alloc(16, ' ');
     const decipher = createDecipheriv('aes-128-cbc', derivedKey, iv);
     const decrypted = Buffer.concat([
-      decipher.update(encryptedValue.slice(3)),
+      decipher.update(encryptedValue.subarray(3)),
       decipher.final(),
     ]);
 
@@ -59,7 +59,7 @@ export function getChromeCookieValue(cookieName: string, domain: string): string
     const lastByte = decrypted[decrypted.length - 1];
     const jwtEnd = lastByte <= 16 ? decrypted.length - lastByte : decrypted.length;
 
-    return decrypted.slice(jwtStart, jwtEnd).toString('utf-8');
+    return decrypted.subarray(jwtStart, jwtEnd).toString('utf-8');
   } catch {
     return null;
   }

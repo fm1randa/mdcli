@@ -34,9 +34,9 @@ export async function commitSources(base: string, root: string = join(import.met
   const sources: MessageSource[] = [];
   // git joins records with a newline, so the next record's SHA carries it.
   for (let index = 0; index + 1 < parts.length; index += 2) {
-    const sha = parts[index]!.trim();
+    const sha = parts[index].trim();
     if (sha === '') continue;
-    sources.push({ label: `commit ${sha.slice(0, 7)}`, text: parts[index + 1]! });
+    sources.push({ label: `commit ${sha.slice(0, 7)}`, text: parts[index + 1] });
   }
   return sources;
 }
