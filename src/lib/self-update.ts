@@ -6,7 +6,7 @@ import { parseInteger } from '../utils/parse.js';
 import { t } from './i18n/index.js';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { BACKGROUND_UPDATE_TIMEOUT_MS, MANUAL_UPDATE_TIMEOUT_MS } from './timeouts.js';
+import { BACKGROUND_UPDATE_TIMEOUT_MS, MANUAL_UPDATE_TIMEOUT_MS, UPDATE_CHECK_INTERVAL_MS } from './timeouts.js';
 
 // Self-update for global installs made with `bun install -g github:fm1randa/mdcli`.
 //
@@ -18,7 +18,6 @@ import { BACKGROUND_UPDATE_TIMEOUT_MS, MANUAL_UPDATE_TIMEOUT_MS } from './timeou
 
 const REPO = 'fm1randa/mdcli';
 const DEFAULT_RELEASE_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const STATE_FILE = 'update-check.json';
 const CONFIG_FILE = 'mdcli.config.json';
 
@@ -155,7 +154,7 @@ export async function checkForUpdate(opts: Options): Promise<CheckResult> {
       writeState(env, { seenVersion: installed });
     }
     if (env.MDCLI_NO_AUTO_UPDATE === '1' || env.CI || disabledInConfig(env)) return 'disabled';
-    if (now - (state.checkedAt ?? 0) < CHECK_INTERVAL_MS) return 'recent';
+    if (now - (state.checkedAt ?? 0) < UPDATE_CHECK_INTERVAL_MS) return 'recent';
     writeState(env, { checkedAt: now });
     const tag = await fetchLatestTag(env, BACKGROUND_UPDATE_TIMEOUT_MS);
     if (!tag) return 'offline';

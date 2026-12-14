@@ -2,6 +2,7 @@ import { t } from '../i18n/index.js';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { PROFILE_REMOVE_RETRY_STEP_MS } from '../timeouts.js';
 
 export function isMacOsSandboxError(code: string): boolean {
   return process.platform === 'darwin' && (code === 'EPERM' || code === 'EACCES');
@@ -68,7 +69,7 @@ export async function cleanupTempDir(tempDir: string): Promise<void> {
         return;
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+      await new Promise((resolve) => setTimeout(resolve, PROFILE_REMOVE_RETRY_STEP_MS * attempt));
     }
   }
 }
