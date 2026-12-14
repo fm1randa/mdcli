@@ -1,6 +1,10 @@
 // The one source of the CLI's own waits (JAR-017). local/no-loose-deadline
-// refuses a handwritten duration anywhere else in src/, so a pause passed as
-// an argument or to setTimeout has a name and one place to tune it.
+// refuses a handwritten number elsewhere in src/ only where it can see a
+// duration: a timer, Bun.sleep, AbortSignal.timeout or waitForTimeout delay,
+// a binding, property or parameter named like a timeout or deadline, and a
+// clock plus a duration, arithmetic with a number included (JAR-030). A
+// duration it cannot see, such as an interval compared against the clock,
+// still belongs here by review.
 
 /** How long a browser-login step waits for its selector to show. */
 export const SELECTOR_TIMEOUT_MS = 30000;
@@ -43,3 +47,18 @@ export const STDOUT_FLUSH_TIMEOUT_MS = 5000;
 
 /** How long exitAfterFlush waits for stdout before it exits anyway. */
 export const EXIT_FLUSH_TIMEOUT_MS = 3000;
+
+/** Milliseconds in a second, to turn a `--timeout` or `--interval` in seconds into a wait. */
+export const MS_PER_SECOND = 1000;
+
+/** How long the request for the frontend's public API key may take. */
+export const PUBLIC_API_KEY_TIMEOUT_MS = 10_000;
+
+/** The step of the temp profile removal backoff: attempt n waits n steps. */
+export const PROFILE_REMOVE_RETRY_STEP_MS = 250;
+
+/** The web's statusCheckWindow when no sync response carries one, in seconds. */
+export const DEFAULT_STATUS_CHECK_WINDOW_SECONDS = 5;
+
+/** How long a background self-update check is skipped after the last one. */
+export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;

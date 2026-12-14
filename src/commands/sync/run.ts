@@ -11,8 +11,7 @@ import { accountConnection, connectionList } from '../connection.js';
 import { printSyncList, toSyncList, type SyncListConnection } from './list.js';
 import type { SyncRequestResponse } from '../../types/index.js';
 import { executionIssue } from '../connection-health.js';
-
-const DEFAULT_STATUS_CHECK_WINDOW_SECONDS = 5;
+import { DEFAULT_STATUS_CHECK_WINDOW_SECONDS, MS_PER_SECOND } from '../../lib/timeouts.js';
 
 interface RunOptions {
   yes?: boolean;
@@ -176,7 +175,7 @@ async function waitForFinalStatus(
 
   reportWaiting(updating, timeoutSeconds, json);
   const start = performance.now();
-  const deadline = start + timeoutSeconds * 1000;
+  const deadline = start + timeoutSeconds * MS_PER_SECOND;
 
   while (updating.length > 0) {
     const remaining = deadline - performance.now();
@@ -184,11 +183,11 @@ async function waitForFinalStatus(
       reportTimedOut(updating, timeoutSeconds, json);
       return { payload, timedOut: true, waited: true };
     }
-    await sleep(Math.min(intervalSeconds * 1000, remaining));
+    await sleep(Math.min(intervalSeconds * MS_PER_SECOND, remaining));
     payload = await fetchConnections();
     updating = updatingIds(payload, ids);
     if (updating.length > 0) {
-      const elapsedSeconds = Math.max(1, Math.round((performance.now() - start) / 1000));
+      const elapsedSeconds = Math.max(1, Math.round((performance.now() - start) / MS_PER_SECOND));
       reportStillUpdating(updating, elapsedSeconds, json);
     }
   }

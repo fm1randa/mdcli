@@ -1,15 +1,20 @@
 // A test that writes 10_000 or Bun.sleep(100) drifts from the suite budget and
-// times out under load (#248, #303). test/timeouts.ts is the only file that
-// may contain those numbers, and src/lib/timeouts.ts the only one in src/,
-// where a wait hidden as an argument (waitForSelector(page, s, 60000)) or a
-// setTimeout pause cannot be found or tuned (JAR-017). The follow is one
-// binding deep: a second local and an arithmetic initializer stay review. In
+// times out under load (#248, #303). The rule sends test/ durations to
+// test/timeouts.ts and src/ durations to src/lib/timeouts.ts, where a wait
+// hidden as an argument (waitForSelector(page, s, 60000)) or a setTimeout
+// pause can be found and tuned (JAR-017). It sees only the sites listed in
+// `create` below, so a duration elsewhere (a comparison, a name that does not
+// say timeout or deadline) is review, as are a second local, a callee
+// imported from another file, and a computed key held in a variable.
+// Arithmetic counts when an operand is a number (`250 * attempt`), so it
+// reports a unit conversion such as `seconds * 1000` as well (JAR-030). In
 // test/ setTimeout is a macrotask or a scripted delay, not a suite deadline,
 // so its delay is a site only under the `timers` option src/ turns on.
 import { keyName, memberName } from "./static-member.js";
 
 const TIMEOUT_NAME = /timeout|deadline/i;
 const TIMERS = ["setTimeout", "setInterval"];
+const ARITHMETIC = new Set(["+", "-", "*", "/", "%", "**"]);
 const GLOBALS = ["globalThis", "global", "self", "window"];
 const WRAPPERS = new Set([
   "TSAsExpression",
@@ -29,6 +34,14 @@ const unwrap = (node) => {
 const isNumericLiteral = (node) => {
   const value = unwrap(node);
   return value?.type === "Literal" && typeof value.value === "number";
+};
+
+// A number, or arithmetic with a number in it (`250 * attempt`, `24 * 60 * 60 * 1000`).
+const carriesNumber = (node) => {
+  const value = unwrap(node);
+  if (isNumericLiteral(value)) return true;
+  if (value?.type !== "BinaryExpression" || !ARITHMETIC.has(value.operator)) return false;
+  return carriesNumber(value.left) || carriesNumber(value.right);
 };
 
 export default {
@@ -67,14 +80,26 @@ export default {
     const isLoose = (node) => {
       const value = unwrap(node);
       if (!value) return false;
-      if (isNumericLiteral(value)) return true;
+      if (carriesNumber(value)) return true;
       if (value.type !== "Identifier") return false;
       const def = variableFor(value)?.defs[0];
       if (!def || def.type !== "Variable" || def.node.type !== "VariableDeclarator") return false;
-      return isNumericLiteral(def.node.init);
+      return carriesNumber(def.node.init);
     };
 
-    const report = (node) => context.report({ node, messageId: "loose", data: { owner } });
+    // `const deadline = Date.now() + 10_000` is both a named binding and a
+    // clock sum; one duration gets one report.
+    const reported = new Set();
+    const report = (node) => {
+      const value = unwrap(node);
+      let target = value;
+      if (value?.type === "BinaryExpression" && isNow(value.left)) target = value.right;
+      if (value?.type === "BinaryExpression" && isNow(value.right)) target = value.left;
+      const key = unwrap(target);
+      if (reported.has(key)) return;
+      reported.add(key);
+      context.report({ node: key, messageId: "loose", data: { owner } });
+    };
 
     const checkNamedInit = (id, init) => {
       if (id?.type !== "Identifier" || !TIMEOUT_NAME.test(id.name) || !init || !isLoose(init)) return;
@@ -85,7 +110,7 @@ export default {
       if (param.type === "AssignmentPattern") checkNamedInit(param.left, param.right);
     };
 
-    const isTimeoutKey = (key, computed) => keyName(key, computed) === "timeout";
+    const isTimeoutKey = (key, computed) => TIMEOUT_NAME.test(keyName(key, computed) ?? "");
 
     const isNow = (node) => {
       const value = unwrap(node);
@@ -109,6 +134,19 @@ export default {
     };
 
     const isTimer = (callee) => TIMERS.some((name) => isGlobal(callee, name));
+
+    // AbortSignal.timeout(ms), also read from a global object.
+    const isAbortTimeout = (callee) => {
+      const value = unwrap(callee);
+      return value?.type === "MemberExpression" && memberName(value) === "timeout" && isGlobal(value.object, "AbortSignal");
+    };
+
+    // Playwright's page.waitForTimeout(ms), or a bare waitForTimeout.
+    const isWaitForTimeout = (callee) => {
+      const value = unwrap(callee);
+      if (value?.type === "Identifier") return value.name === "waitForTimeout";
+      return value?.type === "MemberExpression" && memberName(value) === "waitForTimeout";
+    };
 
     // The parameters of a function the callee names in this file: a
     // declaration, or a const bound to a function or arrow expression.
@@ -142,8 +180,8 @@ export default {
         if (timers && isTimer(node.callee) && isLoose(node.arguments[1])) {
           report(node.arguments[1]);
         }
-        if (!isBunSleep(node.callee) || node.arguments.length === 0) return;
-        if (isLoose(node.arguments[0])) report(node.arguments[0]);
+        const takesDuration = isBunSleep(node.callee) || isAbortTimeout(node.callee) || isWaitForTimeout(node.callee);
+        if (takesDuration && isLoose(node.arguments[0])) report(node.arguments[0]);
       },
       VariableDeclarator(node) {
         checkNamedInit(node.id, node.init);

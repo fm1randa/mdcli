@@ -1,12 +1,13 @@
 import { DEFAULT_API_URL } from '../meu-dinheiro-host.js';
 import { asRecord } from '../payload.js';
+import { PUBLIC_API_KEY_TIMEOUT_MS } from '../timeouts.js';
 
 const SESSION_URL = `${DEFAULT_API_URL}/v1/frontend/sessao`;
 
 /** The frontend's public API key, served to logged-out visitors too. */
 export async function fetchPublicApiKey(): Promise<string | undefined> {
   try {
-    const response = await fetch(SESSION_URL, { signal: AbortSignal.timeout(10000) });
+    const response = await fetch(SESSION_URL, { signal: AbortSignal.timeout(PUBLIC_API_KEY_TIMEOUT_MS) });
     if (!response.ok) return undefined;
     const body: unknown = await response.json();
     const key = asRecord(asRecord(asRecord(body)?.payload)?.api)?.key;
