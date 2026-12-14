@@ -29,7 +29,7 @@
   "license": "MIT",
   "dependencies": {
     "2captcha": "^3.0.5-2",
-    "@inquirer/prompts": "^8.8.1",
+    "@inquirer/prompts": "^9.0.0",
     "chalk": "^6.0.1",
     "cli-table3": "^0.6.5",
     "commander": "^15.1.0",
