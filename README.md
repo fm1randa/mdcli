@@ -627,12 +627,20 @@ mdcli goals show 7
 mdcli goals show 7 --month 2026-11 --json
 mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
 
-# Regras de preenchimento (só leitura), na ordem do web: despesa, receita, transferência e
+# Regras de preenchimento, na ordem do web: despesa, receita, transferência e
 # inativas. Mostra as palavras-chave, a categoria, a conta (origem → destino numa
 # transferência; o plástico numa regra de cartão) e as tags pelo nome. O --json traz os IDs,
-# os nomes (null quando o cadastro não tem mais o item) e a descrição da importação.
+# os nomes (null quando o cadastro não tem mais o item) e a descrição da importação (booleano).
 mdcli rules list
 mdcli rules list --json
+
+# Altera uma regra (escreve na conta): como o web, lê a regra e reenvia a regra inteira com
+# as mudanças. --account troca a conta (tira o plástico se ele não for desse cartão);
+# --active/--inactive ativa ou desativa; cada --keyword é uma palavra-chave e o conjunto
+# substitui as atuais (vírgula é recusada). Criar e excluir regras ainda não existe.
+mdcli rules update 71 --account "Conta Teste"
+mdcli rules update 71 --inactive
+mdcli rules update 71 --keyword "mercado teste" --keyword supermercado --json
 
 # Configurações de utilização da conta (só leitura), como o web as guarda: campos
 # adicionais e obrigatórios, subcategoria obrigatória, visão de competência etc.

@@ -12,7 +12,8 @@ export interface Rule {
   /** d = expense, r = income, t = transfer. */
   tipoLancamento: 'd' | 'r' | 't';
   status: boolean;
-  descricaoImportacao: string | null;
+  /** A boolean in the real API (#450); the web's edit form sends it back untouched. */
+  descricaoImportacao: boolean;
   categoria: number | null;
   conta: number | null;
   tags: number[];
@@ -31,7 +32,7 @@ export interface NormalizedRule {
   keywords: string[];
   type: 'expense' | 'income' | 'transfer';
   active: boolean;
-  importDescription: string | null;
+  importDescription: boolean;
   categoryId: number | null;
   categoryName: string | null;
   accountId: number | null;

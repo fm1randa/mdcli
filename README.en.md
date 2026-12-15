@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ b522778 (base: b5227788bbe1a7690967b42ed1f9dea7bf6ae826; readme-blob: 7c5a7500b75d0a66bc9dbf6e6435b49c0f845d31); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 01beff4 (base: 01beff432d943358d6f6ada6d3c1d25b36776b79; readme-blob: be1930a5bfff4cc98082fc233c5894661f6d15c8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -633,12 +633,21 @@ mdcli goals show 7
 mdcli goals show 7 --month 2026-11 --json
 mdcli goals show 7 --from 2026-01-01 --to 2026-06-30
 
-# Fill rules (read only), in the web order: expense, income, transfer and inactive. Shows
+# Fill rules, in the web order: expense, income, transfer and inactive. Shows
 # the keywords, the category, the account (origin → destination on a transfer; the plastic on
 # a card rule) and the tags by name. --json carries the IDs, the names (null when the
-# registry no longer has the item) and the import description.
+# registry no longer has the item) and the import description (a boolean).
 mdcli rules list
 mdcli rules list --json
+
+# Changes a rule (writes to the account): like the web, it reads the rule and sends the whole
+# rule back with the changes. --account changes the account (dropping the plastic unless it
+# belongs to that card); --active/--inactive enables or disables it; each --keyword is one
+# keyword and together they replace the current ones (a comma is refused). Creating and
+# deleting rules does not exist yet.
+mdcli rules update 71 --account "Conta Teste"
+mdcli rules update 71 --inactive
+mdcli rules update 71 --keyword "mercado teste" --keyword supermercado --json
 
 # The account's usage settings (read only), as the web keeps them: additional and
 # required fields, mandatory subcategories, the accrual view and so on.

@@ -41,7 +41,20 @@ export const enResources: typeof SectionType = {
     `Delete category "${name}" (${id}) and move its entries to "${destination}"? (y/N) `,
 
   // --- Rules ---------------------------------------------------------------------
-  rulesDescription: () => 'Fill rules (read only)',
+  rulesDescription: () => 'Fill rules',
+  rulesUpdateDescription: () =>
+    'Update a fill rule: the CLI reads it, changes only the fields you pass and sends the whole rule back, as the web does',
+  rulesUpdateAccountOption: () => 'Account ID, alias, or exact name (case-insensitive); drops the plastic unless it belongs to that card',
+  rulesUpdateKeywordOption: () => 'A keyword; repeat it to give several. Replaces every keyword of the rule; no commas',
+  rulesUpdateActiveOption: () => 'Enable the rule',
+  rulesUpdateInactiveOption: () => 'Disable the rule',
+  ruleUpdated: (description, id) => `Fill rule "${description}" (${id}) updated.`,
+  errorInvalidRuleId: () => 'Invalid rule ID. Must be a number.',
+  errorRuleNotFound: (id) => `Fill rule ${id} not found. See: mdcli rules list`,
+  errorRuleNoChanges: () => 'No changes specified. Use --account, --keyword, --active or --inactive.',
+  errorRuleKeywordComma: (keyword) => `The keyword "${keyword}" has a comma: the web keeps the keywords comma separated. Pass each one with its own --keyword.`,
+  errorRuleKeywordEmpty: () => 'A keyword cannot be empty.',
+  errorRuleKeywordsTooLong: (limit) => `The keywords together must stay under ${limit} characters, as in the web.`,
   rulesListDescription: () => 'List the fill rules, in the web order: expense, income, transfer and inactive',
   rulesHeader: (count) => `Fill rules (${count})`,
   labelKeywords: () => 'Keywords',
