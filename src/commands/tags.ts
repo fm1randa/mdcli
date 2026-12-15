@@ -4,7 +4,7 @@ import { logger } from '../utils/logger.js';
 import { action, exitAfterFlush, exitWithError } from '../utils/action.js';
 import { confirmDeletion } from '../lib/delete-confirmation.js';
 import { fetchTags, normalizeTags, createTag, updateTag, deleteTag } from '../lib/api.js';
-import { buildAliasCommand } from '../lib/aliases.js';
+import { buildAliasCommand } from './alias.js';
 import { t } from '../lib/i18n/index.js';
 import { parseId } from '../utils/parse.js';
 import { newTable } from '../utils/table.js';

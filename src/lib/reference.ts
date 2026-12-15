@@ -1,7 +1,6 @@
 import { getAliases } from './aliases.js';
 import { fetchAccounts, fetchCategories, fetchTags } from './api.js';
 import { t } from './i18n/index.js';
-import { exitWithError } from '../utils/action.js';
 import { parseId } from '../utils/parse.js';
 import type { Account, AliasType, Category, TagsResponse } from '../types/index.js';
 
@@ -136,23 +135,28 @@ export function checkReference<T extends AliasType>(
   return reference.kind === 'resolved' ? { record: reference.record } : { error: referenceError(type, input, reference) };
 }
 
-/** The record `input` names, or exit with why it is refused. Reads the registry unless given. */
-export async function resolveReferenceOrExit<T extends AliasType>(
+/**
+ * The record `input` names, or throw an Error with why it is refused; the command's action() reports it
+ * and exits 1. Reads the registry unless given.
+ */
+export async function resolveReferenceOrThrow<T extends AliasType>(
   type: T,
   input: string,
   use: ReferenceUse,
   registry?: readonly RegistryRecord[T][],
 ): Promise<RegistryRecord[T]> {
   const checked = checkReference(type, input, registry ?? (await readRegistry(type)), use);
-  if ('error' in checked) exitWithError(checked.error);
-  return checked.record;
+  if ('record' in checked) return checked.record;
+  // The message is the catalog text referenceError chose.
+  const { error } = checked;
+  throw new Error(error);
 }
 
 /**
- * The records a comma-separated list names, in order. Exits naming every unknown one at once, or on
- * the first ambiguous or inactive one. Reads the registry unless given.
+ * The records a comma-separated list names, in order. Throws an Error naming every unknown one at once,
+ * or on the first ambiguous or inactive one. Reads the registry unless given.
  */
-export async function resolveReferenceListOrExit<T extends AliasType>(
+export async function resolveReferenceListOrThrow<T extends AliasType>(
   type: T,
   input: string,
   use: ReferenceUse,
@@ -165,10 +169,14 @@ export async function resolveReferenceListOrExit<T extends AliasType>(
     const reference = resolveReference(type, part, items, use);
     if (reference.kind === 'resolved') records.push(reference.record);
     else if (reference.kind === 'unknown') unknown.push(part);
-    else exitWithError(referenceError(type, part, reference));
+    else {
+      // The message is the catalog text referenceError chose.
+      const message = referenceError(type, part, reference);
+      throw new Error(message);
+    }
   }
   if (unknown.length > 0) {
-    exitWithError(t('errorReferenceUnknown', ENTITIES[type](), unknown.map((part) => `"${part}"`).join(', '), type));
+    throw new Error(t('errorReferenceUnknown', ENTITIES[type](), unknown.map((part) => `"${part}"`).join(', '), type));
   }
   return records;
 }

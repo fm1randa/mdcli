@@ -170,6 +170,19 @@ export default tseslint.config(
     rules: { "local/no-registry-name-resolution": "error" },
   },
   {
+    // src/lib returns a result or throws an Error; only a command in src/commands
+    // reports and exits, so the library runs in a test without a subprocess (JAR-016).
+    files: ["src/lib/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          regex: "(^|/)utils/action(\\.[jt]s)?$",
+          message: "src/lib must not exit or report: return a result or throw an Error (message from t()), and let the command in src/commands call exitWithError or let its action() report it.",
+        }],
+      }],
+    },
+  },
+  {
     // --since accepts only the last 90 days: tests pass a date relative to today.
     // src/** is exempt in eslint-rules/scope-exemptions.json: commands read the flag value.
     files: ["test/**/*.ts"],

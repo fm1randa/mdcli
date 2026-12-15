@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, fetchCategories, isActiveAccount } from '../../lib/api.js';
-import { resolveReferenceListOrExit } from '../../lib/reference.js';
+import { resolveReferenceListOrThrow } from '../../lib/reference.js';
 import type { Account, EntriesParams } from '../../types/index.js';
 import { getCurrentMonthRange, isCalendarDate } from '../../lib/dates.js';
 import { parseAmount, parseInteger } from '../../utils/parse.js';
@@ -127,7 +127,7 @@ async function resolveAccounts(account: string | undefined): Promise<{ accountId
   if (account === '') exitWithError(t('errorAccountRequired'));
 
   const { items } = await fetchAccounts();
-  const selected = await resolveReferenceListOrExit('accounts', account, 'read', items);
+  const selected = await resolveReferenceListOrThrow('accounts', account, 'read', items);
   return { accountIds: selected.map((item) => item.id), accounts: items };
 }
 
@@ -140,10 +140,10 @@ export async function resolveEntryFilters(options: FilterOptions): Promise<{ par
 
   let categoryIds: number[] | undefined;
   if (options.category) {
-    categoryIds = (await resolveReferenceListOrExit('categories', options.category, 'read')).map((category) => category.id);
+    categoryIds = (await resolveReferenceListOrThrow('categories', options.category, 'read')).map((category) => category.id);
   }
 
-  const tagIds = options.tag ? (await resolveReferenceListOrExit('tags', options.tag, 'read')).map((tag) => tag.id) : undefined;
+  const tagIds = options.tag ? (await resolveReferenceListOrThrow('tags', options.tag, 'read')).map((tag) => tag.id) : undefined;
 
   let value: number | undefined;
   if (options.value !== undefined) {
@@ -177,7 +177,7 @@ export async function resolveExcludedCategories(input: string | undefined): Prom
   if (!input) return excluded;
 
   const { items } = await fetchCategories();
-  const pending = (await resolveReferenceListOrExit('categories', input, 'read', items)).map((category) => category.id);
+  const pending = (await resolveReferenceListOrThrow('categories', input, 'read', items)).map((category) => category.id);
   for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     if (excluded.has(id)) continue;
     excluded.add(id);

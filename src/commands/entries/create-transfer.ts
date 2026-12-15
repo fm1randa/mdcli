@@ -1,7 +1,7 @@
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchCategories, isCreditCard } from '../../lib/api.js';
-import { isActiveRecord, resolveReferenceOrExit } from '../../lib/reference.js';
+import { isActiveRecord, resolveReferenceOrThrow } from '../../lib/reference.js';
 import type { Account, Category } from '../../types/index.js';
 
 // tipoL of the system "Transferência" category, the one the web app picks
@@ -14,7 +14,7 @@ const TRANSFER_CATEGORY_TIPO_L = 15;
  * contaOrigem/contaDestino; it refuses the same account on both sides.
  */
 export async function resolveTransferDestination(origin: Account, toAccount: string): Promise<number> {
-  const destination = await resolveReferenceOrExit('accounts', toAccount, 'write');
+  const destination = await resolveReferenceOrThrow('accounts', toAccount, 'write');
   if (destination.id === origin.id) {
     exitWithError(t('errorTransferSameAccount'));
   }

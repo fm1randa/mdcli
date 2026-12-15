@@ -3,7 +3,7 @@ import { createHome, MANUAL_AUTH, runCli, startMockApi, type MockApi, type TestH
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, EMPTY_ENTRIES_RESPONSE, TAGS_RESPONSE } from './fixtures.js';
 
 // A comma-separated list of references (`--tag`, `--category`, `--tags`) goes
-// through resolveReferenceListOrExit in src/lib/reference.ts (#393). Two of its
+// through resolveReferenceListOrThrow in src/lib/reference.ts (#393). Two of its
 // behaviors had no test and survived a mutant (#399): each item is trimmed, and
 // every unknown item is named in one refusal instead of stopping at the first.
 let api: MockApi;

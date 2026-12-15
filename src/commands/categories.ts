@@ -10,8 +10,8 @@ import {
   updateCategory,
   deleteCategory,
 } from '../lib/api.js';
-import { buildAliasCommand } from '../lib/aliases.js';
-import { resolveReferenceOrExit } from '../lib/reference.js';
+import { buildAliasCommand } from './alias.js';
+import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
 import type { Category } from '../types/index.js';
 import { parseId } from '../utils/parse.js';
@@ -32,7 +32,7 @@ function parseTypeName(input: string): CategoryTypeName | null {
 
 /** A category a write points at (--parent, --move-to): src/lib/reference.ts refuses an inactive one. */
 function resolveCategory(input: string, categories: Category[]): Promise<Category> {
-  return resolveReferenceOrExit('categories', input, 'write', categories);
+  return resolveReferenceOrThrow('categories', input, 'write', categories);
 }
 
 function formatType(type: string): string {

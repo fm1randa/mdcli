@@ -9,7 +9,7 @@ import { isYearMonth, monthRange, today } from '../lib/dates.js';
 import { fetchCategories, fetchViewCurrency, saveBudgetGoals } from '../lib/api.js';
 import { loadCurrencySymbol } from '../lib/currencies.js';
 import { ApiError } from '../lib/api-error.js';
-import { resolveReferenceOrExit } from '../lib/reference.js';
+import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { loadBudget } from '../lib/budget.js';
 import {
   buildSavePayload,
@@ -106,7 +106,7 @@ async function resolveWrite(options: WriteFlags, value: number): Promise<{ write
 }
 
 async function resolveGoalCategory(input: string, items: Category[]): Promise<GoalCategory> {
-  const category = await resolveReferenceOrExit('categories', input, 'write', items);
+  const category = await resolveReferenceOrThrow('categories', input, 'write', items);
   if (category.tipo === 't') exitWithError(t('errorBudgetTransfer', category.nome));
   return {
     id: category.id,

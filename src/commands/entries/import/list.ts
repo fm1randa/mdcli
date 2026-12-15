@@ -14,7 +14,7 @@ import { checkSearchWindow, toImportDocument, type ImportDocument, type BankTran
 import { printStatement } from './list-output.js';
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
 import { aiEnabled, parseAutoLink, readImportPreferences, resolveImportPreferences, settingNotes, type ImportPreferenceFlags, type ImportPreferences } from './preferences.js';
-import { resolveReferenceOrExit } from '../../../lib/reference.js';
+import { resolveReferenceOrThrow } from '../../../lib/reference.js';
 import { accountConnection } from '../../connection.js';
 import { warnConnectionHealth } from '../../connection-health.js';
 import { asRecord, nonEmptyTextOrNull } from '../../../lib/payload.js';
@@ -80,7 +80,7 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
 
   const day = today();
   const requested = explicitSince(options.since, day);
-  const account = await resolveReferenceOrExit('accounts', options.account, 'read');
+  const account = await resolveReferenceOrThrow('accounts', options.account, 'read');
   const accountId = account.id;
   const link = await accountConnection(accountId);
   const { connectionAccount } = link;
