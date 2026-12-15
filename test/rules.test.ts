@@ -9,11 +9,11 @@ import type { RulesResponse } from '../src/types/index.js';
 // order: the web shows the expense, income and transfer tabs, then the
 // inactive one, each sorted by descricao.
 const RULES: RulesResponse = [
-  { id: 75, nome: 'assinatura antiga', descricao: 'Assinatura Antiga', tipoLancamento: 'd', status: false, descricaoImportacao: null, categoria: 40, conta: null, tags: [502] },
-  { id: 73, nome: 'pix reserva,Reserva', descricao: 'Reserva', tipoLancamento: 't', status: true, descricaoImportacao: 'PIX RESERVA TESTE', categoria: 30, conta: 201, tags: [], contaDestino: 204 },
-  { id: 72, nome: 'Salário', descricao: 'Salário', tipoLancamento: 'r', status: true, descricaoImportacao: null, categoria: 20, conta: 201, tags: [] },
-  { id: 74, nome: 'padaria teste', descricao: 'Padaria', tipoLancamento: 'd', status: true, descricaoImportacao: 'PADARIA TESTE', categoria: 10, conta: 202, tags: [], plastico: 63 },
-  { id: 71, nome: 'mercado teste, supermercado', descricao: 'Mercado', tipoLancamento: 'd', status: true, descricaoImportacao: 'MERCADO TESTE LTDA', categoria: 11, conta: 201, tags: [501] },
+  { id: 75, nome: 'assinatura antiga', descricao: 'Assinatura Antiga', tipoLancamento: 'd', status: false, descricaoImportacao: false, categoria: 40, conta: null, tags: [502] },
+  { id: 73, nome: 'pix reserva,Reserva', descricao: 'Reserva', tipoLancamento: 't', status: true, descricaoImportacao: true, categoria: 30, conta: 201, tags: [], contaDestino: 204 },
+  { id: 72, nome: 'Salário', descricao: 'Salário', tipoLancamento: 'r', status: true, descricaoImportacao: false, categoria: 20, conta: 201, tags: [] },
+  { id: 74, nome: 'padaria teste', descricao: 'Padaria', tipoLancamento: 'd', status: true, descricaoImportacao: true, categoria: 10, conta: 202, tags: [], plastico: 63 },
+  { id: 71, nome: 'mercado teste, supermercado', descricao: 'Mercado', tipoLancamento: 'd', status: true, descricaoImportacao: true, categoria: 11, conta: 201, tags: [501] },
 ];
 
 let api: MockApi;
@@ -51,26 +51,26 @@ describe('rules list', () => {
     expect(JSON.parse(result.stdout)).toEqual([
       {
         ...EMPTY, id: 71, description: 'Mercado', keywords: ['mercado teste', 'supermercado'], type: 'expense', active: true,
-        importDescription: 'MERCADO TESTE LTDA', categoryId: 11, categoryName: 'Alimentação/Mercado',
+        importDescription: true, categoryId: 11, categoryName: 'Alimentação/Mercado',
         accountId: 201, accountName: 'Conta Teste', tagIds: [501], tagNames: ['Trabalho'],
       },
       {
         ...EMPTY, id: 74, description: 'Padaria', keywords: ['padaria teste'], type: 'expense', active: true,
-        importDescription: 'PADARIA TESTE', categoryId: 10, categoryName: 'Alimentação',
+        importDescription: true, categoryId: 10, categoryName: 'Alimentação',
         accountId: 202, accountName: 'Cartão Teste', plasticId: 63, plasticName: 'Adicional Teste',
       },
       {
         ...EMPTY, id: 72, description: 'Salário', keywords: [], type: 'income', active: true,
-        importDescription: null, categoryId: 20, categoryName: 'Salário', accountId: 201, accountName: 'Conta Teste',
+        importDescription: false, categoryId: 20, categoryName: 'Salário', accountId: 201, accountName: 'Conta Teste',
       },
       {
         ...EMPTY, id: 73, description: 'Reserva', keywords: ['pix reserva'], type: 'transfer', active: true,
-        importDescription: 'PIX RESERVA TESTE', categoryId: 30, categoryName: 'Transferência',
+        importDescription: true, categoryId: 30, categoryName: 'Transferência',
         accountId: 201, accountName: 'Conta Teste', destinationAccountId: 204, destinationAccountName: 'Poupança Teste',
       },
       {
         ...EMPTY, id: 75, description: 'Assinatura Antiga', keywords: ['assinatura antiga'], type: 'expense', active: false,
-        importDescription: null, categoryId: 40, categoryName: 'Outros', accountId: null, accountName: null,
+        importDescription: false, categoryId: 40, categoryName: 'Outros', accountId: null, accountName: null,
         tagIds: [502], tagNames: ['Pessoal'],
       },
     ]);

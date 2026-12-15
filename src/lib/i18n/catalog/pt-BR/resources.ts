@@ -41,7 +41,21 @@ export const ptBRResources = {
     `Excluir a categoria "${name}" (${id}) e mover seus lançamentos para "${destination}"? (y/N) `,
 
   // --- Rules ---------------------------------------------------------------------
-  rulesDescription: () => 'Regras de preenchimento (só leitura)',
+  rulesDescription: () => 'Regras de preenchimento',
+  rulesUpdateDescription: () =>
+    'Alterar uma regra de preenchimento: o CLI lê a regra, muda só os campos informados e reenvia a regra inteira, como o web',
+  rulesUpdateAccountOption: () => 'ID, apelido ou nome exato da conta (sem diferenciar maiúsculas); tira o plástico se ele não for desse cartão',
+  rulesUpdateKeywordOption: () => 'Uma palavra-chave; repita para informar várias. Substitui todas as palavras-chave da regra; sem vírgulas',
+  rulesUpdateActiveOption: () => 'Ativar a regra',
+  rulesUpdateInactiveOption: () => 'Desativar a regra',
+  ruleUpdated: (description: string, id: number) => `Regra de preenchimento "${description}" (${id}) atualizada.`,
+  errorInvalidRuleId: () => 'ID de regra inválido. Deve ser um número.',
+  errorRuleNotFound: (id: number) => `Regra de preenchimento ${id} não encontrada. Veja: mdcli rules list`,
+  errorRuleNoChanges: () => 'Nenhuma alteração informada. Use --account, --keyword, --active ou --inactive.',
+  errorRuleKeywordComma: (keyword: string) =>
+    `A palavra-chave "${keyword}" tem vírgula: o web guarda as palavras-chave separadas por vírgula. Informe cada uma com seu próprio --keyword.`,
+  errorRuleKeywordEmpty: () => 'A palavra-chave não pode ser vazia.',
+  errorRuleKeywordsTooLong: (limit: number) => `As palavras-chave juntas devem ter menos de ${limit} caracteres, como no web.`,
   rulesListDescription: () => 'Listar as regras de preenchimento, na ordem do web: despesa, receita, transferência e inativas',
   rulesHeader: (count: number) => `Regras de preenchimento (${count})`,
   labelKeywords: () => 'Palavras-chave',

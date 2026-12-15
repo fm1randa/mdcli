@@ -193,7 +193,9 @@ const server = Bun.serve({
       const goals = goalsRoute(req.method, url);
       if (goals) return goals;
     }
-    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? rulesRoute(req.method, url.pathname) ?? sessionRoute(req.method, url) ?? notFound();
+    const rule = await rulesRoute(req, url.pathname);
+    if (rule) return rule;
+    return connectionsRoute(req.method, url.pathname) ?? plasticsRoute(req.method, url.pathname) ?? sessionRoute(req.method, url) ?? notFound();
   },
 });
 

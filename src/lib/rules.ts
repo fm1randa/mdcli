@@ -47,7 +47,7 @@ function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
     keywords: keywordsOf(rule),
     type: RULE_TYPES[rule.tipoLancamento],
     active: rule.status,
-    importDescription: rule.descricaoImportacao || null,
+    importDescription: rule.descricaoImportacao,
     categoryId,
     categoryName: nameOf(names.categories, categoryId),
     accountId,
@@ -61,9 +61,8 @@ function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
   };
 }
 
-/** Every fill rule in the web app's order, with its category, accounts, plastic and tags named. */
-export async function loadRules(): Promise<NormalizedRule[]> {
-  const rules = (await fetchRules()).slice().sort(compareRules);
+/** `rules` with their category, accounts, plastic and tags named, reading only the registries they use. */
+async function nameRules(rules: Rule[]): Promise<NormalizedRule[]> {
   const [accounts, categories, tags, plastics] = await Promise.all([
     fetchAccounts(),
     fetchCategories(),
@@ -77,4 +76,15 @@ export async function loadRules(): Promise<NormalizedRule[]> {
     plastics: new Map(plastics.map((plastic) => [plastic.id, plastic.nome])),
   };
   return rules.map((rule) => normalizeRule(rule, names));
+}
+
+/** Every fill rule in the web app's order, with its category, accounts, plastic and tags named. */
+export async function loadRules(): Promise<NormalizedRule[]> {
+  return nameRules((await fetchRules()).slice().sort(compareRules));
+}
+
+/** One rule, named as `rules list` names it. */
+export async function describeRule(rule: Rule): Promise<NormalizedRule> {
+  const [named] = await nameRules([rule]);
+  return named;
 }
