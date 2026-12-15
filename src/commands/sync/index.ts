@@ -2,7 +2,8 @@ import { Command } from 'commander';
 import { action } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { listAction } from './list.js';
-import { DEFAULT_SYNC_TIMEOUT_SECONDS, runAction } from './run.js';
+import { runAction } from './run.js';
+import { DEFAULT_SYNC_TIMEOUT_SECONDS } from '../../lib/timeouts.js';
 
 export const syncCommand = new Command('sync')
   .description(t('syncManageDescription'));

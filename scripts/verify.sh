@@ -546,6 +546,12 @@ rules_list_read_only() {
 }
 step "cli rules list (mock)"        rules_list_read_only
 step "cli rules list --json (mock)" expect_json 'd.map((r) => r.id).join() === "71,74,72,73,75" && d[3].destinationAccountName === "Poupança Teste" && d[1].plasticName === "Adicional" && d[0].keywords.join("|") === "mercado teste|supermercado" && d[0].tagNames[0] === "Trabalho"' rules list --json
+# Rule edits (#450): PUT /v1/regras/{id} with the whole rule, as the web sends it. The mock
+# answers 400 to a partial body or a descricaoImportacao that is not a boolean, so a pass
+# proves the CLI resent every field; a keyword with a comma is refused before any write.
+step "cli rules update --account (mock)" expect_json 'd.id === 71 && d.accountId === 204 && d.accountName === "Poupança Teste" && d.active === true && d.importDescription === true' rules update 71 --account "Poupança Teste" --json
+step "cli rules update --inactive (mock)" expect_json 'd.id === 74 && d.active === false && d.plasticId === 63' rules update 74 --inactive --json
+step "cli rules update keyword comma (mock)" expect_fail 'has a comma' rules update 71 --keyword "a,b"
 # Usage settings (#418): read from the session state (usuario.conta.config, #429), as the web does,
 # never from a GET /v1/usuarios/configuracoes the web does not make, and only read.
 settings_read_only() {

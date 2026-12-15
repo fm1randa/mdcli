@@ -17,6 +17,7 @@ import type {
   EntriesResponse,
   Entry,
   FirstInvoiceResponse,
+  Rule,
   RulesResponse,
   SavingsGoal,
   SyncRequestResponse,
@@ -59,6 +60,8 @@ export interface ApiResponses {
   [route: `DELETE /v1/cadastros/tags/${number}`]: null;
   'GET /v1/cadastros/plasticos': CardPlastic[];
   'GET /v1/regras': RulesResponse;
+  /** The rule saved; the CLI does not read the answer (#450). */
+  [route: `PUT /v1/regras/${number}`]: Rule;
   /** Whether `senha` is the account's password; the web deletes only on a truthy answer. */
   'POST /v1/usuarios/validarSenha': boolean;
   'GET /v1/integracao/connections': ConnectionsResponse;

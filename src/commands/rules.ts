@@ -8,6 +8,7 @@ import { newTable } from '../utils/table.js';
 import { cell, listCell, truncate } from '../utils/text.js';
 import { formatType } from './entries/format.js';
 import type { NormalizedRule } from '../types/index.js';
+import { collectKeyword, updateRuleAction } from './rules-update.js';
 
 const COL_WIDTHS = [6, 20, 15, 22, 22, 32, 14, 8];
 
@@ -68,3 +69,13 @@ rulesCommand
   .description(t('rulesListDescription'))
   .option('--json', t('jsonOption'))
   .action(action(listAction));
+
+rulesCommand
+  .command('update <id>')
+  .description(t('rulesUpdateDescription'))
+  .option('-a, --account <account>', t('rulesUpdateAccountOption'))
+  .option('-k, --keyword <keyword>', t('rulesUpdateKeywordOption'), collectKeyword)
+  .option('--active', t('rulesUpdateActiveOption'))
+  .option('--inactive', t('rulesUpdateInactiveOption'))
+  .option('--json', t('jsonOption'))
+  .action(action(updateRuleAction));

@@ -1,6 +1,7 @@
 import Solver from '2captcha';
 import { getCaptchaApiKey } from './config.js';
 import { t } from './i18n/index.js';
+import { CAPTCHA_SETTLE_DELAY_MS } from './timeouts.js';
 
 const RECAPTCHA_SITEKEY_PATTERN = /sitekey['":\s]+['"]([^'"]+)['"]/i;
 
@@ -12,7 +13,7 @@ export interface CaptchaPage {
 }
 
 export async function detectRecaptchaChallenge(page: CaptchaPage): Promise<boolean> {
-  await new Promise((resolve) => setTimeout(resolve, 2000));
+  await new Promise((resolve) => setTimeout(resolve, CAPTCHA_SETTLE_DELAY_MS));
 
   const hasChallenge = await page.evaluate(`
     (function() {
