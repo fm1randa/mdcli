@@ -3,7 +3,7 @@ import { logger } from '../utils/logger.js';
 import { exitWithError } from '../utils/action.js';
 import { fetchPlastics, fetchRules, updateRule } from '../lib/api.js';
 import { describeRule } from '../lib/rules.js';
-import { resolveReferenceOrExit } from '../lib/reference.js';
+import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
 import { parseId } from '../utils/parse.js';
 import type { Rule } from '../types/index.js';
@@ -44,7 +44,7 @@ function keywordsNome(keywords: string[]): string {
  * the card the plastic belongs to (mdb.js, the `vm.regra.conta` watch and `ok`).
  */
 async function moveRule(rule: Rule, input: string): Promise<Pick<Rule, 'conta' | 'plastico'>> {
-  const account = await resolveReferenceOrExit('accounts', input, 'write');
+  const account = await resolveReferenceOrThrow('accounts', input, 'write');
   if (rule.plastico == null) return { conta: account.id, plastico: rule.plastico };
   const plastic = (await fetchPlastics()).find((p) => p.id === rule.plastico);
   return { conta: account.id, plastico: plastic?.conta === account.id ? rule.plastico : null };
