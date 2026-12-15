@@ -19,8 +19,9 @@ let home: TestHome;
 beforeEach(() => {
   api = startMockApi();
   api.on('GET /v1/regras', WITH_CENTER);
-  api.on('PUT /v1/regras/71', (req) => req.body);
-  api.on('PUT /v1/regras/74', (req) => req.body);
+  // The CLI reports the rule it sent, not the answer.
+  api.on('PUT /v1/regras/71', RULES[0]);
+  api.on('PUT /v1/regras/74', RULES[1]);
   api.on('GET /v1/cadastros/contas', { ...ACCOUNTS_RESPONSE, items: [...ACCOUNTS_RESPONSE.items, SAVINGS_ACCOUNT, INACTIVE_ACCOUNT] });
   api.on('GET /v1/cadastros/categorias', CATEGORIES_RESPONSE);
   api.on('GET /v1/cadastros/tags', TAGS_RESPONSE);
