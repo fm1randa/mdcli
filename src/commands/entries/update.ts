@@ -235,8 +235,14 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     (result) => updateJson(result, todos),
   );
 
-  if (existing.tipo === 't') {
-    if (requestedType !== undefined && requestedType !== 't') {
+  // An invoice payment (tipo p) is saved like a transfer: the ordinary payload
+  // answers 400 "Erro inesperado" (real use 2026-12-21, entries update on a
+  // card payment). Its type and category rules are checked first.
+  if (existing.tipo === 'p') {
+    await resolveEntryType(entryId, existing, 'p', requestedType, category, findCategory);
+  }
+  if (existing.tipo === 't' || existing.tipo === 'p') {
+    if (existing.tipo === 't' && requestedType !== undefined && requestedType !== 't') {
       exitWithError(t('errorTransferToOrdinary'));
     }
 
