@@ -80,6 +80,36 @@ describe('rules update', () => {
     ]);
   });
 
+  // JAR-037: the web saves a keyword equal to the description and hides it from the list.
+  test('a keyword equal to the description is saved, with a warning on stderr that the list hides it', async () => {
+    const result = await runCli(['rules', 'update', '71', '-k', 'Mercado', '-k', 'atacado'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(mutations(api).map((r) => r.body)).toMatchObject([{ id: 71, nome: 'Mercado,atacado' }]);
+    expect(result.stderr).toContain('The keyword "Mercado" is the same as the rule description');
+    expect(result.stdout).toContain('Keywords: atacado');
+  });
+
+  test('--json keeps the hidden keyword warning out of the document', async () => {
+    const result = await runCli(['rules', 'update', '71', '-k', 'Mercado', '--json'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(mutations(api).map((r) => r.body)).toMatchObject([{ id: 71, nome: 'Mercado' }]);
+    expect(JSON.parse(result.stdout)).toMatchObject({ id: 71, description: 'Mercado', keywords: [] });
+    expect(result.stdout).not.toContain('same as the rule description');
+    expect(result.stderr).toContain('The keyword "Mercado" is the same as the rule description');
+  });
+
+  test('no warning for a keyword that only differs in case, nor for a hidden keyword already saved', async () => {
+    api.on('GET /v1/regras', [{ ...RULES[0], nome: 'Mercado,atacado' }]);
+    const other = await runCli(['rules', 'update', '71', '-k', 'mercado'], { home, api });
+    const untouched = await runCli(['rules', 'update', '71', '--inactive'], { home, api });
+
+    expect([other.exitCode, untouched.exitCode]).toEqual([0, 0]);
+    expect(mutations(api).map((r) => r.body)).toMatchObject([{ nome: 'mercado' }, { nome: 'Mercado,atacado' }]);
+    expect(other.stderr + untouched.stderr).not.toContain('same as the rule description');
+  });
+
   test('a keyword with a comma is refused before anything is sent', async () => {
     const result = await runCli(['rules', 'update', '71', '--keyword', 'mercado,atacado'], { home, api });
 

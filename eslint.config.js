@@ -60,6 +60,16 @@ const LIB_EXIT_PATTERNS = [{
   message: "src/lib must not exit or report: return a result or throw an Error (message from t()), and let the command in src/commands call exitWithError or let its action() report it.",
 }];
 
+/** Command files whose helpers still called exitWithError when JAR-038 was filed. Only remove from this list. */
+const HELPER_EXIT_BACKLOG = [
+  "accounts/form.ts", "budget-write.ts", "card-account.ts", "cards-invoice-write.ts", "connection.ts",
+  "entries/create-savings-goal.ts", "entries/create-transfer.ts", "entries/create.ts",
+  "entries/entry-fields.ts", "entries/entry-id.ts", "entries/filters.ts", "entries/import/list.ts",
+  "entries/import/preferences.ts", "entries/import/run.ts", "entries/import/selection.ts",
+  "entries/import/since.ts", "entries/list.ts", "entries/schedule.ts", "entries/series.ts",
+  "entries/update-account.ts", "entries/update.ts", "period-options.ts", "regime-option.ts", "sync/run.ts",
+].map((file) => `src/commands/${file}`);
+
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -199,6 +209,13 @@ export default tseslint.config(
     // The owner of createRequire is still a library module (JAR-016).
     files: ["src/lib/require-module.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: LIB_EXIT_PATTERNS }] },
+  },
+  {
+    // Only a command calls exitWithError; its helpers throw an Error, so they run in a
+    // test without a subprocess (JAR-038). Off elsewhere in scope-exemptions.json.
+    files: ["src/commands/**/*.ts"],
+    ignores: HELPER_EXIT_BACKLOG,
+    rules: { "local/no-helper-exit": "error" },
   },
   {
     // --since accepts only the last 90 days: tests pass a date relative to today.

@@ -1,5 +1,6 @@
 import { fetchAccounts, fetchCategories, fetchPlastics, fetchRules, fetchTags } from './api.js';
-import type { NormalizedRule, Rule } from '../types/index.js';
+import { t } from './i18n/index.js';
+import type { CardPlastic, NormalizedRule, Rule } from '../types/index.js';
 
 const RULE_TYPES = { d: 'expense', r: 'income', t: 'transfer' } as const;
 
@@ -19,9 +20,46 @@ function compareRules(a: Rule, b: Rule): number {
   return byTab !== 0 ? byTab : a.descricao.localeCompare(b.descricao);
 }
 
+/** The web edit form refuses a nome of 1000 characters or more (validarKeywords, mdb.js). */
+const NOME_LIMIT = 1000;
+
+function splitNome(nome: string): string[] {
+  return nome.split(/\s*,\s*/).filter((keyword) => keyword !== '');
+}
+
 /** nome without descricao, as the web app's rule list splits it into keyword chips. */
-function keywordsOf(rule: Rule): string[] {
-  return rule.nome.split(/\s*,\s*/).filter((keyword) => keyword !== '' && keyword !== rule.descricao);
+export function keywordsOf(rule: Pick<Rule, 'nome' | 'descricao'>): string[] {
+  return splitNome(rule.nome).filter((keyword) => keyword !== rule.descricao);
+}
+
+/** Whether nome holds a keyword equal to descricao, which the web saves but keywordsOf leaves out (JAR-037). */
+export function hasHiddenKeyword(rule: Pick<Rule, 'nome' | 'descricao'>): boolean {
+  return splitNome(rule.nome).includes(rule.descricao);
+}
+
+/**
+ * nome as the web edit form saves it: the keywords joined by a comma, no spaces (mdb.js, `m`). A comma
+ * inside a keyword would split it into two on the next read, so it is refused, as is an empty one.
+ */
+export function keywordsNome(keywords: string[]): string {
+  const trimmed = keywords.map((keyword) => keyword.trim());
+  for (const keyword of trimmed) {
+    if (keyword === '') throw new Error(t('errorRuleKeywordEmpty'));
+    if (keyword.includes(',')) throw new Error(t('errorRuleKeywordComma', keyword));
+  }
+  const nome = trimmed.join(',');
+  if (nome.length >= NOME_LIMIT) throw new Error(t('errorRuleKeywordsTooLong', NOME_LIMIT));
+  return nome;
+}
+
+/**
+ * `rule` moved to an account. The web edit form drops the plastic when the account is not the card the
+ * plastic belongs to (mdb.js, the `vm.regra.conta` watch and `ok`).
+ */
+export function moveRule(rule: Rule, accountId: number, plastics: CardPlastic[]): Rule {
+  if (rule.plastico == null) return { ...rule, conta: accountId };
+  const plastic = plastics.find((p) => p.id === rule.plastico);
+  return { ...rule, conta: accountId, plastico: plastic?.conta === accountId ? rule.plastico : null };
 }
 
 interface RuleNames {

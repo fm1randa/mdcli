@@ -84,7 +84,7 @@ The import settings the web keeps in the user's preferences (`v2_conciliacao`, `
 _Avoid_: "config" for these (the local config file holds Aliases, not these settings)
 
 **Fill rule**:
-A rule of the web's Regras de preenchimento (`GET /v1/regras`): keywords matched against a Bank Transaction's description that fill its Category, description, Account (origin and destination for a transfer; a plastic for a card rule) and Tags on Import, when the Import preferences have rules on. Each has a type (expense, income or transfer) and can be inactive. `rules list` reads them in the web's order, by type and then the inactive ones, each sorted by description. `rules update` changes one the way the web saves it, sending the whole rule back (`PUT /v1/regras/{id}`) with its account, keywords or active state changed; the CLI does not create or delete them.
+A rule of the web's Regras de preenchimento (`GET /v1/regras`): keywords matched against a Bank Transaction's description that fill its Category, description, Account (origin and destination for a transfer; a plastic for a card rule) and Tags on Import, when the Import preferences have rules on. Each has a type (expense, income or transfer) and can be inactive. `rules list` reads them in the web's order, by type and then the inactive ones, each sorted by description. `rules update` changes one the way the web saves it, sending the whole rule back (`PUT /v1/regras/{id}`) with its account, keywords or active state changed; a keyword equal to the description is saved but not listed, as in the web, and the CLI warns about it; the CLI does not create or delete them.
 _Avoid_: "regra" (Portuguese only), "category rule" (a Fill rule fills more than the Category)
 
 **Usage settings**:

@@ -14,6 +14,11 @@
   "no-git-copy": {
     "src/**": "The rule guards the gates in scripts/ and their tests; the CLI in src/ never parses --base or diffs a branch."
   },
+  "no-helper-exit": {
+    "src/**": "The rule guards the commands' helpers in src/commands; src/lib cannot import exitWithError at all (no-restricted-imports, JAR-016).",
+    "test/**": "Tests observe the exit through the CLI and never call exitWithError; the rule only reads which command function calls it.",
+    "scripts/**": "The gates and the mock report and exit on their own and never import src/utils/action.ts."
+  },
   "no-host-literal": {
     "test/**": "Tests pin the host as a literal to prove the owner's URLs, headers and cookie domain; deriving the expected value from the owner would hide a host change."
   },

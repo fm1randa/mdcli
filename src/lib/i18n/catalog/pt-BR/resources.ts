@@ -49,6 +49,8 @@ export const ptBRResources = {
   rulesUpdateActiveOption: () => 'Ativar a regra',
   rulesUpdateInactiveOption: () => 'Desativar a regra',
   ruleUpdated: (description: string, id: number) => `Regra de preenchimento "${description}" (${id}) atualizada.`,
+  warningRuleKeywordHidden: (keyword: string) =>
+    `A palavra-chave "${keyword}" é igual à descrição da regra: foi gravada, como no web, mas não aparece na lista de palavras-chave (rules list e --json).`,
   errorInvalidRuleId: () => 'ID de regra inválido. Deve ser um número.',
   errorRuleNotFound: (id: number) => `Regra de preenchimento ${id} não encontrada. Veja: mdcli rules list`,
   errorRuleNoChanges: () => 'Nenhuma alteração informada. Use --account, --keyword, --active ou --inactive.',
