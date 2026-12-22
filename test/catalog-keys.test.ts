@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { enCatalog } from '../src/lib/i18n/en.js';
+import { ptBRCatalog } from '../src/lib/i18n/pt-BR.js';
 
 const CATALOG_DIR = join(import.meta.dir, '../src/lib/i18n/catalog');
 
@@ -76,7 +78,34 @@ function referencedKeys(): Set<string> {
   return refs;
 }
 
+/** Each key of a language's catalog, with the section files that define it. */
+async function sectionsByKey(language: string): Promise<Map<string, string[]>> {
+  const dir = join(CATALOG_DIR, language);
+  const owners = new Map<string, string[]>();
+  for (const file of readdirSync(dir).sort()) {
+    const sections: Record<string, object> = await import(join(dir, file));
+    for (const key of Object.values(sections).flatMap((section) => Object.keys(section))) {
+      owners.set(key, [...(owners.get(key) ?? []), file]);
+    }
+  }
+  return owners;
+}
+
 describe('catalog keys', () => {
+  // The catalogs spread their sections, so a key in two of them silently keeps only the last one.
+  test.each([
+    ['pt-BR', ptBRCatalog],
+    ['en', enCatalog],
+  ])('no two %s sections define the same key', async (language, catalog) => {
+    const owners = await sectionsByKey(language);
+    const repeated = [...owners]
+      .filter(([, files]) => files.length > 1)
+      .map(([key, files]) => `${key}: ${files.join(', ')}`);
+    expect(repeated).toEqual([]);
+    // Positive control: the sections read above are the whole catalog.
+    expect([...owners.keys()].sort()).toEqual(Object.keys(catalog).sort());
+  });
+
   test('both catalogs have the same key set', () => {
     const { ptBR, en } = collectKeys();
     const FALSE_POSITIVE_PARAMS = new Set([
