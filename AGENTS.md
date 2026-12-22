@@ -31,6 +31,7 @@ Each rule below names the check that fails when it breaks. A rule marked *text o
 | --- | --- | --- |
 | `README.en.md` translates the current `README.md` | `readme sync` step (CI `verify`) | `scripts/verify.sh` |
 | Both i18n catalogs carry the same keys | `catalog-keys` test | `test/catalog-keys.test.ts` |
+| No two sections of an i18n catalog define the same key; the spread would silently keep the last one (JAR-001) | `catalog-keys` test: names the key and its section files, for each language, and checks the sections it read are the whole catalog | `test/catalog-keys.test.ts` |
 | Files stay small | `max-lines` (300) | `eslint.config.js` |
 | A promise in `src/`, `scripts/` and `test/` is awaited or explicitly voided. An `async` function without `await` is an error, and awaiting a non-promise is an error (#302) | `@typescript-eslint/no-floating-promises`, `@typescript-eslint/await-thenable`, `@typescript-eslint/require-await`. `expect().rejects` and `expect().resolves` return void and already wait, so awaiting them is the error | `eslint.config.js`, `test/eslint-promises.test.ts`, `test/expect-matcher-runtime.test.ts` |
 | The suite gives the same result on any terminal | environment normalization, guard test, and a hostile `TERM` in CI | `test/setup.ts`, `test/terminal-env.test.ts`, `.github/workflows/ci.yml` |
