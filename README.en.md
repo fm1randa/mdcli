@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ b621917 (base: b621917429f194a7d11dba19ef8c5682d6b3ad74; readme-blob: 24f06f0831fa05c7a88d4bd5e874353967eb3e68); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ e5903d8 (base: e5903d82ff86cbd66a5df79114e0104d77b95681; readme-blob: 7f17c05631f89493b0f07fdd3530116d9f0a1c4f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -656,8 +656,9 @@ mdcli rules list --json
 # Changes a rule (writes to the account): like the web, it reads the rule and sends the whole
 # rule back with the changes. --account changes the account (dropping the plastic unless it
 # belongs to that card); --active/--inactive enables or disables it; each --keyword is one
-# keyword and together they replace the current ones (a comma is refused). Creating and
-# deleting rules does not exist yet.
+# keyword and together they replace the current ones (a comma is refused). A keyword equal to
+# the rule description is saved but not listed, as in the web; the CLI warns on stderr.
+# Creating and deleting rules does not exist yet.
 mdcli rules update 71 --account "Conta Teste"
 mdcli rules update 71 --inactive
 mdcli rules update 71 --keyword "mercado teste" --keyword supermercado --json

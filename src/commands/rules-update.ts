@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { exitWithError } from '../utils/action.js';
 import { fetchPlastics, fetchRules, updateRule } from '../lib/api.js';
-import { describeRule } from '../lib/rules.js';
+import { describeRule, hasHiddenKeyword, keywordsNome, moveRule } from '../lib/rules.js';
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
 import { parseId } from '../utils/parse.js';
@@ -16,38 +16,15 @@ export interface UpdateRuleOptions {
   json?: boolean;
 }
 
-/** The web edit form refuses a nome of 1000 characters or more (validarKeywords, mdb.js). */
-const NOME_LIMIT = 1000;
-
 /** Collects a repeated --keyword. */
 export function collectKeyword(value: string, previous: string[] = []): string[] {
   return [...previous, value];
 }
 
-/**
- * nome as the web edit form saves it: the keywords joined by a comma, no spaces (mdb.js, `m`). A comma
- * inside a keyword would split it into two on the next read, so it is refused, as is an empty one.
- */
-function keywordsNome(keywords: string[]): string {
-  const trimmed = keywords.map((keyword) => keyword.trim());
-  for (const keyword of trimmed) {
-    if (keyword === '') exitWithError(t('errorRuleKeywordEmpty'));
-    if (keyword.includes(',')) exitWithError(t('errorRuleKeywordComma', keyword));
-  }
-  const nome = trimmed.join(',');
-  if (nome.length >= NOME_LIMIT) exitWithError(t('errorRuleKeywordsTooLong', NOME_LIMIT));
-  return nome;
-}
-
-/**
- * The account and plastic after --account. The web edit form drops the plastic when the account is not
- * the card the plastic belongs to (mdb.js, the `vm.regra.conta` watch and `ok`).
- */
-async function moveRule(rule: Rule, input: string): Promise<Pick<Rule, 'conta' | 'plastico'>> {
+/** `rule` on the account --account names, with the plastics loaded only when the rule has one. */
+async function ruleOnAccount(rule: Rule, input: string): Promise<Rule> {
   const account = await resolveReferenceOrThrow('accounts', input, 'write');
-  if (rule.plastico == null) return { conta: account.id, plastico: rule.plastico };
-  const plastic = (await fetchPlastics()).find((p) => p.id === rule.plastico);
-  return { conta: account.id, plastico: plastic?.conta === account.id ? rule.plastico : null };
+  return moveRule(rule, account.id, rule.plastico == null ? [] : await fetchPlastics());
 }
 
 /** The status after --active or --inactive, the web list's toggle (mdb.js, toggleStatus). */
@@ -73,9 +50,14 @@ export async function updateRuleAction(id: string, options: UpdateRuleOptions): 
   const existing = (await fetchRules()).find((rule) => rule.id === ruleId);
   if (!existing) exitWithError(t('errorRuleNotFound', ruleId));
 
-  const moved = options.account === undefined ? {} : await moveRule(existing, options.account);
-  const rule: Rule = { ...existing, ...moved, nome: nome ?? existing.nome, status: statusOf(existing, options) };
+  const moved = options.account === undefined ? existing : await ruleOnAccount(existing, options.account);
+  const rule: Rule = { ...moved, nome: nome ?? existing.nome, status: statusOf(existing, options) };
   await updateRule(ruleId, rule);
+
+  // On stderr, so the --json document stays the rule alone.
+  if (nome !== undefined && hasHiddenKeyword(rule)) {
+    console.error(chalk.yellow('⚠'), t('warningRuleKeywordHidden', rule.descricao));
+  }
 
   const described = await describeRule(rule);
   if (options.json) {

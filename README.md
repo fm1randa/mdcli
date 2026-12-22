@@ -649,7 +649,9 @@ mdcli rules list --json
 # Altera uma regra (escreve na conta): como o web, lê a regra e reenvia a regra inteira com
 # as mudanças. --account troca a conta (tira o plástico se ele não for desse cartão);
 # --active/--inactive ativa ou desativa; cada --keyword é uma palavra-chave e o conjunto
-# substitui as atuais (vírgula é recusada). Criar e excluir regras ainda não existe.
+# substitui as atuais (vírgula é recusada). Uma palavra-chave igual à descrição da regra é
+# gravada, mas não aparece na lista, como no web; o CLI avisa no stderr. Criar e excluir
+# regras ainda não existe.
 mdcli rules update 71 --account "Conta Teste"
 mdcli rules update 71 --inactive
 mdcli rules update 71 --keyword "mercado teste" --keyword supermercado --json

@@ -49,6 +49,8 @@ export const enResources: typeof SectionType = {
   rulesUpdateActiveOption: () => 'Enable the rule',
   rulesUpdateInactiveOption: () => 'Disable the rule',
   ruleUpdated: (description, id) => `Fill rule "${description}" (${id}) updated.`,
+  warningRuleKeywordHidden: (keyword) =>
+    `The keyword "${keyword}" is the same as the rule description: it was saved, as in the web, but the keyword list does not show it (rules list and --json).`,
   errorInvalidRuleId: () => 'Invalid rule ID. Must be a number.',
   errorRuleNotFound: (id) => `Fill rule ${id} not found. See: mdcli rules list`,
   errorRuleNoChanges: () => 'No changes specified. Use --account, --keyword, --active or --inactive.',
