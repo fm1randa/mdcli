@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHome, MANUAL_AUTH, mutations, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SAVINGS_ACCOUNT } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, category, CREDIT_CARD_ACCOUNT, SAVINGS_ACCOUNT } from './fixtures.js';
 import { FakeEditor } from './import-edit-harness.js';
 import { CONNECTIONS, mockStatement, SINCE, type BankTransaction } from './import-harness.js';
 
@@ -250,11 +250,101 @@ describe('entries import: a transfer rule (#366)', () => {
     };
 
     expect(await refusal({ id: 'aaaa1111', action: 'import', category: 30, transferAccount: 'Cartão Teste' }))
-      .toContain('aaaa1111: Transfers to or from a credit card account are not supported by the CLI yet.');
+      .toContain('aaaa1111: with a credit card, the import only writes an invoice payment: money out (negative value)');
     expect(await refusal({ id: 'aaaa1111', action: 'import', category: 30, transferAccount: 201 }))
       .toContain('aaaa1111: A transfer needs two different accounts: origin and destination would both be account 201.');
     expect(await refusal({ id: 'bbbb2222', action: 'import', category: 10, transferAccount: 204 }))
       .toContain('bbbb2222: a transfer needs a transfer category, and "Alimentação" is not one.');
+    expect(mutations(api)).toHaveLength(0);
+  });
+});
+
+// Issue #454: money out of the statement to a card (202 Cartão Teste) pays its invoice. The body is the web's
+// `v()` (mdb.js 21039-21097) for tipo `t` on a checking account, written out by hand: no invoice date and no plastico.
+describe('entries import: an invoice payment (#454)', () => {
+  const PIX_ID = 'dddd4444-4444-4000-8000-000000000004';
+  const PIX: BankTransaction = { integrationId: PIX_ID, descricao: 'Pix Fatura', valor: -300, data: '2026-10-08', moeda: 1 };
+  const PAYMENT_BODY = {
+    integrationId: PIX_ID,
+    moeda: 1,
+    descricao: 'Pix Fatura',
+    conta: 201,
+    categoria: 31,
+    tags: [],
+    confirmado: true,
+    conciliado: true,
+    dataCompetencia: '2026-10-08',
+    dataPrevista: '2026-10-08',
+    dataEfetiva: '2026-10-08',
+    valorPrevisto: -300,
+    valorEfetivo: -300,
+    transferencia: true,
+    contaT: 202,
+    contaOrigem: 201,
+    contaDestino: 202,
+  };
+
+  beforeEach(() => {
+    api.on('GET /v1/cadastros/categorias', {
+      ...CATEGORIES_RESPONSE,
+      items: [...CATEGORIES_RESPONSE.items, category(31, 'Pagamento de cartão', 't', { sistema: true, tipoL: 18 })],
+    });
+  });
+
+  function planFile(item: Record<string, unknown>): string {
+    const plan = join(home.dir, 'plan.json');
+    writeFileSync(plan, JSON.stringify({ transactions: [item] }));
+    return plan;
+  }
+
+  test('--plan imports the row as the transfer the web sends, from the paying account to the card', async () => {
+    mockStatement(api, [PIX]);
+    const plan = planFile({ id: 'dddd4444', action: 'import', category: 'Pagamento de cartão', transferAccount: 'Cartão Teste' });
+
+    const result = await cli(['run', '--plan', plan, '--yes', '--json']);
+
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).imported).toMatchObject([{ categoryId: 31, transferAccountId: 202, value: -300, status: 'reconciled' }]);
+    expect(imported()).toEqual([PAYMENT_BODY]);
+  });
+
+  test('--edit imports the untouched line of a rule that names the card', async () => {
+    mockStatement(api, [{ ...PIX, _ca: { st: true, c: { ts: { categoria: { v: '31' }, contaT: { v: 202 } } } } }]);
+
+    const result = await cli(['run', '--edit', '--yes', '--json'], { EDITOR: fake.script([null]) });
+
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    expect(fake.seen(1)).toContain('import dddd4444 2026-10-08 -300.00 Pagamento de cartão -> 202 | Pix Fatura\n');
+    expect(imported()).toEqual([PAYMENT_BODY]);
+  });
+
+  test('the written sign decides: a payment flipped to money in from the card is refused, and nothing is written', async () => {
+    mockStatement(api, [PIX]);
+    const plan = planFile({ id: 'dddd4444', action: 'import', category: 31, value: 300, transferAccount: 202 });
+
+    const result = await cli(['run', '--plan', plan, '--yes', '--json']);
+
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).error).toContain('dddd4444: with a credit card, the import only writes an invoice payment');
+    expect(mutations(api)).toHaveLength(0);
+  });
+
+  test("a transfer on the card's own statement is refused, and nothing is written", async () => {
+    api.on('GET /v1/integracao/connections', [
+      { id: 501, status: 'UPDATED', markImportedWindowDays: 0, accounts: [{ id: 301, type: 'CARTAO', conta: 202 }] },
+    ]);
+    api.on(`GET /v1/cartoes/202/fatura/${CREDIT_CARD_ACCOUNT.proximoVencimento?.slice(0, 10)}`, {
+      vencimento: '2026-01-16', fechamento: '2026-01-08', valor: 0, lancamentos: [],
+    });
+    mockStatement(api, [{ ...PIX, valor: -300 }]);
+    const plan = planFile({ id: 'dddd4444', action: 'import', category: 31, transferAccount: 201 });
+
+    const result = await runCli(['entries', 'import', 'run', '-a', '202', '--since', SINCE, '--plan', plan, '--yes', '--json'], { home, api });
+
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).error).toContain('dddd4444: with a credit card, the import only writes an invoice payment');
     expect(mutations(api)).toHaveLength(0);
   });
 });

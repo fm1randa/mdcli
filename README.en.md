@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 01beff4 (base: 01beff432d943358d6f6ada6d3c1d25b36776b79; readme-blob: be1930a5bfff4cc98082fc233c5894661f6d15c8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 1f4b07e (base: 1f4b07e58abfe3c8ea10eb520c01eee771c3ebc5; readme-blob: cc354d31c44703b1971ca0fabba9cc724505a83f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -500,9 +500,15 @@ mdcli entries import run --account principal --plan plan.json --yes
 # the row as a transfer, with a transfer category. When the web app's rule marks
 # the transaction as a transfer, the listing already carries the rule's account
 # in "transferAccount" (a positive value comes in from that account, a negative
-# one goes out to it). Credit cards and different currencies are left out, as in
-# entries create
+# one goes out to it). Different currencies are left out, as in entries create
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
+# Invoice payment: money out (negative value) on the paying account's statement,
+# with the card in "transferAccount", is imported as the invoice's payment, as in
+# the web app. If the payment is already scheduled in Meu Dinheiro, close the
+# invoice (cards invoice close) and use conciliate, or it is recorded twice.
+# Money in from a card and a transfer on the card's own statement are refused:
+# use the web app
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Pagamento de cartão", "transferAccount": "<cardId>"}]}
 # Notes: "notes" replaces the row's notes (import or conciliate); "notes": ""
 # clears the ones the "Salvar descrição original como Observações" preference
 # would copy. As in the web app, a conciliate's notes are sent only with that
@@ -815,6 +821,7 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | Category, description and tag suggestions from the server (rules and AI) | Done |
 | Duplicates and reconciliation candidates, like the web | Done |
 | Import, reconcile or reject (`--ids`, `--plan`, `--edit`) | Done |
+| Import an invoice payment (`--plan`/`--edit` with the card as the other account) | Done |
 | Dry run without writing (`--dry-run`) | Done |
 | List connections (`sync list`) | Done |
 | Update connections (`sync run <account\|all>`) | Done |

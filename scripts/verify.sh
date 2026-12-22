@@ -645,6 +645,26 @@ invoice_close_roundtrip() {
     || { echo "expected exactly the close and the reopen: $writes"; return 1; }
 }
 step "cli cards invoice close/reopen e candidato do Pix (mock)" invoice_close_roundtrip
+# Issue #454: with the invoice open, the same Pix is imported as the card's payment. The mock's importar
+# refuses a transfer body the web would not send (mock-import-commit.ts). An incoming one writes nothing.
+import_invoice_payment() {
+  local plan="$SANDBOX/payment-plan.json" out
+  local log="$MDCLI_MOCK_LOG"
+  local before
+  before=$(wc -l <"$log")
+  echo '{"transactions":[{"id":"ffffffff","action":"import","value":300,"category":"31","transferAccount":207}]}' >"$plan"
+  if out=$("${CLI[@]}" entries import run -a 208 --since "$IMPORT_SINCE" --plan "$plan" --yes </dev/null 2>&1); then
+    echo "expected money in from a card to be refused: $out"; return 1
+  fi
+  grep -Fq 'only writes an invoice payment' <<<"$out" || { echo "expected the card refusal in: $out"; return 1; }
+  reads_and_ai_only "$(tail -n +"$((before + 1))" "$log")" "entries import run from a card" || return 1
+  echo '{"transactions":[{"id":"ffffffff","action":"import","category":"31","transferAccount":207}]}' >"$plan"
+  out=$("${CLI[@]}" entries import run -a 208 --since "$IMPORT_SINCE" --plan "$plan" --yes </dev/null 2>&1) \
+    || { echo "import of the invoice payment: $out"; return 1; }
+  grep -Fq 'Pagamento de cartão -> 207' <<<"$out" || { echo "expected the payment in: $out"; return 1; }
+  tail -n +"$((before + 1))" "$log" | grep -Fq '"path":"/api/v1/lancamentos/importar"' || { echo "nothing was imported"; return 1; }
+}
+step "cli entries import run pagamento de fatura (mock)" import_invoice_payment
 step "cli cards invoice ainda lê a fatura (mock)" expect_ok 'Cartão Teste Pagamento - 2026-03-16 \(2 entries\)' cards invoice -a 207
 # Card create: dataCompetencia=purchase, dataPrevista=invoice due, not reconciled.
 step "cli entries create cartão (mock)"      expect_ok 'ID: 91[0-9]{2}' entries create -a 202 -d Voo -v 10 -c 10 -D 2026-01-05

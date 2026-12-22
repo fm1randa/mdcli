@@ -148,7 +148,7 @@ export function withRecentStatement<T extends { id: number }>(account: T): T {
 
 /**
  * The fictional statements for connection accounts 301, 304, 305 and 306 and the AI answer, or null for any other request.
- * The Import commit has no route here: verify.sh never writes, and the test suite asserts the commit bodies.
+ * The Import commit is in mock-import-commit.ts.
  */
 export function importRoute(method: string, url: URL): Response | null {
   if (method === 'GET' && url.pathname === DUPLICATES) return json<'GET /v1/lancamentos/duplicidade'>(DUPLICATE_ENTRIES);

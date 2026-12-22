@@ -1,4 +1,4 @@
-import type { Category } from '../../../types/index.js';
+import type { Account, Category } from '../../../types/index.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportPlanItem } from './document.js';
 import { selectionCategories } from './selection.js';
@@ -12,7 +12,7 @@ import { selectionTransferAccounts } from './transfer.js';
 export interface ResolvedPlanItem extends Omit<ImportPlanItem, 'category' | 'transferAccount' | 'tags'> {
   category: Category | null;
   /** The other Account of the transfer, read only on an `import`; the list writes the rule's account on every transfer row. */
-  transferAccount: number | null;
+  transferAccount: Account | null;
   /** Tag ids, each once (two identifiers of one tag send it once); null keeps the suggestion. */
   tags: number[] | null;
 }
@@ -31,7 +31,7 @@ export interface ResolvedSelection {
 
 interface References {
   categories: ReadonlyMap<string, Category>;
-  transferAccounts: ReadonlyMap<string, number>;
+  transferAccounts: ReadonlyMap<string, Account>;
   tags: ReadonlyMap<string, number>;
 }
 

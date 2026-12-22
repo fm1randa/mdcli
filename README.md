@@ -494,9 +494,14 @@ mdcli entries import run --account principal --plan plan.json --yes
 # linha como transferência, com uma categoria de transferência. Quando a regra
 # do app web marca a transação como transferência, a listagem já traz a conta
 # da regra em "transferAccount" (valor positivo entra dessa conta, negativo sai
-# para ela). Cartão de crédito e moedas diferentes ficam de fora, como no
-# entries create
+# para ela). Moedas diferentes ficam de fora, como no entries create
 # {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Transferência", "transferAccount": "reserva"}]}
+# Pagamento de fatura: uma saída (valor negativo) no extrato da conta que paga,
+# com o cartão em "transferAccount", entra como pagamento da fatura, como na web.
+# Se o pagamento já está agendado no Meu Dinheiro, feche a fatura (cards invoice
+# close) e use conciliate, senão ele fica em dobro. Entrada vinda de um cartão e
+# transferência no extrato do próprio cartão são recusadas: use a web
+# {"transactions": [{"id": "1a2b3c4d", "action": "import", "category": "Pagamento de cartão", "transferAccount": "<cardId>"}]}
 # Observações: "notes" troca as observações da linha (import ou conciliate);
 # "notes": "" apaga as que a preferência "Salvar descrição original como
 # Observações" copiaria. Como no app web, as de um conciliate só vão com essa
@@ -808,6 +813,7 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Sugestões de categoria, descrição e tags do servidor (regras e IA) | Pronto |
 | Duplicados e candidatos à conciliação, como a web | Pronto |
 | Importar, conciliar ou rejeitar (`--ids`, `--plan`, `--edit`) | Pronto |
+| Importar o pagamento de uma fatura (`--plan`/`--edit` com o cartão como outra conta) | Pronto |
 | Simulação sem gravar (`--dry-run`) | Pronto |
 | Listar conexões (`sync list`) | Pronto |
 | Atualizar conexões (`sync run <conta\|all>`) | Pronto |
