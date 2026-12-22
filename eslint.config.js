@@ -50,6 +50,16 @@ const RAW_WRITER_LEAKS = [
   },
 ];
 
+// node:module whole: a named, default or namespace import all reach createRequire.
+const NODE_MODULE_FIX =
+  "Load a lazy module through requireModule in src/lib/require-module.ts, which narrows it to its type; createRequire elsewhere loads a module the type system cannot see (JAR-031).";
+const NODE_MODULE_PATHS = ["node:module", "module"].map((name) => ({ name, allowTypeImports: true, message: NODE_MODULE_FIX }));
+
+const LIB_EXIT_PATTERNS = [{
+  regex: "(^|/)utils/action(\\.[jt]s)?$",
+  message: "src/lib must not exit or report: return a result or throw an Error (message from t()), and let the command in src/commands call exitWithError or let its action() report it.",
+}];
+
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -170,17 +180,25 @@ export default tseslint.config(
     rules: { "local/no-registry-name-resolution": "error" },
   },
   {
+    // createRequire loads a module the type system cannot see, so only
+    // src/lib/require-module.ts holds it, where each lazy module is narrowed
+    // to its type (JAR-031). Flat config replaces a rule's options instead of
+    // merging them, so the src/lib block below repeats these paths.
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    ignores: ["src/lib/require-module.ts"],
+    rules: { "no-restricted-imports": ["error", { paths: NODE_MODULE_PATHS }] },
+  },
+  {
     // src/lib returns a result or throws an Error; only a command in src/commands
     // reports and exits, so the library runs in a test without a subprocess (JAR-016).
     files: ["src/lib/**/*.ts"],
-    rules: {
-      "no-restricted-imports": ["error", {
-        patterns: [{
-          regex: "(^|/)utils/action(\\.[jt]s)?$",
-          message: "src/lib must not exit or report: return a result or throw an Error (message from t()), and let the command in src/commands call exitWithError or let its action() report it.",
-        }],
-      }],
-    },
+    ignores: ["src/lib/require-module.ts"],
+    rules: { "no-restricted-imports": ["error", { paths: NODE_MODULE_PATHS, patterns: LIB_EXIT_PATTERNS }] },
+  },
+  {
+    // The owner of createRequire is still a library module (JAR-016).
+    files: ["src/lib/require-module.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: LIB_EXIT_PATTERNS }] },
   },
   {
     // --since accepts only the last 90 days: tests pass a date relative to today.
