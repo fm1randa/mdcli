@@ -16,6 +16,7 @@ import {
   type ImportRequirements,
 } from './plan.js';
 import { matchPrefix } from './prefix.js';
+import { cardTransferProblem } from './transfer.js';
 import { resolveEach } from './resolve-each.js';
 import type { ResolvedPlanItem, ResolvedSelection } from './resolved-selection.js';
 import { emptyRun, failOnProblems, label, reference, type RunDocument } from './run-document.js';
@@ -141,13 +142,16 @@ function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: Item
       if (linked !== null) {
         return t('errorEntryAlreadyRecords', linked.id);
       }
+      const value = item.value ?? row.value;
+      const problem = item.transferAccount === null || value === null ? null : cardTransferProblem(item.transferAccount, value);
+      if (problem !== null) return problem;
       return planImport(row, {
         category: item.category,
         today: options.today,
         required: options.required,
         value: item.value ?? undefined,
         description: item.description ?? undefined,
-        transferAccountId: item.transferAccount,
+        transferAccountId: item.transferAccount?.id,
         notes,
         tagIds: item.tags,
       }, run);

@@ -263,4 +263,6 @@ export const ptBRImport = {
   errorPlanTransferAccount: () => '"transferAccount" deve ser um ID de conta, alias ou nome.',
   errorTransferNeedsTransferCategory: (name: string) =>
     `uma transferência precisa de uma categoria de transferência, e "${name}" não é.`,
+  errorImportTransferCard: () =>
+    'com cartão de crédito, a importação só grava pagamento de fatura: uma saída (valor negativo) no extrato da conta que paga, para o cartão. Use o app web para outra transferência.',
 };

@@ -10,6 +10,7 @@ import { ENTRIES_PATH, entriesListRoute, entriesRoute } from './mock-entries.js'
 import { badRequest, idOf, json, latestRelease, notFound, readJsonBody, requiredNumber, unauthorized } from './mock-http.js';
 import { connectionsRoute, recordMockRequest } from './mock-connections.js';
 import { importRoute, withRecentStatement } from './mock-import.js';
+import { importCommitRoute } from './mock-import-commit.js';
 import { balancesRoute } from './mock-balances.js';
 import { budgetRoute } from './mock-budget.js';
 import { GOALS_PATH, goalsRoute } from './mock-goals.js';
@@ -60,6 +61,8 @@ const MOCK_CATEGORIES: CategoriesResponse = {
   items: [
     ...CATEGORIES_RESPONSE.items,
     ...BUDGET_EXTRA_CATEGORIES,
+    // The system category of an invoice payment, the web's tipoL 18 (mdb.js 45942).
+    { ...CATEGORIES_RESPONSE.items[3], id: 31, nome: 'Pagamento de cartão', nomeRel: 'Pagamento de cartão', _ordenacao: 'PAGAMENTO DE CARTÃO', tipoL: 18 },
     { ...CATEGORIES_RESPONSE.items[4], id: 42, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA' },
     { ...CATEGORIES_RESPONSE.items[4], id: 41, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA', status: false },
     { ...CATEGORIES_RESPONSE.items[4], id: 43, nome: 'Casa', nomeRel: 'Casa', _ordenacao: 'CASA' },
@@ -180,7 +183,7 @@ const server = Bun.serve({
       return url.searchParams.get('type') === 'sum' ? balancesRoute(url, isCreditCardId) : entriesListRoute(url, accountTipo);
     }
     // duplicidade lives under /lancamentos, so it has to be claimed before that prefix.
-    const imported = importRoute(req.method, url);
+    const imported = importRoute(req.method, url) ?? await importCommitRoute(req, url.pathname, accountTipo);
     if (imported) return imported;
     if (url.pathname === ENTRIES_PATH || url.pathname.startsWith(`${ENTRIES_PATH}/`)) {
       return entriesRoute(req, url.pathname, accountTipo);

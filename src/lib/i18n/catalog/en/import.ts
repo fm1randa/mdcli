@@ -264,4 +264,6 @@ export const enImport: typeof SectionType = {
   errorPlanTransferAccount: () => '"transferAccount" must be an account ID, alias, or name.',
   errorTransferNeedsTransferCategory: (name) =>
     `a transfer needs a transfer category, and "${name}" is not one.`,
+  errorImportTransferCard: () =>
+    "with a credit card, the import only writes an invoice payment: money out (negative value) on the paying account's statement, to the card. Use the web app for any other transfer.",
 };

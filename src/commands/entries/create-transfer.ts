@@ -28,15 +28,17 @@ export function checkTransferAccounts(origin: Account, destination: Account): vo
   if (problem !== null) exitWithError(problem);
 }
 
-/** Why the CLI cannot write a transfer between these accounts, or null; shared with import. */
-export function transferAccountsProblem(origin: Account, destination: Account): string | null {
+/** Why the CLI cannot write a transfer between these accounts, or null. */
+function transferAccountsProblem(origin: Account, destination: Account): string | null {
   // Paying a card invoice (destination card) and card-to-account transfers
   // carry invoice dates and a plastico the CLI does not model yet.
   if (isCreditCard(origin) || isCreditCard(destination)) return t('errorTransferCreditCard');
-  // Between currencies each half has its own value (valorT), which the CLI
-  // has no option for.
-  if (origin.moeda !== destination.moeda) return t('errorTransferDifferentCurrencies');
-  return null;
+  return transferCurrencyProblem(origin, destination);
+}
+
+/** Between currencies each half has its own value (valorT), which the CLI has no option for; shared with import. */
+export function transferCurrencyProblem(origin: Account, destination: Account): string | null {
+  return origin.moeda === destination.moeda ? null : t('errorTransferDifferentCurrencies');
 }
 
 /**
