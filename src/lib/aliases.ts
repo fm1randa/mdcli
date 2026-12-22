@@ -45,17 +45,17 @@ export function updateAlias(type: AliasType, id: number, newName: string): { suc
   const aliases = loadAliases();
   const list = aliases[type];
 
-  const index = list.findIndex((a) => a.id === id);
-  if (index === -1) {
+  const alias = list.find((a) => a.id === id);
+  if (alias === undefined) {
     return { success: false, error: t('errorAliasNotFoundForId', id) };
   }
 
-  const nameConflicts = list.some((a, i) => i !== index && a.name === newName);
+  const nameConflicts = list.some((a) => a !== alias && a.name === newName);
   if (nameConflicts) {
     return { success: false, error: t('errorAliasExists', newName) };
   }
 
-  list[index].name = newName;
+  alias.name = newName;
   saveAliases(aliases);
   return { success: true };
 }

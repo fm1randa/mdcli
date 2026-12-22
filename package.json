@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "bun run bin/cli.ts",
     "start": "bun run bin/cli.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.src.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "knip": "knip",

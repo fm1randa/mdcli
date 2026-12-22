@@ -48,7 +48,7 @@ function translateCommanderError(text: string): string {
   const message = trailingNewline ? text.slice(0, -1) : text;
   const suggestion = SUGGESTION.exec(message);
   const translatedSuggestion = suggestion
-    ? translateSuggestion(suggestion[1] !== undefined, suggestion[2])
+    ? translateSuggestion(suggestion[1] !== undefined, suggestion[2] ?? '')
     : '';
   const body = suggestion ? message.slice(0, suggestion.index) : message;
   const suffix = translatedSuggestion + (trailingNewline ? '\n' : '');
@@ -56,42 +56,42 @@ function translateCommanderError(text: string): string {
   const patterns: Array<[RegExp, (match: RegExpExecArray) => string]> = [
     [
       /^error: unknown command '([^']*)'$/,
-      (match) => t('commanderUnknownCommand', match[1]),
+      ([, name = '']) => t('commanderUnknownCommand', name),
     ],
     [
       /^error: unknown option '([^']*)'$/,
-      (match) => t('commanderUnknownOption', match[1]),
+      ([, name = '']) => t('commanderUnknownOption', name),
     ],
     [
       /^error: missing required argument '([^']*)'$/,
-      (match) => t('commanderMissingArgument', match[1]),
+      ([, name = '']) => t('commanderMissingArgument', name),
     ],
     [
       /^error: option '([^']*)' argument missing$/,
-      (match) => t('commanderOptionArgumentMissing', match[1]),
+      ([, name = '']) => t('commanderOptionArgumentMissing', name),
     ],
     [
       /^error: required option '([^']*)' not specified$/,
-      (match) => t('commanderRequiredOption', match[1]),
+      ([, name = '']) => t('commanderRequiredOption', name),
     ],
     [
       /^error: option '([^']*)' argument '([^']*)' is invalid\.$/,
-      (match) => `${t('commanderInvalidOptionArgument', match[1], match[2])}.`,
+      ([, option = '', value = '']) => `${t('commanderInvalidOptionArgument', option, value)}.`,
     ],
     [
       /^error: command-argument value '([^']*)' is invalid for argument '([^']*)'\.$/,
-      (match) => `${t('commanderInvalidArgument', match[1], match[2])}.`,
+      ([, value = '', argument = '']) => `${t('commanderInvalidArgument', value, argument)}.`,
     ],
     [
       /^error: option '([^']*)' cannot be used with option '([^']*)'$/,
-      (match) => t('commanderConflictingOptions', match[1], match[2]),
+      ([, option = '', other = '']) => t('commanderConflictingOptions', option, other),
     ],
     [
       /^error: too many arguments( for '([^']*)')?\. Expected (\d+) (argument[s]?) but got (\d+): (.*)\.$/,
-      (match) => {
-        const subcommand = match[2] ? ` para '${match[2]}'` : '';
-        const expected = `${match[3]} ${match[4] === 'arguments' ? 'argumentos' : 'argumento'}`;
-        return t('commanderExcessArguments', subcommand, expected, match[5], match[6]);
+      ([, , name, count = '', noun, got = '', excess = '']) => {
+        const subcommand = name ? ` para '${name}'` : '';
+        const expected = `${count} ${noun === 'arguments' ? 'argumentos' : 'argumento'}`;
+        return t('commanderExcessArguments', subcommand, expected, got, excess);
       },
     ],
   ];

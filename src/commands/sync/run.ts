@@ -42,7 +42,8 @@ async function accountConnectionIds(target: string): Promise<number[]> {
 }
 
 function confirmation(ids: number[]): string {
-  const message = ids.length === 1 ? t('syncConfirmationOne', ids[0]) : t('syncConfirmationMany', ids.join(', '));
+  const [first, ...others] = ids;
+  const message = first !== undefined && others.length === 0 ? t('syncConfirmationOne', first) : t('syncConfirmationMany', ids.join(', '));
   return chalk.yellow(message);
 }
 

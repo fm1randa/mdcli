@@ -22,8 +22,8 @@ describe('cards list --json', () => {
   // Real use 2026-10-19: the JSON lacked what the table and the web show;
   // balance (saldoUltimoExtrato, Open Finance) means nothing for a card, so
   // it is gone and the card fields stay.
-  // Each card has a distinct due date: cards list pairs normalizeCards with
-  // the source item by index, so a mismatch would move a date to another card.
+  // Each card has a distinct due date: cards list joins the card fields
+  // and its due date, so a mismatch would move a date to another card.
   test('--json has limit, due and closing dates and the payment account, and no balance', async () => {
     api.on('GET /v1/cadastros/contas', {
       ...ACCOUNTS_RESPONSE,

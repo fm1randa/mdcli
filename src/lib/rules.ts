@@ -61,30 +61,30 @@ function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
   };
 }
 
-/** `rules` with their category, accounts, plastic and tags named, reading only the registries they use. */
-async function nameRules(rules: Rule[]): Promise<NormalizedRule[]> {
+/** The names of the categories, accounts, plastics and tags in `rules`, reading only the registries they use. */
+async function loadRuleNames(rules: Rule[]): Promise<RuleNames> {
   const [accounts, categories, tags, plastics] = await Promise.all([
     fetchAccounts(),
     fetchCategories(),
     rules.some((rule) => rule.tags.length > 0) ? fetchTags() : Promise.resolve([]),
     rules.some((rule) => rule.plastico != null) ? fetchPlastics() : Promise.resolve([]),
   ]);
-  const names: RuleNames = {
+  return {
     accounts: new Map(accounts.items.map((a) => [a.id, a.nome])),
     categories: new Map(categories.items.map((c) => [c.id, c.nome])),
     tags: new Map(tags.map((tag) => [tag.id, tag.nome])),
     plastics: new Map(plastics.map((plastic) => [plastic.id, plastic.nome])),
   };
-  return rules.map((rule) => normalizeRule(rule, names));
 }
 
 /** Every fill rule in the web app's order, with its category, accounts, plastic and tags named. */
 export async function loadRules(): Promise<NormalizedRule[]> {
-  return nameRules((await fetchRules()).slice().sort(compareRules));
+  const rules = (await fetchRules()).slice().sort(compareRules);
+  const names = await loadRuleNames(rules);
+  return rules.map((rule) => normalizeRule(rule, names));
 }
 
 /** One rule, named as `rules list` names it. */
 export async function describeRule(rule: Rule): Promise<NormalizedRule> {
-  const [named] = await nameRules([rule]);
-  return named;
+  return normalizeRule(rule, await loadRuleNames([rule]));
 }

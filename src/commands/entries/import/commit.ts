@@ -52,6 +52,12 @@ interface PageRow {
   date: string;
 }
 
+/** Up to PAGE_SIZE rows of the statement (never none), and the items the run writes with them. */
+interface StatementPage {
+  rows: PageRow[];
+  items: CommitItem[];
+}
+
 /**
  * Writes the run like the web: the statement in pages of 200 in date order, and each page posts
  * markImported with every row of the page inside the Connection's window, then conciliacao and
@@ -64,18 +70,15 @@ export async function commitRun(input: CommitInput): Promise<void> {
   // `extrato.lancamentos.slice(dt, dt + 200)` (mdb.js 21431-21436), and the confirmation dialog marks
   // every row of the page, ignored and invalid ones included (`u.lancamentos.map(D => D.e)`, 20965-20968).
   const rows = pageRows(input.document);
-  const pages: PageRow[][] = [];
-  for (let start = 0; start < rows.length; start += PAGE_SIZE) pages.push(rows.slice(start, start + PAGE_SIZE));
-  if (pages.length === 0) return;
+  const pages = statementPages(items, rows);
   const windowDays = input.markImportedWindowDays ?? DEFAULT_WINDOW_DAYS;
-  const pageItems = itemsByPage(items, rows, pages.length);
 
   const { run } = input;
   const markErrors: string[] = [];
   for (const [index, page] of pages.entries()) {
-    const maxDate = page.reduce((max, row) => (row.date > max ? row.date : max), page[0].date);
+    const maxDate = page.rows.map((row) => row.date).reduce((max, date) => (date > max ? date : max));
     const floor = addInterval(maxDate, -windowDays, 'd');
-    const ids = page
+    const ids = page.rows
       .flatMap((row) => (row.integrationId !== null && row.date >= floor ? [row.integrationId] : []));
     if (ids.length > 0) {
       try {
@@ -87,7 +90,6 @@ export async function commitRun(input: CommitInput): Promise<void> {
         run.markImportedError = markErrors.join('\n');
       }
     }
-    const pageRun = pageItems[index];
     try {
       await conciliateBankTransactions({
         sobrescrever: run.overwrite.value,
@@ -96,14 +98,14 @@ export async function commitRun(input: CommitInput): Promise<void> {
         fim: run.statement.end,
         saldo: run.statement.balance,
         conta: run.accountId,
-        lancamentos: payloads(pageRun, 'conciliate'),
+        lancamentos: payloads(page.items, 'conciliate'),
         considerarObservacoes: run.settings.notes.value,
         connectionAccount: run.connectionAccount,
         maxDate,
         fonte: SOURCE,
       });
       await importBankTransactions({
-        lancamentos: payloads(pageRun, 'import'),
+        lancamentos: payloads(page.items, 'import'),
         connectionAccount: run.connectionAccount,
         maxDate,
         fonte: SOURCE,
@@ -133,17 +135,23 @@ function pageRows(document: ImportDocument): PageRow[] {
 }
 
 /**
- * Each written item on the page its row fell on. An item the statement gave no dated row
+ * The statement in pages, each written item on the page its row fell on. An item the statement gave no dated row
  * (no `integrationId`) goes on the last page, so no write is dropped.
  */
-function itemsByPage(items: readonly CommitItem[], rows: readonly PageRow[], pageCount: number): CommitItem[][] {
-  const pageOf = new Map<string, number>();
-  rows.forEach((row, index) => {
-    if (row.integrationId !== null && !pageOf.has(row.integrationId)) pageOf.set(row.integrationId, Math.floor(index / PAGE_SIZE));
-  });
-  const byPage: CommitItem[][] = Array.from({ length: pageCount }, () => []);
-  for (const item of items) byPage[pageOf.get(item.integrationId) ?? pageCount - 1].push(item);
-  return byPage;
+function statementPages(items: readonly CommitItem[], rows: readonly PageRow[]): StatementPage[] {
+  const pages: StatementPage[] = [];
+  const pageOf = new Map<string, StatementPage>();
+  for (let start = 0; start < rows.length; start += PAGE_SIZE) {
+    const page: StatementPage = { rows: rows.slice(start, start + PAGE_SIZE), items: [] };
+    pages.push(page);
+    for (const { integrationId } of page.rows) {
+      if (integrationId !== null && !pageOf.has(integrationId)) pageOf.set(integrationId, page);
+    }
+  }
+  const lastPage = pages.at(-1);
+  if (lastPage === undefined) return [];
+  for (const item of items) (pageOf.get(item.integrationId) ?? lastPage).items.push(item);
+  return pages;
 }
 
 function commitItems(input: CommitInput): CommitItem[] {

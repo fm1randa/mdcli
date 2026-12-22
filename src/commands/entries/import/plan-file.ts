@@ -88,8 +88,8 @@ export function readPlanFile(path: string): PlanFile {
   }
   const plan = asRecord(parsed);
   if (plan === null) throw invalid([t('errorPlanNotObject')]);
-  const extra = Object.keys(plan).filter((key) => !DOCUMENT_KEYS.has(key));
-  if (extra.length > 0) throw invalid([t('errorPlanUnknownKey', quote(extra[0]))]);
+  const extra = Object.keys(plan).find((key) => !DOCUMENT_KEYS.has(key));
+  if (extra !== undefined) throw invalid([t('errorPlanUnknownKey', quote(extra))]);
   const accountId = readAccount(plan.account);
   const rows = plan.transactions;
   if (!Array.isArray(rows)) throw invalid([t('errorPlanTransactionsMustBeList')]);

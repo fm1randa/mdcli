@@ -35,11 +35,6 @@ async function launchAvailableChromiumChannel(
   throw lastError;
 }
 
-// Login captures must carry authorization: pre-login API traffic can already
-// send mdapikey/mduid, and accepting it would close the browser and save a
-// token-less auth before the user logs in.
-const REQUIRED_HEADERS = ['authorization', 'mdapikey', 'mduid'] as const;
-
 const SELECTORS = {
   loginInput: '#container > div > div > form > mdw-input-container > input',
   passwordInput: '#container > div > div > form > div > mdw-input-container > input',
@@ -60,11 +55,12 @@ function extractTokenFromAuth(authorization: string): string {
   return authorization.replace(/^Bearer\s+/i, '');
 }
 
-function hasAllRequiredHeaders(headers: Record<string, string>): boolean {
-  return REQUIRED_HEADERS.every((key) => {
-    const value = headers[key];
-    return value !== undefined && value !== '';
-  });
+// Login captures must carry authorization: pre-login API traffic can already
+// send mdapikey/mduid, and accepting it would close the browser and save a
+// token-less auth before the user logs in.
+function readRequiredHeaders(headers: Record<string, string>): CapturedHeaders | null {
+  const { authorization, mdapikey, mduid } = headers;
+  return authorization && mdapikey && mduid ? { authorization, mdapikey, mduid } : null;
 }
 
 function validateCapturedAuth(auth: AuthConfig): string[] {
@@ -145,14 +141,8 @@ export function setupAuthCapture(
   context.on('request', (request) => {
     if (!request.url().includes(apiUrlPattern)) return;
 
-    const headers = request.headers();
-    if (hasAllRequiredHeaders(headers)) {
-      onCaptured({
-        authorization: headers['authorization'],
-        mdapikey: headers['mdapikey'],
-        mduid: headers['mduid'],
-      });
-    }
+    const headers = readRequiredHeaders(request.headers());
+    if (headers) onCaptured(headers);
   });
 }
 

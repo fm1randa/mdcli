@@ -10,7 +10,8 @@ import { formatType } from './entries/format.js';
 import type { NormalizedRule } from '../types/index.js';
 import { collectKeyword, updateRuleAction } from './rules-update.js';
 
-const COL_WIDTHS = [6, 20, 15, 22, 22, 32, 14, 8];
+const DESCRIPTION_WIDTH = 20;
+const COL_WIDTHS = [6, DESCRIPTION_WIDTH, 15, 22, 22, 32, 14, 8];
 
 /** A registry name, or its ID when the name is unknown (e.g. a deleted account). */
 function named(id: number | null, name: string | null): string | null {
@@ -47,7 +48,7 @@ async function listAction(options: { json?: boolean }): Promise<void> {
   for (const rule of rules) {
     table.push([
       rule.id,
-      truncate(rule.description, COL_WIDTHS[1]),
+      truncate(rule.description, DESCRIPTION_WIDTH),
       formatType(rule.type),
       listCell(rule.keywords),
       cell(named(rule.categoryId, rule.categoryName)),

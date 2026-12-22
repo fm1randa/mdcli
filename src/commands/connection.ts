@@ -54,13 +54,13 @@ export async function accountConnection(accountId: number): Promise<AccountConne
     }
   }
   const ids = [...found.keys()];
-  if (ids.length === 0) {
+  const [connectionId] = ids;
+  if (connectionId === undefined) {
     exitWithError(t('errorAccountWithoutConnection', accountId));
   }
   if (ids.length > 1) {
     exitWithError(t('errorAccountMultipleConnections', accountId, ids.join(', ')));
   }
-  const [connectionId] = ids;
   const accounts = [...(found.get(connectionId) ?? [])];
   if (accounts.length > 1) {
     exitWithError(t('errorAccountLinkedTwice', accountId, connectionId, accounts.join(', ')));

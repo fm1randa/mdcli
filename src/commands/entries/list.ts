@@ -18,7 +18,8 @@ import type { ApiRegime } from '../../types/index.js';
 import { regimeCode } from '../../lib/regime.js';
 import { parseRegimeOption } from '../regime-option.js';
 
-const LIST_COL_WIDTHS = [12, 12, 36, 15, 12, 12, 13];
+const LIST_DESCRIPTION_WIDTH = 36;
+const LIST_COL_WIDTHS = [12, 12, LIST_DESCRIPTION_WIDTH, 15, 12, 12, 13];
 const GOAL_COL_WIDTH = 20;
 
 function reportFailedInvoices(failures: FailedInvoice[]): void {
@@ -119,7 +120,7 @@ export async function listAction(options: ListOptions): Promise<void> {
     const row = [
       entry.id,
       entry.date,
-      truncate(entry.description, LIST_COL_WIDTHS[2]),
+      truncate(entry.description, LIST_DESCRIPTION_WIDTH),
       formatCurrency(entry.value, symbolOf(currencyOf(entry.accountId))),
       formatType(entry.type),
       formatStatus(entry.status),

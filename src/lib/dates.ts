@@ -83,9 +83,14 @@ export function getCurrentMonthRange(): { startDate: string; endDate: string } {
   return { startDate: start, endDate: end };
 }
 
-/** Year, month and day of a YYYY-MM-DD date; a part that is not plain digits is NaN. */
-function dateParts(date: string): number[] {
-  return date.split('-').map((part) => parseInteger(part) ?? Number.NaN);
+/** Year, month and day of a YYYY-MM-DD date; a part that is missing or not plain digits is NaN. */
+function dateParts(date: string): [year: number, month: number, day: number] {
+  const [year = '', month = '', day = ''] = date.split('-');
+  return [datePart(year), datePart(month), datePart(day)];
+}
+
+function datePart(text: string): number {
+  return parseInteger(text) ?? Number.NaN;
 }
 
 /** Shifts a YYYY-MM-DD due date by whole months, clamping the day. */

@@ -8,11 +8,11 @@ export async function mapConcurrent<T, R>(items: readonly T[], limit: number, fn
     throw new RangeError(`mapConcurrent: limit must be an integer >= 1, got ${limit}`);
   }
   const results = new Array<R>(items.length);
-  let next = 0;
+  // One iterator shared by the workers, so each item is taken once.
+  const queue = items.entries();
   const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index]);
+    for (const [index, item] of queue) {
+      results[index] = await fn(item);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));

@@ -56,7 +56,7 @@ export function getChromeCookieValue(cookieName: string, domain: string): string
       return null;
     }
 
-    const lastByte = decrypted[decrypted.length - 1];
+    const lastByte = decrypted.readUInt8(decrypted.length - 1);
     const jwtEnd = lastByte <= 16 ? decrypted.length - lastByte : decrypted.length;
 
     return decrypted.subarray(jwtStart, jwtEnd).toString('utf-8');

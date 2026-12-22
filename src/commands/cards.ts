@@ -3,7 +3,7 @@ import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { action } from '../utils/action.js';
 import { t } from '../lib/i18n/index.js';
-import { fetchAccounts, normalizeCards, isActiveAccount, isCreditCard, fetchCardInvoice, normalizeCardEntries, fetchCardFuture, normalizeCardInstallments } from '../lib/api.js';
+import { fetchAccounts, normalizeCard, isActiveAccount, isCreditCard, fetchCardInvoice, normalizeCardEntries, fetchCardFuture, normalizeCardInstallments } from '../lib/api.js';
 import { resolveCardOrExit } from './card-account.js';
 import { closeInvoiceAction, reopenInvoiceAction } from './cards-invoice-write.js';
 import { formatCurrency } from '../utils/currency.js';
@@ -31,10 +31,7 @@ async function listAction(options: { json?: boolean; active?: boolean }): Promis
   }
 
   if (options.json) {
-    const normalized = normalizeCards({ items: creditCards, meta: response.meta }).map((card, i) => ({
-      ...card,
-      ...displayDueDate(creditCards[i]),
-    }));
+    const normalized = creditCards.map((card) => ({ ...normalizeCard(card), ...displayDueDate(card) }));
     console.log(JSON.stringify(normalized, null, 2));
     return;
   }
@@ -106,8 +103,10 @@ function printInvoiceSummary(rows: SummaryRow[]): void {
   }
 }
 
-const INVOICE_COL_WIDTHS = [12, 40, 15, 12];
-const FUTURE_COL_WIDTHS = [12, 32, 15, 15, 12];
+const INVOICE_DESCRIPTION_WIDTH = 40;
+const INVOICE_COL_WIDTHS = [12, INVOICE_DESCRIPTION_WIDTH, 15, 12];
+const FUTURE_DESCRIPTION_WIDTH = 32;
+const FUTURE_COL_WIDTHS = [12, FUTURE_DESCRIPTION_WIDTH, 15, 15, 12];
 
 async function invoiceAction(options: { account: string; month?: string; json?: boolean; summary?: boolean }): Promise<void> {
   // Before any API call: 2026-13 used to reach the API (400) and 2026-00 to
@@ -143,7 +142,7 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
     table.push([
       // The web's invoice lists items by purchase date; date in --json is the due date.
       entry.purchaseDate,
-      truncate(entry.description, INVOICE_COL_WIDTHS[1]),
+      truncate(entry.description, INVOICE_DESCRIPTION_WIDTH),
       formatCurrency(entry.value, symbol),
       cell(entry.categoryId),
     ]);
@@ -208,7 +207,7 @@ async function futureAction(options: { account: string; json?: boolean }): Promi
   for (const item of installments) {
     table.push([
       item.date,
-      truncate(item.description, FUTURE_COL_WIDTHS[1]),
+      truncate(item.description, FUTURE_DESCRIPTION_WIDTH),
       formatCurrency(item.value, symbol),
       item.installment,
       item.remaining.toString(),

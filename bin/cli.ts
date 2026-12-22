@@ -43,10 +43,10 @@ function preprocessShortOptions(argv: string[], valueFlags: ReadonlySet<string>)
       result.push(arg);
       continue;
     }
-    const match = /^-([a-zA-Z])=(.+)$/.exec(arg);
-    if (match && valueFlags.has(match[1])) {
-      result.push(`-${match[1]}`);
-      result.push(match[2]);
+    const [, flag, value] = /^-([a-zA-Z])=(.+)$/.exec(arg) ?? [];
+    if (flag !== undefined && value !== undefined && valueFlags.has(flag)) {
+      result.push(`-${flag}`);
+      result.push(value);
     } else {
       result.push(arg);
     }

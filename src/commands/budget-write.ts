@@ -57,13 +57,14 @@ async function removeBudgetAction(_options: WriteFlags, command: Command): Promi
 
 async function writeBudget(options: WriteFlags, value: number): Promise<void> {
   const { write, categories } = await resolveWrite(options, value);
-  const reports = await mapConcurrent(write.months, MONTH_READ_CONCURRENCY, (month) =>
-    loadBudget({ period: monthRange(month), regime: 'cash' }, categories)
-  );
-  write.months.forEach((month, i) => {
-    const conflicts = findConflicts(reports[i], write);
+  const reports = await mapConcurrent(write.months, MONTH_READ_CONCURRENCY, async (month) => ({
+    month,
+    report: await loadBudget({ period: monthRange(month), regime: 'cash' }, categories),
+  }));
+  for (const { month, report } of reports) {
+    const conflicts = findConflicts(report, write);
     if (conflicts.length > 0) exitWithError(formatConflicts(conflicts, month));
-  });
+  }
 
   const payload = buildSavePayload(write);
   if (options.json) {

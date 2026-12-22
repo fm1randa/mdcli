@@ -174,8 +174,9 @@ function planGroup(
     if (entry === undefined) unknown.push(id);
     else entries.push(entry);
   }
-  if (unknown.length > 0) return t('errorGroupEntryNotFound', unknown.join(', '));
-  return planConciliateGroup(row, entries, run, notes);
+  const [first, ...others] = entries;
+  if (unknown.length > 0 || first === undefined) return t('errorGroupEntryNotFound', unknown.join(', '));
+  return planConciliateGroup(row, [first, ...others], run, notes);
 }
 
 /** The window the run searched for candidates, and how to search another one. */

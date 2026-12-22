@@ -35,7 +35,10 @@ export type EntryLink =
     /** Set only with `sobrescrever` on: whether the linked Entry was already reconciled before this run. */
     wasReconciled?: boolean;
   }
-  | { kind: 'group'; entries: readonly ExistingEntry[] };
+  | { kind: 'group'; entries: LinkedGroup };
+
+/** The Entries a group links, never none. */
+export type LinkedGroup = readonly [ExistingEntry, ...ExistingEntry[]];
 
 interface ConciliatedItem extends RunReference {
   link: EntryLink;
@@ -105,12 +108,11 @@ export function runJson(run: RunDocument): RunJson {
 /** Same keys in the same order as before the link was a union, so the `--json` output stays byte for byte. */
 function conciliatedJson(item: ConciliatedItem): ConciliatedJson {
   const { link } = item;
-  const ids = linkedIds(link);
   return {
     integrationId: item.integrationId,
     prefix: item.prefix,
-    entryId: ids[0],
-    ...(link.kind === 'group' ? { group: ids } : {}),
+    entryId: link.kind === 'one' ? link.entryId : link.entries[0].candidate.id,
+    ...(link.kind === 'group' ? { group: linkedIds(link) } : {}),
     before: item.before,
     after: item.after,
     ...(item.notes === undefined ? {} : { notes: item.notes }),
