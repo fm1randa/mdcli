@@ -34,7 +34,7 @@ describe('card purchase phase', () => {
 
   test('pending together with confirmed is not a card purchase', () => {
     expect(() => buildEntryStatus({ pending: true, confirmed: true }, { isCard: true })).toThrow(
-      'Use apenas uma das opções --pending, --confirmed e --reconciled.',
+      'Use apenas uma das opções --pending, --confirmed, --reconciled e --unreconcile.',
     );
   });
 
@@ -46,7 +46,7 @@ describe('card purchase phase', () => {
     try {
       expect(moveEntry(payload, existing, 202, {
         flags: { pending: true, confirmed: true },
-      })).rejects.toThrow('Use apenas uma das opções --pending, --confirmed e --reconciled.');
+      })).rejects.toThrow('Use apenas uma das opções --pending, --confirmed, --reconciled e --unreconcile.');
     } finally {
       if (previous === undefined) delete process.env.MDCLI_CONFIG_DIR;
       else process.env.MDCLI_CONFIG_DIR = previous;

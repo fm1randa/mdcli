@@ -388,6 +388,13 @@ mdcli entries update 12345 --tags food --notes "Ajustado"
 # efetivos); --confirmed o confirma de novo, --reconciled o concilia
 mdcli entries update 12345 --pending
 
+# Desfaz uma conciliação errada, como desligar Conciliado na web: o lançamento
+# volta a confirmado, com a data e o valor efetivos (uma compra no cartão volta a
+# não conciliada). Recusa um lançamento que não está conciliado; numa série, vale
+# o --scope. Se a importação vincular a transação ao mesmo lançamento de novo, rode
+# entries import run com --auto-link never
+mdcli entries update 12345 --unreconcile
+
 # Atualiza uma transferência por qualquer um dos lados do par - os dois mudam juntos.
 # Uma transferência não pode virar despesa nem receita, e um lançamento comum não
 # vira transferência (crie com entries create -T transfer --to-account)
@@ -786,7 +793,7 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Criar parcelado (`--installments`, `--per-installment`, `--first-installment`) | Pronto |
 | Criar transferência (`-T transfer --to-account`) | Pronto |
 | Ligar a transferência a uma meta de economia (`--savings-goal`) e simular (`--dry-run`) | Pronto |
-| Status ao criar/atualizar (`-p/--pending`, `--confirmed`, `-r/--reconciled` no update) | Pronto |
+| Status ao criar/atualizar (`-p/--pending`, `--confirmed`, `-r/--reconciled` e `--unreconcile` no update) | Pronto |
 | Compra no cartão de crédito em uma fatura escolhida (`--invoice`) | Pronto |
 | Atualizar | Pronto |
 | Atualizar/excluir uma ocorrência da série (`--scope this\|following`) | Pronto |

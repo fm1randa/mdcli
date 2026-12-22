@@ -129,7 +129,7 @@ export const enEntriesImportOutput: typeof SectionType = {
   errorSelectedTwice: (label, first, second) =>
     `${label}: selected twice (${first} and ${second}).`,
   errorEntryAlreadyRecords: (id) =>
-    `entry ${id} already records it (linked automatically). Use conciliate, or skip it.`,
+    `entry ${id} already records it (linked automatically). Use conciliate, skip it, or run with --auto-link never if the link is wrong.`,
   errorNoEntryMatches: () =>
     'no entry matches it, so there is nothing to link.',
   errorEntriesMayMatch: (count, ids, hint) =>

@@ -15,7 +15,8 @@ import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js
 import { signForType } from './type.js';
 import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-transfer.js';
 import { parseEntryId } from './entry-id.js';
-import { buildEntryStatus } from './status.js';
+import { buildEntryStatus, type EntryStatusFlags } from './status.js';
+import { checkUnreconcile } from './unreconcile.js';
 import { parseAmount } from '../../utils/parse.js';
 import { moveEntry, moveTransfer } from './update-account.js';
 
@@ -114,6 +115,7 @@ interface UpdateOptions {
   pending?: boolean;
   confirmed?: boolean;
   reconciled?: boolean;
+  unreconcile?: boolean;
   /** Deprecated alias of --pending. */
   scheduled?: boolean;
   scope?: SeriesScope;
@@ -160,7 +162,13 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const entryId = parseEntryId(id);
 
   const unconfirm = Boolean(options.pending || options.scheduled);
-  if ([unconfirm, options.confirmed, options.reconciled].filter(Boolean).length > 1) {
+  const flags: EntryStatusFlags = {
+    pending: unconfirm,
+    confirmed: options.confirmed,
+    reconciled: options.reconciled,
+    unreconcile: options.unreconcile,
+  };
+  if (Object.values(flags).filter(Boolean).length > 1) {
     exitWithError(t('errorOnlyOneStatus'));
   }
   if (options.scheduled) warnScheduledAlias();
@@ -197,6 +205,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     options.pending ||
     options.confirmed ||
     options.reconciled ||
+    options.unreconcile ||
     options.scheduled;
 
   if (!hasChanges) {
@@ -218,14 +227,12 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   if (toAccountId !== undefined && existing.tipo !== 't') {
     exitWithError(t('errorToAccountOnlyTransfersUpdate'));
   }
+  const isCard = options.unreconcile === true && (await checkUnreconcile(entryId, existing)).isCard;
   const todos = resolveSeriesScope(entryId, existing, options.scope, {
     thisOnlyWarning: t('warningSeriesThisOnlyUpdate', entryId, String(existing.parcela)),
     detachedOccurrence: t('errorDetachedSeriesUpdate', entryId, String(existing.parcela)),
   });
-  const choice = buildEntryStatus(
-    { pending: unconfirm, confirmed: options.confirmed, reconciled: options.reconciled },
-    { existing }
-  );
+  const choice = buildEntryStatus(flags, { existing, isCard });
   const report = await prepareWriteReport(
     options.json,
     () => loadAccountSymbol(accountId ?? existing.conta),
@@ -320,6 +327,8 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   if (choice.explicit) payload.conciliado = choice.conciliado;
   if (choice.effective === 'clear') {
     clearEffective(payload, ['dataEfetiva', 'valorEfetivo']);
+    // The web saves an unreconciled card purchase planned at its value (mdb.js, It).
+    if (isCard) payload.valorPrevisto = payload.valor;
   } else if (choice.effective === 'keep') {
     keepUnconfirmed(payload, existing, ['dataEfetiva', 'valorEfetivo']);
     // Moving a scheduled occurrence moves its schedule along with it (what
@@ -331,7 +340,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   if (accountId !== undefined) {
     await moveEntry(payload, existing, accountId, {
       date: options.date,
-      flags: { pending: unconfirm, confirmed: options.confirmed, reconciled: options.reconciled },
+      flags,
     });
   }
   // todos: true is the web app's "Neste e em todos na sequência": the server

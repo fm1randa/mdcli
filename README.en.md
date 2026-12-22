@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 1f4b07e (base: 1f4b07e58abfe3c8ea10eb520c01eee771c3ebc5; readme-blob: cc354d31c44703b1971ca0fabba9cc724505a83f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ b621917 (base: b621917429f194a7d11dba19ef8c5682d6b3ad74; readme-blob: 24f06f0831fa05c7a88d4bd5e874353967eb3e68); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -391,6 +391,13 @@ mdcli entries update 12345 --tags food --notes "Ajustado"
 # Turn a confirmed entry back into a pending one (clears the effective date
 # and value); --confirmed confirms it again, --reconciled reconciles it
 mdcli entries update 12345 --pending
+
+# Undo a wrong reconciliation, like turning Conciliado off in the web: the entry
+# goes back to confirmed, with its effective date and value (a card purchase goes
+# back to unreconciled). Refuses an entry that is not reconciled; in a series,
+# --scope applies. If the import links the bank transaction to the same entry
+# again, run entries import run with --auto-link never
+mdcli entries update 12345 --unreconcile
 
 # Update a transfer from either half of the pair - both halves move together.
 # A transfer cannot be turned into an expense or an income, and a plain entry
@@ -794,7 +801,7 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | Create installments (`--installments`, `--per-installment`, `--first-installment`) | Done |
 | Create transfer (`-T transfer --to-account`) | Done |
 | Link the transfer to a savings goal (`--savings-goal`) and dry run (`--dry-run`) | Done |
-| Status on create/update (`-p/--pending`, `--confirmed`, `-r/--reconciled` on update) | Done |
+| Status on create/update (`-p/--pending`, `--confirmed`, `-r/--reconciled` and `--unreconcile` on update) | Done |
 | Credit card purchase on a chosen invoice (`--invoice`) | Done |
 | Update | Done |
 | Update/delete a series occurrence (`--scope this\|following`) | Done |

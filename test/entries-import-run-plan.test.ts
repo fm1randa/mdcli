@@ -196,7 +196,7 @@ describe('entries import run --plan --dry-run', () => {
       ],
     });
 
-    expect(stderr).toContain('aaaa1111: entry 4242 already records it (linked automatically). Use conciliate, or skip it.');
+    expect(stderr).toContain('aaaa1111: entry 4242 already records it (linked automatically). Use conciliate, skip it, or run with --auto-link never if the link is wrong.');
     expect(stderr).toContain('bbbb2222: 2 entries may match it (5252, 5151), none linked automatically. Say which one with "entry".');
     expect(stderr).toContain('cccc3333: entry 4242 is not a candidate (candidates: 6161).');
     expect(stderr).toContain('dddd4444: no entry matches it, so there is nothing to link.');

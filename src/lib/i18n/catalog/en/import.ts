@@ -235,7 +235,7 @@ export const enImport: typeof SectionType = {
   errorSelectedTwice: (label, first, second) =>
     `${label}: selected twice (${first} and ${second}).`,
   errorEntryAlreadyRecords: (id) =>
-    `entry ${id} already records it (linked automatically). Use conciliate, or skip it.`,
+    `entry ${id} already records it (linked automatically). Use conciliate, skip it, or run with --auto-link never if the link is wrong.`,
   errorEntryNotCandidate: (entryId, known, search) =>
     `entry ${entryId} is not a candidate (${known}). ${search}`,
   importSearchWindowUsed: (from, to) =>

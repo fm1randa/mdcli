@@ -18,6 +18,8 @@ export const enEntriesUpdateDelete: typeof SectionType = {
   entriesUpdateConfirmedOption: () =>
     'Set as confirmed, not reconciled (confirms a pending or scheduled entry)',
   entriesUpdateReconciledOption: () => 'Set as reconciled',
+  entriesUpdateUnreconcileOption: () =>
+    'Undo the reconciliation of a reconciled entry: it goes back to confirmed (a card purchase, to unreconciled)',
   entriesFilterAccountOption: () =>
     'Account ID(s), alias(es), or exact name(s) (case-insensitive), comma-separated; defaults to every active account, cards included',
   entriesFilterFromOption: () =>
