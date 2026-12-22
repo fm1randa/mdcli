@@ -66,3 +66,24 @@ describe('entries update sends transferencia as the web app saves it', () => {
     expect(sentTransferFlag()).toBe(true);
   });
 });
+
+describe('entries update on an invoice payment', () => {
+  // Real use (2026-12-21): the ordinary payload made the API answer 400
+  // "Erro inesperado" on every payment. The web saves a payment as a transfer.
+  test('a date change is saved as a transfer from the paying account to the card', async () => {
+    serveEntry(api, { ...invoicePayment, valor: 100, conta: 201, contaT: 202, valorT: -100, dataPrevista: '2027-01-16', data: '2027-01-16' });
+
+    const result = await runCli(['entries', 'update', '70', '-D', '2026-12-16'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    const [request] = mutations(api);
+    expect(request?.body).toMatchObject({
+      transferencia: true,
+      contaOrigem: 202,
+      contaDestino: 201,
+      valor: -100,
+      valorT: 100,
+      dataPrevista: '2026-12-16',
+    });
+  });
+});
