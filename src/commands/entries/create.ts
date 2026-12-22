@@ -245,8 +245,9 @@ function describeSchedule(schedule: Schedule, symbol: string): string {
     const timesLabel = agenda.quantidade === -1 ? t('scheduleInfinite') : t('scheduleTimes', agenda.quantidade);
     return `${every}, ${timesLabel}`;
   }
-  const first = parcelas[0].valor;
-  const rest = parcelas[parcelas.length - 1].valor;
+  const [firstInstallment, ...laterInstallments] = parcelas;
+  const first = firstInstallment.valor;
+  const rest = (laterInstallments.at(-1) ?? firstInstallment).valor;
   const split = first === rest
     ? `${parcelas.length}x ${formatCurrency(rest, symbol)}`
     : `1x ${formatCurrency(first, symbol)} + ${parcelas.length - 1}x ${formatCurrency(rest, symbol)}`;

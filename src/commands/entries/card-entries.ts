@@ -120,19 +120,21 @@ export async function fetchListEntries(
   // A year on two cards is 24 invoices: fetch them a few at a time instead of
   // one after the other (Maintenance 2026-10-21). Results come back in card
   // and due-date order, so the dedupe below keeps the same entry as before.
-  const dueDates = await mapConcurrent(cards, INVOICE_CONCURRENCY, (card) =>
-    dueDatesInRange(card, params.startDate, params.endDate)
+  const wanted = await mapConcurrent(cards, INVOICE_CONCURRENCY, async (card) =>
+    (await dueDatesInRange(card, params.startDate, params.endDate)).map((due) => ({ card, due }))
   );
-  const wanted = cards.flatMap((card, i) => dueDates[i].map((due) => ({ card, due })));
-  const reads = await mapConcurrent(wanted, INVOICE_CONCURRENCY, ({ card, due }) => readInvoice(card, due, policy));
+  const reads = await mapConcurrent(wanted.flat(), INVOICE_CONCURRENCY, async ({ card, due }) => ({
+    card,
+    due,
+    read: await readInvoice(card, due, policy),
+  }));
   const seen = new Set(withoutDupedInvoices.map((e) => String(e.id)));
   const fromInvoices: Entry[] = [];
   const failedInvoices: FailedInvoice[] = [];
-  wanted.forEach(({ card, due }, i) => {
-    const read = reads[i];
+  for (const { card, due, read } of reads) {
     if (!read.ok) {
       failedInvoices.push(read.failure);
-      return;
+      continue;
     }
     for (const item of read.invoice.lancamentos ?? []) {
       const entry = toEntry(item, card, due);
@@ -140,7 +142,7 @@ export async function fetchListEntries(
       seen.add(String(entry.id));
       fromInvoices.push(entry);
     }
-  });
+  }
   if (fromInvoices.length === 0) return { entries: withoutDupedInvoices, failedInvoices };
   const date = (e: Entry): string => (e.dataPrevista ?? e.data).slice(0, 10);
   const entries = [...withoutDupedInvoices, ...fromInvoices].sort((a, b) => date(a).localeCompare(date(b)));

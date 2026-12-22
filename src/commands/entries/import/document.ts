@@ -64,7 +64,8 @@ export type EntryGroup = readonly [number, number, ...number[]];
 
 /** `ids` as a group, or null when they are fewer than two. */
 export function entryGroup(ids: readonly number[]): EntryGroup | null {
-  return ids.length < 2 ? null : [ids[0], ids[1], ...ids.slice(2)];
+  const [first, second, ...rest] = ids;
+  return first === undefined || second === undefined ? null : [first, second, ...rest];
 }
 
 /**

@@ -17,7 +17,7 @@ export interface ScheduleOptions {
 export interface Schedule {
   agenda: CreateEntryAgenda;
   /** Only for installments: what each occurrence is worth and when it falls. */
-  parcelas?: CreateEntryInstallment[];
+  parcelas?: [CreateEntryInstallment, ...CreateEntryInstallment[]];
   /** The entry's valor: the series total for installments, else the value itself. */
   total: number;
 }
@@ -70,13 +70,12 @@ function parseCount(flag: string, value: string | undefined, min = 1): number | 
  * to cents, and the first one absorbs the rounding difference (100 in 3 is
  * 33.34 + 33.33 + 33.33). With perInstallment the value is each installment's.
  */
-function installmentValues(value: number, count: number, perInstallment: boolean): number[] {
+function installmentValues(value: number, count: number, perInstallment: boolean): [number, ...number[]] {
   const sign = value < 0 ? -1 : 1;
   const cents = toCents(value);
-  if (perInstallment) return Array.from({ length: count }, () => (sign * cents) / 100);
-  const each = Math.round(cents / count);
-  const first = cents - each * (count - 1);
-  return Array.from({ length: count }, (_, i) => (sign * (i === 0 ? first : each)) / 100);
+  const each = perInstallment ? cents : Math.round(cents / count);
+  const first = perInstallment ? cents : cents - each * (count - 1);
+  return [(sign * first) / 100, ...Array.from({ length: count - 1 }, () => (sign * each) / 100)];
 }
 
 /**
@@ -113,10 +112,11 @@ export function parseSchedule(options: ScheduleOptions, value: number, date: str
   }
   const intervalo = options.repeat ? parseInterval(options.repeat) : 'M';
   const values = installmentValues(value, installments, Boolean(options.perInstallment));
-  const parcelas = values.map((valor, i) => ({ valor, data: addInterval(date, i * frequencia, intervalo) }));
+  const installment = (valor: number, i: number): CreateEntryInstallment => ({ valor, data: addInterval(date, i * frequencia, intervalo) });
+  const [firstValue, ...laterValues] = values;
   return {
     agenda: { repeticao: 'p', intervalo, quantidade: installments, frequencia, inicial: inicial ?? 1 },
-    parcelas,
+    parcelas: [installment(firstValue, 0), ...laterValues.map((valor, i) => installment(valor, i + 1))],
     total: roundToCents(values.reduce((sum, v) => sum + v, 0)),
   };
 }

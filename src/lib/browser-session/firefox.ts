@@ -142,7 +142,8 @@ export function getFirefoxProfilePath(): string {
     throw error;
   }
 
-  if (profiles.length === 0) {
+  const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
+  if (defaultProfile === undefined) {
     throw new Error(t('errorNoFirefoxProfiles', profilesIniPath));
   }
 
@@ -158,8 +159,6 @@ export function getFirefoxProfilePath(): string {
       return installPath;
     }
   }
-
-  const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
 
   const profilePath = defaultProfile.isRelative
     ? join(firefoxDir, defaultProfile.path)

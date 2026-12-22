@@ -186,16 +186,19 @@ async function fillCandidates(
     (item) => card || (from !== null && to !== null && item.candidate.date >= from && item.candidate.date <= to),
   );
   const docs = documentNumbers(payload);
-  const banks = document.transactions.map((row, index) => ({
-    date: row.date,
-    value: row.value,
-    ndocumento: docs[index] ?? null,
-    integrationId: row.integrationId,
+  const banked = document.transactions.map((bankTransaction, index) => ({
+    bankTransaction,
+    bank: {
+      date: bankTransaction.date,
+      value: bankTransaction.value,
+      ndocumento: docs[index] ?? null,
+      integrationId: bankTransaction.integrationId,
+    },
   }));
-  const linked = automaticLinks(banks, existing, preferences.autoLink.value);
-  document.transactions.forEach((bankTransaction, index) => {
+  const linked = automaticLinks(banked.map(({ bank }) => bank), existing, preferences.autoLink.value);
+  banked.forEach(({ bankTransaction, bank }, index) => {
     const id = linked[index] ?? null;
-    const matched = candidatesFor(banks[index], existing, card);
+    const matched = candidatesFor(bank, existing, card);
     bankTransaction.candidates = matched
       .filter((item) => !item.reconciled || item.candidate.id === id)
       .map((item) => item.candidate);

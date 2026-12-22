@@ -172,7 +172,7 @@ function parseLine(
   if (match === null || pipe === null) {
     return t('importEditExpectedLine', where);
   }
-  const [, command, prefix, entryText, date, valueText, categoryText = ''] = match;
+  const [, command = '', prefix = '', entryText, date, valueText = '', categoryText = ''] = match;
   const action = SELECTION_ACTIONS.find((name) => name === command);
   if (action === undefined) return t('importEditUnknownCommand', where, command, SELECTION_ACTIONS.join(', '));
   const row = matchPrefix(bankTransactions, prefix, t('importEditPrefixFlag', where));
@@ -212,7 +212,9 @@ function parseLine(
     }
     if (new Set(ids).size !== ids.length) return t('importEditRepeatedEntry', id);
     const group = entryGroup(ids);
-    item.link = group === null ? { kind: 'one', entry: ids[0] } : { kind: 'group', entries: group };
+    const [entry] = ids;
+    if (group !== null) item.link = { kind: 'group', entries: group };
+    else if (entry !== undefined) item.link = { kind: 'one', entry };
   }
   return { row, item };
 }

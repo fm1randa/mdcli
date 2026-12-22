@@ -32,7 +32,7 @@ const STATUS_FLAGS: Record<string, number> = {
   scheduled: 8,
 };
 
-const TYPE_FLAGS: Record<string, number> = {
+const TYPE_FLAGS = {
   expense: 1,
   income: 2,
   'transfer-out': 4,

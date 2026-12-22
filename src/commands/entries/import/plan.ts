@@ -4,9 +4,9 @@ import { roundToCents, toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
 import { missingRequiredFields } from '../../../lib/required-entry-fields.js';
 import type { UsageSettings } from '../../../lib/usage-settings.js';
-import type { ExistingEntry, ImportCandidate } from './candidates.js';
+import type { ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
-import { emptyRun, failOnProblems, label, linkedIds, reference, type RunDocument } from './run-document.js';
+import { emptyRun, failOnProblems, label, linkedIds, reference, type LinkedGroup, type RunDocument } from './run-document.js';
 
 export interface RunSelection {
   /** Bank Transactions picked with --ids. They get `category`. */
@@ -109,7 +109,7 @@ export function planConciliate(
  */
 export function planConciliateGroup(
   row: BankTransactionRow,
-  entries: readonly ExistingEntry[],
+  entries: LinkedGroup,
   run: RunDocument,
   notes?: string,
 ): string | null {

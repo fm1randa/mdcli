@@ -32,7 +32,8 @@ export function matchPrefix(
 ): BankTransactionRow | string {
   const head = prefix.toLowerCase();
   const matches = bankTransactions.filter((row) => row.integrationId?.toLowerCase().startsWith(head) === true);
-  if (matches.length === 0) return unmatchedPrefix(prefix, flag);
+  const [match] = matches;
+  if (match === undefined) return unmatchedPrefix(prefix, flag);
   if (matches.length > 1) return t('importPrefixManyMatches', flag, prefix, matches.length);
-  return matches[0];
+  return match;
 }

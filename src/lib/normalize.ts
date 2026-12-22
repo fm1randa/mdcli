@@ -1,5 +1,5 @@
 import { parseInteger } from '../utils/parse.js';
-import type { CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, Entry, EntryRepetition, EntryStatus, CardInvoiceResponse, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
+import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, Entry, EntryRepetition, EntryStatus, CardInvoiceResponse, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
     d: 'expense',
@@ -24,36 +24,35 @@ export function isActiveAccount(account: { status: boolean; encerrada: boolean }
   return account.status && !account.encerrada;
 }
 
-export function normalizeAccounts(response: AccountsResponse): NormalizedAccount[] {
-  return response.items.map((acc) => ({
+export function normalizeAccount(acc: Account): NormalizedAccount {
+  return {
     id: acc.id,
     name: acc.nome,
     type: acc.tipo,
     bank: acc.banco?.nome ?? null,
     active: acc.status,
     closed: acc.encerrada,
-  }));
+  };
+}
+
+export function normalizeAccounts(response: AccountsResponse): NormalizedAccount[] {
+  return response.items.map(normalizeAccount);
 }
 
 /**
- * Accounts plus the card settings the web app's card form edits (md.js):
+ * An account plus the card settings the web app's card form edits (md.js):
  * limite, fechamento (closing, in days before the due date), contada (the
  * account that pays the invoice). No balance: for a card it is the Open
  * Finance statement figure (saldoUltimoExtrato), not what is owed.
  */
-export function normalizeCards(
-  response: AccountsResponse,
-): Omit<NormalizedCard, 'dueDay' | 'nextDueDate'>[] {
-  return normalizeAccounts(response).map((normalized, i) => {
-    const card = response.items[i];
-    return {
-      ...normalized,
-      limit: card.limite ?? null,
-      nextClosingDate: card.proximoFechamento?.slice(0, 10) ?? null,
-      closingDaysBeforeDue: card.fechamento ?? null,
-      paymentAccountId: card.contada ?? null,
-    };
-  });
+export function normalizeCard(card: Account): Omit<NormalizedCard, 'dueDay' | 'nextDueDate'> {
+  return {
+    ...normalizeAccount(card),
+    limit: card.limite ?? null,
+    nextClosingDate: card.proximoFechamento?.slice(0, 10) ?? null,
+    closingDaysBeforeDue: card.fechamento ?? null,
+    paymentAccountId: card.contada ?? null,
+  };
 }
 
 export function normalizeTags(response: TagsResponse): NormalizedTag[] {
@@ -87,7 +86,8 @@ export const ENTRY_STATUS_LABELS: Record<string, EntryStatus> = {
  * is in entries show --raw.
  */
 function mapEntryStatus(status: string | undefined): EntryStatus {
-  return status !== undefined && Object.hasOwn(ENTRY_STATUS_LABELS, status) ? ENTRY_STATUS_LABELS[status] : 'unknown';
+  const known = status !== undefined && Object.hasOwn(ENTRY_STATUS_LABELS, status) ? ENTRY_STATUS_LABELS[status] : undefined;
+  return known ?? 'unknown';
 }
 
 function mapEntryType(entry: Entry): NormalizedEntry['type'] {
@@ -174,10 +174,10 @@ export function normalizeCardEntries(response: CardInvoiceResponse): NormalizedC
 
 /** Remaining installments including the current one: "13/18" → 6. */
 function remainingFromInstallment(parcela: string | undefined): number {
-  const match = parcela?.match(/^(\d+)\/(\d+)$/);
-  if (!match) return 0;
-  const current = parseInteger(match[1]);
-  const total = parseInteger(match[2]);
+  const [, currentText, totalText] = parcela?.match(/^(\d+)\/(\d+)$/) ?? [];
+  if (currentText === undefined || totalText === undefined) return 0;
+  const current = parseInteger(currentText);
+  const total = parseInteger(totalText);
   if (current === undefined || total === undefined) return 0;
   return total - current + 1;
 }

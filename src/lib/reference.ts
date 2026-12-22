@@ -103,8 +103,10 @@ export function resolveReference<T extends AliasType>(
   const active = named.filter(isActiveRecord);
   const candidates = active.length > 0 || use === 'write' ? active : named;
   if (candidates.length > 1) return { kind: 'ambiguous', ids: candidates.map((record) => record.id) };
-  if (candidates.length === 1) return { kind: 'resolved', record: candidates[0] };
-  return named.length > 0 ? { kind: 'inactive', record: named[0] } : { kind: 'unknown' };
+  const [record] = candidates;
+  if (record !== undefined) return { kind: 'resolved', record };
+  const [inactive] = named;
+  return inactive === undefined ? { kind: 'unknown' } : { kind: 'inactive', record: inactive };
 }
 
 /** The one message for each refusal, naming the command that lists the registry. */

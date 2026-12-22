@@ -19,10 +19,10 @@ export async function fetchPublicApiKey(): Promise<string | undefined> {
 
 export function extractUidFromJwt(token: string): string | null {
   try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
+    const [, body, signature, extra] = token.split('.');
+    if (body === undefined || signature === undefined || extra !== undefined) return null;
 
-    const payload: unknown = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf-8'));
+    const payload: unknown = JSON.parse(Buffer.from(body, 'base64').toString('utf-8'));
     const uids = typeof payload === 'object' && payload !== null && 'uids' in payload ? payload.uids : undefined;
     return uids ? String(uids) : null;
   } catch {
