@@ -14,6 +14,8 @@ export interface EntryStatusFlags {
   confirmed?: boolean;
   /** -r/--reconciled (update): Confirmado and Conciliado on. */
   reconciled?: boolean;
+  /** --unreconcile (update): Conciliado off on a reconciled entry, Confirmado as the form leaves it. */
+  unreconcile?: boolean;
 }
 
 export interface EntryStatusChoice {
@@ -29,7 +31,8 @@ type StatusRequest =
   | { request: 'default' }
   | { request: 'pending' }
   | { request: 'confirmed' }
-  | { request: 'reconciled' };
+  | { request: 'reconciled' }
+  | { request: 'unreconcile' };
 
 /**
  * The phase a save is in. Card create is its own phase: Confirmado stays on,
@@ -42,11 +45,11 @@ type EntryPhase =
   | { phase: 'unconfirmed'; effective: 'clear' | 'keep'; explicit: boolean }
   | { phase: 'card-unreconciled'; explicit: boolean };
 
-const REQUEST_FLAGS = ['pending', 'confirmed', 'reconciled'] as const;
+const REQUEST_FLAGS = ['pending', 'confirmed', 'reconciled', 'unreconcile'] as const;
 
 /**
- * The one request the flags name. Pending, confirmed, and reconciled cannot
- * be combined: the first match used to win and drop the others.
+ * The one request the flags name. Two status flags cannot be combined: the
+ * first match used to win and drop the others.
  */
 export function statusRequest(flags: EntryStatusFlags): StatusRequest {
   const chosen = REQUEST_FLAGS.filter((name) => flags[name] === true);
@@ -56,6 +59,7 @@ export function statusRequest(flags: EntryStatusFlags): StatusRequest {
   if (chosen[0] === 'pending') return { request: 'pending' };
   if (chosen[0] === 'confirmed') return { request: 'confirmed' };
   if (chosen[0] === 'reconciled') return { request: 'reconciled' };
+  if (chosen[0] === 'unreconcile') return { request: 'unreconcile' };
   return { request: 'default' };
 }
 
@@ -67,6 +71,7 @@ function explicitRequest(request: StatusRequest): boolean {
 function transitionEntryPhase(
   request: StatusRequest,
   existing: Pick<Entry, 'status' | 'conciliado'> | undefined,
+  isCard: boolean,
 ): EntryPhase {
   const explicit = explicitRequest(request);
   switch (request.request) {
@@ -76,6 +81,10 @@ function transitionEntryPhase(
       return { phase: 'confirmed', explicit };
     case 'reconciled':
       return { phase: 'reconciled', explicit };
+    case 'unreconcile':
+      // Turning Conciliado off leaves Confirmado on, except on a card, where
+      // both are the same bit (mdb.js, the form's k()).
+      return isCard ? { phase: 'unconfirmed', effective: 'clear', explicit } : { phase: 'confirmed', explicit };
     case 'default':
       if (!existing) return { phase: 'reconciled', explicit };
       if (existing.status === 'agendado' || existing.status === 'pendente') {
@@ -122,6 +131,7 @@ function choiceForPhase(phase: EntryPhase): EntryStatusChoice {
  *   --confirmed do not apply to it.
  * - update (`existing`): without a flag the entry keeps its status, and an
  *   unconfirmed one (pendente/agendado) keeps its empty effective fields.
+ *   `isCard` only changes what --unreconcile means.
  */
 export function buildEntryStatus(
   flags: EntryStatusFlags,
@@ -132,5 +142,5 @@ export function buildEntryStatus(
     const request = statusRequest(flags);
     return choiceForPhase({ phase: 'card-unreconciled', explicit: explicitRequest(request) });
   }
-  return choiceForPhase(transitionEntryPhase(statusRequest(flags), existing));
+  return choiceForPhase(transitionEntryPhase(statusRequest(flags), existing, context.isCard === true));
 }

@@ -194,7 +194,7 @@ describe('entries update status flags', () => {
     const result = await runCli(['entries', 'update', '481', '-p', '--confirmed'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('only one of --pending, --confirmed and --reconciled');
+    expect(result.output).toContain('only one of --pending, --confirmed, --reconciled and --unreconcile');
     expect(mutations(api)).toHaveLength(0);
   });
 });

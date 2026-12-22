@@ -124,7 +124,7 @@ async function moveToCard(
   // planned date (sf, L).
   const purchaseDate = day(date ?? (fromCard ? existing.data : existing.dataEfetiva ?? existing.dataPrevista));
   // A card has only Conciliado: G sets confirmado = conciliado.
-  const { confirmado, conciliado } = cardMoveFlags(existing.conciliado === true);
+  const { confirmado, conciliado } = cardMoveFlags(existing.conciliado === true && request.request !== 'unreconcile');
   payload.status = { confirmado, conciliado };
   payload.conciliado = conciliado;
   payload.data = purchaseDate;

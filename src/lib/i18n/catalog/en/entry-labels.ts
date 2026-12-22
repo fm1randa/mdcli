@@ -88,7 +88,11 @@ export const enEntryLabels: typeof SectionType = {
     `Category "${name}" (${id}) only classifies transfers, and entry ${entryId} is not a transfer. ` +
     "Use -c with a category of the entry's type (see: mdcli categories list --active).",
   entryUpdated: () => 'Entry updated successfully!',
-  errorOnlyOneStatus: () => 'Use only one of --pending, --confirmed and --reconciled.',
+  errorOnlyOneStatus: () => 'Use only one of --pending, --confirmed, --reconciled and --unreconcile.',
+  errorNotReconciled: (id) =>
+    `Entry ${id} is not reconciled, so there is no reconciliation to undo. Nothing was changed.`,
+  errorUnreconcileCardTransfer: (id) =>
+    `Entry ${id} is a transfer out of a credit card: undo its reconciliation in the web app.`,
   errorNoEntryChanges: () =>
     'No changes specified. Use options like --description, --value, --date, etc.',
   errorClosedInvoiceAccount: (id) =>

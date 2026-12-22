@@ -127,7 +127,7 @@ export const ptBREntriesImportOutput = {
   errorSelectedTwice: (label: string, first: string, second: string) =>
     `${label}: selecionado duas vezes (${first} e ${second}).`,
   errorEntryAlreadyRecords: (id: number) =>
-    `o lançamento ${id} já o registra (vinculado automaticamente). Use conciliate, ou pule-o.`,
+    `o lançamento ${id} já o registra (vinculado automaticamente). Use conciliate, pule-o, ou rode com --auto-link never se o vínculo está errado.`,
   errorNoEntryMatches: () =>
     'nenhum lançamento corresponde, então não há o que vincular.',
   errorEntriesMayMatch: (count: number, ids: string, hint: string) =>

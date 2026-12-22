@@ -693,6 +693,8 @@ step "cli entries update tipo e categoria divergentes (mock)" expect_fail 'is an
 step "cli entries update estorno: tipo manda no sinal e no estorno (mock)" expect_json 'd.tipo === "r" && d.valor === 1700 && d.valorEfetivo === 1700 && d.estorno === false' entries update 71 -T income -c 20 -v 1700 --json
 step "cli entries update -p volta a pendente (mock)" expect_json 'd.status === "pendente" && d.conciliado === false && d.dataEfetiva === null' entries update 70 -p --json
 step "cli entries update -p texto (mock)" expect_ok 'Status: Pending' entries update 70 -p
+step "cli entries update --unreconcile (mock)" expect_json 'd.status === "confirmado" && d.conciliado === false && d.dataEfetiva === "2026-01-14"' entries update 70 --unreconcile --json
+step "cli entries update --unreconcile não conciliado (mock)" expect_fail 'Entry 80 is not reconciled' entries update 80 --unreconcile
 step "cli entries update parcela (mock)"     expect_ok 'Entry updated' entries update 60 -d "Notebook (2/6)"
 step "cli entries update parcela --json (mock)" expect_json 'd.id === 60 && d.descricao === "Notebook (2/6)"' entries update 60 -d "Notebook (2/6)" --json
 step "cli entries update transferência (mock)" expect_ok 'Entry updated' entries update 50 -d "Poupança mensal" -v 1200

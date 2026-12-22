@@ -83,6 +83,7 @@ entriesCommand
   .option('-p, --pending', t('entriesUpdatePendingOption'))
   .option('--confirmed', t('entriesUpdateConfirmedOption'))
   .option('-r, --reconciled', t('entriesUpdateReconciledOption'))
+  .option('--unreconcile', t('entriesUpdateUnreconcileOption'))
   .addOption(new Option('-S, --scheduled', t('entriesScheduledAliasOption')).hideHelp())
   .addOption(scopeOption(t('scopeVerbChange')))
   .option('--json', t('jsonOption'))
