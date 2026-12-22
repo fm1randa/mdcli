@@ -91,7 +91,11 @@ export const ptBREntryLabels = {
     `A categoria "${name}" (${id}) só classifica transferências, e o lançamento ${entryId} não é uma transferência. ` +
     "Use -c com uma categoria do tipo do lançamento (veja: mdcli categories list --active).",
   entryUpdated: () => 'Lançamento atualizado com sucesso!',
-  errorOnlyOneStatus: () => 'Use apenas uma das opções --pending, --confirmed e --reconciled.',
+  errorOnlyOneStatus: () => 'Use apenas uma das opções --pending, --confirmed, --reconciled e --unreconcile.',
+  errorNotReconciled: (id: number) =>
+    `O lançamento ${id} não está conciliado, então não há conciliação a desfazer. Nada foi alterado.`,
+  errorUnreconcileCardTransfer: (id: number) =>
+    `O lançamento ${id} é uma transferência que sai de um cartão de crédito: desfaça a conciliação no app web.`,
   errorNoEntryChanges: () =>
     'Nenhuma alteração informada. Use opções como --description, --value, --date, etc.',
   errorClosedInvoiceAccount: (id: number) =>

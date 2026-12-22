@@ -82,7 +82,7 @@ describe('entries update --pending (and its old name --scheduled)', () => {
     const result = await runCli(['entries', 'update', '70', '-S', '--confirmed'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('only one of --pending, --confirmed and --reconciled');
+    expect(result.output).toContain('only one of --pending, --confirmed, --reconciled and --unreconcile');
     expect(api.requests).toHaveLength(0);
   });
 });

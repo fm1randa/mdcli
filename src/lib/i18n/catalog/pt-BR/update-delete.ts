@@ -16,6 +16,8 @@ export const ptBREntriesUpdateDelete = {
   entriesUpdateConfirmedOption: () =>
     'Definir como confirmado, não conciliado (confirma um lançamento pendente ou agendado)',
   entriesUpdateReconciledOption: () => 'Definir como conciliado',
+  entriesUpdateUnreconcileOption: () =>
+    'Desfazer a conciliação de um lançamento conciliado: ele volta a confirmado (uma compra no cartão, a não conciliada)',
   entriesFilterAccountOption: () =>
     'ID(s) da(s) conta(s), alias(es) ou nome(s) exato(s) (sem diferenciar maiúsculas/minúsculas), separados por vírgula; padrão: todas as contas ativas, cartões incluídos',
   entriesFilterFromOption: () =>
