@@ -320,14 +320,16 @@ describe('entries import: an invoice payment (#454)', () => {
     expect(imported()).toEqual([PAYMENT_BODY]);
   });
 
-  test('the written sign decides: a payment flipped to money in from the card is refused, and nothing is written', async () => {
-    mockStatement(api, [PIX]);
-    const plan = planFile({ id: 'dddd4444', action: 'import', category: 31, value: 300, transferAccount: 202 });
+  test.each([
+    ['money in from the card, by the written sign', -300, 300, 'dddd4444: with a credit card, the import only writes an invoice payment'],
+    ['a zero value, which is not money in', 0, undefined, 'dddd4444: the value is zero.'],
+  ])('refuses %s, and nothing is written', async (_case, valor, value, message) => {
+    mockStatement(api, [{ ...PIX, valor }]);
 
-    const result = await cli(['run', '--plan', plan, '--yes', '--json']);
+    const result = await cli(['run', '--plan', planFile({ id: 'dddd4444', action: 'import', category: 31, value, transferAccount: 202 }), '--yes', '--json']);
 
     expect(result.exitCode).toBe(1);
-    expect(JSON.parse(result.stderr).error).toContain('dddd4444: with a credit card, the import only writes an invoice payment');
+    expect(JSON.parse(result.stderr).error).toContain(message);
     expect(mutations(api)).toHaveLength(0);
   });
 
