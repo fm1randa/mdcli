@@ -51,6 +51,12 @@ interface CapturedHeaders {
   mduid: string;
 }
 
+/** The visible login: waiting until the page sends the session headers or the browser closes. */
+type LoginCapture =
+  | { kind: 'waiting' }
+  | { kind: 'captured'; headers: CapturedHeaders }
+  | { kind: 'disconnected' };
+
 function extractTokenFromAuth(authorization: string): string {
   return authorization.replace(/^Bearer\s+/i, '');
 }
@@ -80,21 +86,19 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
     })
   );
 
-  let browserDisconnected = false;
+  const login: { state: LoginCapture } = { state: { kind: 'waiting' } };
   browser.on('disconnected', () => {
-    browserDisconnected = true;
+    if (login.state.kind === 'waiting') login.state = { kind: 'disconnected' };
   });
 
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
 
-  let capturedHeaders: CapturedHeaders | null = null;
-
   // Listen on the whole context: the authenticated traffic often happens in
   // another tab (new tab, popup, a page opened via CDP), not the first page.
   setupAuthCapture(context, (headers) => {
-    if (capturedHeaders) return;
-    capturedHeaders = headers;
+    if (login.state.kind === 'captured') return;
+    login.state = { kind: 'captured', headers };
     console.log(t('authHeadersCaptured'));
   });
 
@@ -102,8 +106,8 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
 
   console.log(t('authBrowserOpened'));
 
-  while (!capturedHeaders) {
-    if (browserDisconnected) {
+  while (login.state.kind !== 'captured') {
+    if (login.state.kind === 'disconnected') {
       throw new Error(t('errorBrowserClosedEarly'));
     }
     await new Promise((resolve) => setTimeout(resolve, AUTH_POLL_INTERVAL_MS));
@@ -111,7 +115,7 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
 
   await browser.close();
 
-  const result: CapturedHeaders = capturedHeaders;
+  const result = login.state.headers;
 
   const auth: AuthConfig = {
     apiKey: result.mdapikey,

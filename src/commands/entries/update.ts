@@ -75,9 +75,10 @@ async function resolveEntryType(
   if (
     (requestedType === 'd' || requestedType === 'r') &&
     !hasReplacementCategory &&
-    existing.categoria !== undefined
+    existing.categoria !== undefined &&
+    existing.categoria !== null
   ) {
-    const current = existing.categoria !== undefined && existing.categoria !== null ? await findCategory(existing.categoria) : null;
+    const current = await findCategory(existing.categoria);
     if (current !== null && current.tipo !== requestedType) {
       exitWithError(describeCategoryTypeMismatch(current, requestedType));
     }

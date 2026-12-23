@@ -30,7 +30,7 @@ export function createCardPurchase(body: Body): CreateEntryResponse {
   const valor = parcelas ? parcelas[0].valor : requiredNumber(body.valor, 'valor');
   // A purchase has no effective date but is not pending: it sits on the invoice.
   const { dataEfetiva: _effective, ...purchase } = createdEntry(body, mockEntryId(id));
-  SEEDED_ENTRIES[id] = { ...purchase, status: 'confirmado', valor, lembrete: 0, tags: numberArray(body.tags), observacoes: String(body.observacoes ?? '') };
+  SEEDED_ENTRIES[id] = { ...purchase, dataPrevista: purchase.dataPrevista ?? '', status: 'confirmado', valor, lembrete: 0, tags: numberArray(body.tags), observacoes: String(body.observacoes ?? '') };
   cardPurchases.push({
     id,
     conta: requiredId(body.conta, 'conta'),

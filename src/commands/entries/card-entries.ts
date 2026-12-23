@@ -1,7 +1,7 @@
 import { fetchAllEntries, fetchCardInvoice, isCreditCard, loadSessionPreferences } from '../../lib/api.js';
 import { t } from '../../lib/i18n/index.js';
 import { shiftDueDate } from '../../lib/dates.js';
-import type { Account, CardInvoiceEntry, CardInvoiceResponse, Entry } from '../../types/index.js';
+import type { Account, CardInvoiceEntry, CardInvoiceResponse, Entry, ListedEntry } from '../../types/index.js';
 import { asEntryId } from '../../lib/entry-id-brands.js';
 import type { CreatedEntryLookup } from './entry-id.js';
 import { cardDueAnchor } from './card-invoice.js';
@@ -71,7 +71,7 @@ function inMask(mask: number | undefined, bit: number): boolean {
   return mask === undefined || (mask & bit) !== 0;
 }
 
-function matchesFilters(entry: Entry, params: ListParams): boolean {
+function matchesFilters(entry: ListedEntry, params: ListParams): boolean {
   // The same bits the API filters the statement on (filters.ts), used
   // both for statement items and for invoice projections that stay.
   const status = statusBit(entry.status);
@@ -105,7 +105,7 @@ export async function fetchListEntries(
   params: ListParams,
   accounts: Account[],
   policy: InvoiceFailurePolicy,
-): Promise<{ entries: Entry[]; failedInvoices: FailedInvoice[] }> {
+): Promise<{ entries: ListedEntry[]; failedInvoices: FailedInvoice[] }> {
   await loadSessionPreferences(Promise.resolve(accounts));
   const listed = await fetchAllEntries(params);
   const cards = accounts.filter((a) => params.accountIds.includes(a.id) && isCreditCard(a));
@@ -145,7 +145,7 @@ export async function fetchListEntries(
     }
   }
   if (fromInvoices.length === 0) return { entries: withoutDupedInvoices, failedInvoices };
-  const date = (e: Entry): string => (e.dataPrevista ?? e.data).slice(0, 10);
+  const date = (e: ListedEntry): string => (e.dataPrevista ?? e.data).slice(0, 10);
   const entries = [...withoutDupedInvoices, ...fromInvoices].sort((a, b) => date(a).localeCompare(date(b)));
   return { entries, failedInvoices };
 }

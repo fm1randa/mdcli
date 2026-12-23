@@ -31,7 +31,7 @@ const MAX_CANDIDATE_PAGES = 200;
 
 interface ImportCandidatePage {
   list?: unknown;
-  meta?: { total?: unknown };
+  meta?: { total?: unknown } | null;
 }
 
 /**
@@ -48,7 +48,7 @@ export async function fetchImportCandidates(accountId: number, start: string, en
       contas: JSON.stringify({ ids: [accountId] }),
       list: JSON.stringify({ page, pageSize: CANDIDATE_PAGE_SIZE }),
     });
-    const response = await request<ImportCandidatePage>('GET', `/v2/lancamentos?${query.toString()}`);
+    const response = await request<ImportCandidatePage | null | undefined>('GET', `/v2/lancamentos?${query.toString()}`);
     const items: unknown[] = Array.isArray(response?.list) ? response.list : [];
     collected.push(...items);
     if (items.length === 0) return collected;

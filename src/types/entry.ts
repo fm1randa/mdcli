@@ -97,10 +97,21 @@ export interface Entry {
   fatura?: number;
 }
 
+/**
+ * A row of GET /v2/lancamentos. An invoice projection (projecaoFatura) comes
+ * without an ID, and a row may come without its planned date, where data is
+ * the date the CLI shows. GET /v1/lancamentos/:id answers a whole Entry.
+ */
+export type ListedEntry = Omit<Entry, 'id' | 'dataPrevista'> & {
+  id?: Entry['id'] | null;
+  dataPrevista?: string | null;
+};
+
 export interface EntriesResponse {
-  list: Entry[];
-  meta: {
-    total: number;
+  list: ListedEntry[];
+  /** Without a total, a page shorter than the requested size is the last one. */
+  meta?: {
+    total?: number;
     page: number;
     pageSize: number;
   };
@@ -251,7 +262,8 @@ export interface CreateEntryResponse {
   /** null: Confirmado is off (a pending or scheduled entry). */
   valorEfetivo: number | null;
   data: string;
-  dataPrevista: string;
+  /** The status line falls back to data without it. */
+  dataPrevista?: string | null;
   /** null: Confirmado is off (a pending or scheduled entry). */
   dataEfetiva: string | null;
   dataCriacao: string;

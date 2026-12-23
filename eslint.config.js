@@ -389,6 +389,12 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-non-null-assertion": "error" },
   },
   {
+    // A guard the types call impossible is dead, or the type hides what the API
+    // really sends: fix the type in src/types, never the guard (JAR-002, #480).
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    rules: { "@typescript-eslint/no-unnecessary-condition": "error" },
+  },
+  {
     ignores: ["node_modules", "dist"],
   }
 );

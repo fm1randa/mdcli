@@ -71,7 +71,7 @@ export interface Account {
   tipoLimite?: number;
   fechamento?: number;
   contada?: number;
-  proximoVencimento?: string;
+  proximoVencimento?: string | null;
   proximoFechamento?: string;
   finalidade?: number;
   temSenhaPdf?: boolean;

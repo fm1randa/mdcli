@@ -137,6 +137,15 @@ describe('entries update sets the sign and estorno from the type', () => {
 });
 
 describe('entries update refuses a type and a category that disagree', () => {
+  test('-T alone accepts an entry whose category is null and sends it back null', async () => {
+    serveEntry(api, { ...refund, categoria: null });
+
+    const result = await runCli(['entries', 'update', '70', '-T', 'expense'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(mutations(api)[0].body).toMatchObject({ categoria: null, tipo: 'd' });
+  });
+
   test('-T that disagrees with the current category exits before the PUT', async () => {
     const result = await runCli(['entries', 'update', '70', '-T', 'expense'], { home, api });
 
