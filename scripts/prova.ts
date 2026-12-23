@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { changesBehavior, parseDiff } from './behavior-change.js';
-import { diffAgainst, parseBase, parseValueFlag } from './git.js';
+import { DEFAULT_BASE, diffAgainst, parseRevisionFlag, parseValueFlag, repoRoot } from './git.js';
+import { classifyCheckout } from './risk.js';
 
 export interface ProvaStatus {
   present: boolean;
@@ -142,25 +143,65 @@ export function checkProva(body: string, diff: string): ProvaCheck {
   return { required, ok: !required || (status.web && status.before && status.after && unsourced.length === 0), status, unsourced };
 }
 
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+const HEADING = /^(#{2,6})\s+(.*)$/;
+const BLAST_RADIUS = /\b(?:raio de impacto|blast[ -]radius)\b/i;
+
+/**
+ * Whether the body has a heading that names the blast radius (`Raio de impacto` or `Blast radius`)
+ * with visible text under it, before the next heading of the same or a higher level (#481). A
+ * heading in a code block or an HTML comment is not a section.
+ */
+export function hasBlastRadius(body: string): boolean {
+  let inFence = false;
+  let sectionLevel: number | undefined;
+  for (const line of body.replace(HTML_COMMENT, '').split('\n')) {
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    const heading = inFence ? null : HEADING.exec(line);
+    if (heading) {
+      const level = heading[1].length;
+      if (BLAST_RADIUS.test(heading[2])) sectionLevel = level;
+      else if (sectionLevel !== undefined && level <= sectionLevel) sectionLevel = undefined;
+    } else if (sectionLevel !== undefined && line.trim() !== '') {
+      return true;
+    }
+  }
+  return false;
+}
+
 interface Options {
   base: string;
+  /** A caller-pinned `--base` fails when it does not resolve, as in scripts/risk.ts. */
+  explicitBase: boolean;
   diff?: string;
   bodyFile?: string;
 }
 
 function parseOptions(argv: string[]): Options {
-  const { base, rest } = parseBase(argv);
+  const { value: base, rest } = parseRevisionFlag(argv, '--base');
   const diff = parseValueFlag(rest, '--diff', 'a file');
   const bodyFile = parseValueFlag(diff.rest, '--body-file', 'a file');
   if (bodyFile.rest.length > 0) throw new Error(`unknown argument: ${bodyFile.rest[0]}`);
-  return { base, diff: diff.value, bodyFile: bodyFile.value };
+  return { base: base ?? DEFAULT_BASE, explicitBase: base !== undefined, diff: diff.value, bodyFile: bodyFile.value };
 }
 
 async function main(): Promise<void> {
   try {
     const options = parseOptions(process.argv.slice(2));
     const body = options.bodyFile ? readFileSync(options.bodyFile, 'utf8') : (process.env.PR_BODY ?? '');
-    const diff = options.diff ? readFileSync(options.diff, 'utf8') : await diffAgainst(options.base, { paths: ['src'] });
+    const diff = options.diff ? readFileSync(options.diff, 'utf8') : await diffAgainst(options.base);
+    // The classification type-checks src/ at the head and the base, so ask only when the answer matters.
+    const risk = hasBlastRadius(body)
+      ? undefined
+      : await classifyCheckout(diff, await repoRoot(), options.base, options.explicitBase);
+    if (risk?.risky) {
+      console.error('prova: this PR is risky and needs a filled "## Raio de impacto" (or "## Blast radius") section in the body.');
+      for (const reason of risk.reasons) console.error(`prova: risky because of ${reason.path} (${reason.topic}): ${reason.detail}`);
+      process.exitCode = 1;
+    }
     const check = checkProva(body, diff);
 
     if (!check.required) {

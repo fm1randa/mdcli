@@ -64,6 +64,8 @@ describe('gate scripts come from the base branch', () => {
   test('the prova workflow checks the base gate out in a worktree', () => {
     expectGateFromBase('prova.yml', 'prova.ts');
     expect(prepareStep('prova.yml')?.run ?? '').toContain('origin/main');
+    // It classifies the risk (#481), which needs typescript as in risco.yml.
+    expect(prepareStep('prova.yml')?.run ?? '').toContain('bun install --frozen-lockfile --cwd "$GATE_BASE"');
   });
 
   test('the docs gate runs from the base worktree, never from the pull request (#387)', () => {

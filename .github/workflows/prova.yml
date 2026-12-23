@@ -26,7 +26,11 @@ jobs:
         run: |
           git fetch --no-tags origin main
           git worktree add --detach "$GATE_BASE" origin/main
-      - name: Prova obrigatória em PR que muda src/
+          # The proof gate classifies the risk (#481), and the write surface it
+          # reads resolves names with the TypeScript checker (#357), so the base
+          # gate needs its own locked dependencies.
+          bun install --frozen-lockfile --cwd "$GATE_BASE"
+      - name: Prova em PR que muda src/ e raio de impacto em PR de risco
         env:
           GATE_BASE: ${{ runner.temp }}/gate
           PR_BODY: ${{ github.event.pull_request.body }}

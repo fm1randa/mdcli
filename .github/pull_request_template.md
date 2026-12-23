@@ -29,6 +29,14 @@ Closes #n
 - Reprodução antes:
 - Reprodução depois:
 
+## Raio de impacto
+
+<!-- Obrigatório quando `bun scripts/risk.ts` classifica o PR como de risco
+     (label `risco`): o que a mudança alcança, o que pode quebrar e o teste ou
+     passo do `verify.sh` que prova o fato de segurança (`/blast-radius`). O
+     check `prova` reprova o PR de risco sem texto aqui. Apague a seção se o PR
+     não é de risco. -->
+
 ## Prova
 
 <!-- Obrigatória quando o PR muda arquivos em `src/`. Rode os mesmos comandos
@@ -43,7 +51,10 @@ Closes #n
 <!-- Um PR que preserva comportamento não precisa provar falha na main. O
      check `fails-on-main` é dispensado quando o título começa com `refactor`,
      `test` ou `chore`, ou quando o corpo declara a isenção com um motivo:
-     `Fails-on-main: isento — <motivo>`. O summary do check repete o motivo. -->
+     `Fails-on-main: isento — <motivo>`, sozinha na linha. O título não basta
+     quando o diff muda os catálogos de texto (`src/lib/i18n/catalog/`) ou apaga
+     um teste (renomear conta): aí só vale a linha no corpo. O summary do check
+     repete o motivo. -->
 
 <!-- Paridade com a web (AGENTS.md, item 9): cite o trecho do bundle
      `$HOME/.mdcli-team/ref/mdb.js` que mostra o comportamento, ou escreva

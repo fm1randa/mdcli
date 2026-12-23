@@ -173,22 +173,29 @@ function parseOptions(argv: string[]): Options {
   return { base: value ?? DEFAULT_BASE, explicitBase: value !== undefined, diff: diff.value };
 }
 
+/** classifyRisk with the write surface of the checkout at `root` and of its base; scripts/prova.ts asks the same question. */
+export async function classifyCheckout(diff: string, root: string, base: string, explicitBase: boolean): Promise<RiskReport> {
+  // The write surface only reads src/ lines; deriving it type-checks src/ twice.
+  if (!parseDiff(diff).some((file) => file.path.startsWith('src/'))) return classifyRisk(diff, { writeFunctions: new Set() });
+  // A `--diff` run does not need the base to build the diff. When nobody
+  // pinned one and the checkout has no origin/main, keep the run working
+  // with the head surface instead of failing on the default base.
+  const hasBase = explicitBase || (await revisionExists(base, root));
+  let surface: WriteSurface = writeSurface(root);
+  if (hasBase) {
+    surface = mergeSurfaces(surface, await writeSurfaceAt(base, root));
+  } else {
+    console.error(`risk: ${base} does not resolve; classifying with the head write surface only`);
+  }
+  return classifyRisk(diff, { writeModules: surface.modules, writeFunctions: surface.functions });
+}
+
 async function main(): Promise<void> {
   try {
     const options = parseOptions(process.argv.slice(2));
     const root = await repoRoot();
     const diff = options.diff ? readFileSync(options.diff, 'utf8') : await diffAgainst(options.base, { cwd: root });
-    // A `--diff` run does not need the base to build the diff. When nobody
-    // pinned one and the checkout has no origin/main, keep the run working
-    // with the head surface instead of failing on the default base.
-    const hasBase = options.explicitBase || (await revisionExists(options.base, root));
-    let surface: WriteSurface = writeSurface(root);
-    if (hasBase) {
-      surface = mergeSurfaces(surface, await writeSurfaceAt(options.base, root));
-    } else {
-      console.error(`risk: ${options.base} does not resolve; classifying with the head write surface only`);
-    }
-    const report = classifyRisk(diff, { writeModules: surface.modules, writeFunctions: surface.functions });
+    const report = await classifyCheckout(diff, root, options.base, options.explicitBase);
     console.log(JSON.stringify(report, null, 2));
     if (report.risky) process.exitCode = 2;
   } catch (error) {

@@ -200,6 +200,14 @@ export function fileChangesBehavior(file: DiffFile, options: BehaviorOptions = {
   return file.hunks.some((hunk) => behaviorIndexes(hunk, options).size > 0);
 }
 
+/** The i18n catalogs, help included: the only files that hold the text the CLI shows. */
+const VISIBLE_TEXT = /^src\/lib\/i18n\/catalog\//;
+
+/** True when the diff changes text the CLI shows; a comment in a catalog is not text the user sees. */
+export function changesVisibleText(files: DiffFile[]): boolean {
+  return changesBehavior(files, { includes: (path) => VISIBLE_TEXT.test(path) });
+}
+
 /** True when any file matched by `includes` changes behavior. */
 export function changesBehavior(files: DiffFile[], scope: BehaviorScope): boolean {
   return files.some((file) => scope.includes(file.path) && fileChangesBehavior(file, scope));

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { changesBehavior, parseDiff, type DiffFile } from './behavior-change.js';
+import { changesVisibleText, parseDiff, type DiffFile } from './behavior-change.js';
 import { diffAgainst, parseBase, parseValueFlag } from './git.js';
 
 // Issue #387: #369 changed what `sync list` and `entries import list` print and
@@ -12,7 +12,6 @@ import { diffAgainst, parseBase, parseValueFlag } from './git.js';
 // index.ts) is not a change the user reads.
 
 const RELEASE_TITLE = /^chore\(release\)!?\s*:/i;
-const VISIBLE_TEXT = /^src\/lib\/i18n\/catalog\//;
 const DOC_FILES: readonly string[] = ['README.md', 'README.en.md', 'GLOSSARY.md'];
 const BODY_MARKER = /^docs:\s*isento\b(.*)$/i;
 const BODY_REASON = /^\s*(?:[—–-]|:)\s*(\S.*?)\s*$/;
@@ -57,8 +56,7 @@ function touchedDocs(files: readonly DiffFile[]): string[] {
 export function decideDocs(title: string, body: string, diff: string): DocsDecision {
   if (RELEASE_TITLE.test(title.trim())) return { kind: 'release' };
   const files = parseDiff(diff);
-  // A comment in a catalog is not text the user sees.
-  if (!changesBehavior(files, { includes: (path) => VISIBLE_TEXT.test(path) })) return { kind: 'no-visible-text' };
+  if (!changesVisibleText(files)) return { kind: 'no-visible-text' };
   const docs = touchedDocs(files);
   if (docs.length > 0) return { kind: 'documented', files: docs };
   const exemption = parseDocsExemption(body);
