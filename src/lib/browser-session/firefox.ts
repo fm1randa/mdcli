@@ -68,6 +68,8 @@ function parseFirefoxProfilesIni(iniPath: string): FirefoxProfile[] {
       case 'Default':
         currentProfile.isDefault = value === '1';
         break;
+      case undefined:
+        break;
     }
   }
 

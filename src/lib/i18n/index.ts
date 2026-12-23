@@ -17,8 +17,8 @@ const DEFAULT_LANGUAGE: Language = 'pt-BR';
 const CATALOGS: Partial<Record<Language, Catalog>> = {};
 
 const LOADERS: Record<Language, () => Catalog> = {
-  'pt-BR': () => requireModule('./i18n/pt-BR.js').ptBRCatalog,
-  en: () => requireModule('./i18n/en.js').enCatalog,
+  'pt-BR': () => requireModule('./i18n/pt-BR.js'),
+  en: () => requireModule('./i18n/en.js'),
 };
 
 function catalog(language: Language): Catalog {
