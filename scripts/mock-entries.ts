@@ -1,6 +1,6 @@
 // POST /v1/lancamentos, GET/PUT/DELETE /v1/lancamentos/:id and GET
 // /v2/lancamentos (the statement list) for scripts/mock-api.ts.
-import type { CreateEntryResponse, EntriesResponse } from '../src/types/index.js';
+import type { CreateEntryResponse } from '../src/types/index.js';
 import { parseId, parseInteger } from '../src/utils/parse.js';
 import { badRequest, json, notFound, readJsonBody } from './mock-http.js';
 import { checkCreatePayload, checkUpdateAccounts, createdEntry, mockEntryId, updatedEntry } from './mock-entry-payload.js';
@@ -39,8 +39,7 @@ export function entriesListRoute(url: URL, accountTipo: AccountTipo): Response {
     // they only show up in the card's invoices.
     return ids.includes(e.conta) && !isCard(accountTipo, e.conta) && date >= from && date <= to && (repetitionBit(e) & repetition) !== 0;
   });
-  const response: EntriesResponse = { list, meta: { total: list.length, page: 1, pageSize: 200 } };
-  return json<'GET /v2/lancamentos'>(response);
+  return json<'GET /v2/lancamentos'>({ list, meta: { total: list.length, page: 1, pageSize: 200 } });
 }
 
 export async function entriesRoute(req: Request, path: string, accountTipo: AccountTipo): Promise<Response> {

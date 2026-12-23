@@ -15,7 +15,7 @@ export interface BudgetGoalRow {
   realizarp: number;
   excedentec: number;
   excedentep: number;
-  categoria?: number;
+  categoria?: number | null;
   categoriaPai?: number | null;
   /** `d`, `r` or `i`. Any other code is ignored. */
   tipo: string;

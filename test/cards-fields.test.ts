@@ -136,6 +136,16 @@ describe('cards invoice --month', () => {
     expect(api.requests.at(-1)?.path).toBe('/v1/cartoes/202/fatura/2026-02-28');
   });
 
+  test('an invoice without lancamentos fails naming the request, instead of listing no items', async () => {
+    api.on('GET /v1/cartoes/202/fatura/2026-02-16', { vencimento: '2026-02-16', fechamento: '2026-02-08', valor: -10 });
+
+    const result = await runCli(['cards', 'invoice', '-a', '202', '--month', '2026-02', '--json'], { home, api });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('GET /v1/cartoes/202/fatura/2026-02-16 did not return lancamentos');
+  });
+
   for (const month of ['2026-00', '2026-13', '2026-1', '11/2026']) {
     test(`--month ${month} is refused before any API call`, async () => {
       const result = await runCli(['cards', 'invoice', '-a', '202', '--month', month], { home, api });

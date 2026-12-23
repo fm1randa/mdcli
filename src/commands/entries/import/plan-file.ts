@@ -152,9 +152,9 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
     report('must be an object.');
     return null;
   }
-  let failed = false;
+  const problems: string[] = [];
   const counted = (problem: string) => {
-    failed = true;
+    problems.push(problem);
     report(problem);
   };
   for (const key of Object.keys(row)) {
@@ -178,7 +178,7 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
   if (entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
   if (action !== 'conciliate' && entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
   if (action === 'import' && category === null) counted(t('errorPlanCategoryRequired'));
-  if (failed) return null;
+  if (problems.length > 0) return null;
   return {
     id: typeof id === 'string' ? id.trim() : null,
     action,

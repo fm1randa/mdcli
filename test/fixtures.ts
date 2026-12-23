@@ -1,5 +1,5 @@
 import type { EntriesPage } from './api-routes.js';
-import type { Account, AccountsResponse, CardInvoiceResponse, CategoriesResponse, FirstInvoiceResponse, Category, Currency, EntriesResponse, Entry, SavingsGoal, TagsResponse } from '../src/types/index.js';
+import type { Account, AccountsResponse, CardInvoiceResponse, CategoriesResponse, FirstInvoiceResponse, Category, Currency, Entry, SavingsGoal, TagsResponse } from '../src/types/index.js';
 import type { UsageSettings } from '../src/lib/usage-settings.js';
 
 const editable = { visivel: true, acoes: { editar: true, excluir: true } };
@@ -104,7 +104,7 @@ export const CATEGORIES_RESPONSE: CategoriesResponse = {
   ],
 };
 
-export const EMPTY_ENTRIES_RESPONSE: EntriesResponse = { list: [], meta: { total: 0, page: 1, pageSize: 200 } };
+export const EMPTY_ENTRIES_RESPONSE: EntriesPage = { list: [], meta: { total: 0, page: 1, pageSize: 200 } };
 
 /**
  * The usage settings the session carries as usuario.conta.config (the web's c.utilizacao), synthetic

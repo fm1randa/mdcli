@@ -1,4 +1,4 @@
-import type { EntriesResponse, EntriesParams, CreateEntryPayload, CreateEntryResponse, UpdateEntryPayload, UpdateTransferPayload, Entry } from '../../types/index.js';
+import type { EntriesResponse, EntriesParams, CreateEntryPayload, CreateEntryResponse, UpdateEntryPayload, UpdateTransferPayload, Entry, ListedEntry } from '../../types/index.js';
 import { setEntriesPreferences } from '../entries-preferences.js';
 import { t } from '../i18n/index.js';
 import { request } from './request.js';
@@ -12,8 +12,8 @@ const ENTRIES_PAGE_SIZE = 200;
 const MAX_ENTRIES_PAGES = 100;
 
 /** Fetches every page of entries matching the filters. */
-export async function fetchAllEntries(params: Omit<EntriesParams, 'page' | 'pageSize'>): Promise<Entry[]> {
-  const entries: Entry[] = [];
+export async function fetchAllEntries(params: Omit<EntriesParams, 'page' | 'pageSize'>): Promise<ListedEntry[]> {
+  const entries: ListedEntry[] = [];
   for (let page = 1; page <= MAX_ENTRIES_PAGES; page++) {
     const response = await fetchEntries({ ...params, page, pageSize: ENTRIES_PAGE_SIZE });
     entries.push(...response.list);

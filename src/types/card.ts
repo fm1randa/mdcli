@@ -65,7 +65,8 @@ interface CardInvoiceSummary {
 }
 
 export interface CardInvoiceResponse {
-  lancamentos: CardInvoiceEntry[];
+  /** Not guaranteed: every reader decides what an invoice without the list means. */
+  lancamentos?: CardInvoiceEntry[] | null;
   vencimento: string;
   fechamento: string;
   /** Bill total (same as resumo.totalFatura); not the sum of lancamentos when

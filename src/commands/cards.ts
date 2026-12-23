@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
-import { action } from '../utils/action.js';
+import { action, exitWithError } from '../utils/action.js';
 import { t } from '../lib/i18n/index.js';
 import { fetchAccounts, normalizeCard, isActiveAccount, isCreditCard, fetchCardInvoice, normalizeCardEntries, fetchCardFuture, normalizeCardInstallments } from '../lib/api.js';
 import { resolveCardOrExit } from './card-account.js';
@@ -121,7 +121,8 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
   const dueDate = options.month ? dueDateInMonth(options.month, anchor) : anchor;
 
   const invoiceResponse = await fetchCardInvoice(account.id, dueDate);
-  const entries = normalizeCardEntries(invoiceResponse);
+  if (!invoiceResponse.lancamentos) exitWithError(t('errorInvoiceNoLancamentos', account.id, dueDate));
+  const entries = normalizeCardEntries(invoiceResponse.lancamentos, invoiceResponse.vencimento);
   const summary = normalizeInvoiceSummary(invoiceResponse, account);
 
   // --json alone stays the bare array of items (option B, 2026-10-19);

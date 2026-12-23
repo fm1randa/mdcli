@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, SESSION_RESPONSE, type SessionResponse } from './fixtures.js';
-import type { EntriesResponse, Entry } from '../src/types/index.js';
+import type { Entry } from '../src/types/index.js';
+import type { EntriesPage } from './api-routes.js';
 
 // #283: the web reports (Totais por Categoria, Evolução, Comparação) send regime "ca" or "co" on
 // GET /v2/lancamentos, and only offer "co" under usuario.conta.config.visaoCompetencia
@@ -42,7 +43,7 @@ beforeEach(() => {
   api = startMockApi();
   api.on('GET /v1/cadastros/contas', ACCOUNTS_RESPONSE);
   api.on('GET /v1/cadastros/categorias', CATEGORIES_RESPONSE);
-  const response: EntriesResponse = { list: [SERVICE], meta: { total: 1, page: 1, pageSize: 200 } };
+  const response: EntriesPage = { list: [SERVICE], meta: { total: 1, page: 1, pageSize: 200 } };
   api.on('GET /v2/lancamentos', response);
   api.on('GET /v1/frontend/sessao', session(true));
   home = createHome(MANUAL_AUTH);

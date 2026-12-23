@@ -1,5 +1,5 @@
 import { parseInteger } from '../utils/parse.js';
-import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, Entry, EntryRepetition, EntryStatus, CardInvoiceResponse, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
+import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, ListedEntry, EntryRepetition, EntryStatus, CardInvoiceEntry, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
     d: 'expense',
@@ -91,7 +91,7 @@ function mapEntryStatus(status: string | undefined): EntryStatus {
   return known ?? 'unknown';
 }
 
-function mapEntryType(entry: Entry): NormalizedEntry['type'] {
+function mapEntryType(entry: ListedEntry): NormalizedEntry['type'] {
   // Invoice projections (faturas: true) have no tipo; treating them as expense
   // double-counts when the card is also in the filter. Flag them explicitly.
   if (entry.projecaoFatura != null) return 'invoice';
@@ -114,14 +114,14 @@ function mapRepetition(parcela: string | null | undefined): EntryRepetition {
  * comes last: the GET of a withdrawal's destination half may carry only
  * metaEconomiaOrigem.
  */
-function savingsGoalOf(entry: Entry): number | null {
+function savingsGoalOf(entry: ListedEntry): number | null {
   const outgoing = entry.valor < 0;
   const own = outgoing ? entry.metaEconomiaOrigem : entry.metaEconomiaDestino;
   const other = outgoing ? entry.metaEconomiaDestino : entry.metaEconomiaOrigem;
   return own || entry.metaEconomia || other || null;
 }
 
-export function normalizeEntry(entry: Entry): NormalizedEntry {
+export function normalizeEntry(entry: ListedEntry): NormalizedEntry {
   return {
     id: entry.id != null && entry.id !== '' ? entry.id : `invoice:${entry.projecaoFatura}`,
     description: entry.descricao,
@@ -146,7 +146,7 @@ export function normalizeEntry(entry: Entry): NormalizedEntry {
   };
 }
 
-export function normalizeEntries(entries: Entry[]): NormalizedEntry[] {
+export function normalizeEntries(entries: ListedEntry[]): NormalizedEntry[] {
   return entries.map(normalizeEntry);
 }
 
@@ -156,9 +156,9 @@ export function normalizeEntries(entries: Entry[]): NormalizedEntry[] {
  * 2026-10-19). dueDate (deprecated) repeats it for compatibility; purchaseDate is the
  * item's data (e.g. 2025-11-19 for an installment 12/18).
  */
-export function normalizeCardEntries(response: CardInvoiceResponse): NormalizedCardEntry[] {
-  return response.lancamentos.map((entry) => {
-    const dueDate = (entry.dataPrevista ?? response.vencimento).slice(0, 10);
+export function normalizeCardEntries(items: readonly CardInvoiceEntry[], vencimento: string): NormalizedCardEntry[] {
+  return items.map((entry) => {
+    const dueDate = (entry.dataPrevista ?? vencimento).slice(0, 10);
     return {
       id: entry.id,
       description: entry.descricao,

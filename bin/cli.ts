@@ -13,12 +13,12 @@ import { acceptedLanguages, refusedLanguageValue, stripLanguageFlag, t } from '.
 /** The short flags that take a value, read from the command tree so new
   options are covered without a second list. */
 function collectShortValueFlags(cmd: Command, flags: Set<string> = new Set()): Set<string> {
-  for (const opt of cmd.options ?? []) {
+  for (const opt of cmd.options) {
     if (!(opt.required || opt.optional)) continue;
     const short = opt.short?.replace(/^-/, '');
     if (short && short.length === 1) flags.add(short);
   }
-  for (const sub of cmd.commands ?? []) collectShortValueFlags(sub, flags);
+  for (const sub of cmd.commands) collectShortValueFlags(sub, flags);
   return flags;
 }
 
