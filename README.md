@@ -344,9 +344,14 @@ mdcli entries create --account <cardId> --description "Voo" --value 900 --catego
 mdcli entries create --account "Conta Teste" --description "Groceries" --value 150 --category food
 
 # Transferência entre duas contas (--account é a origem); a categoria padrão é
-# a categoria de transferência do sistema, como no app web. Transferências de ou
-# para um cartão de crédito, ou entre moedas, ainda não são suportadas.
+# a categoria de transferência do sistema, como no app web. Transferências que
+# saem de um cartão de crédito, ou entre moedas, ainda não são suportadas.
 mdcli entries create --account principal --type transfer --to-account conta --description "Reserva" --value 500
+
+# Pagamento de fatura: o cartão em --to-account. Como no app web, a categoria é a
+# de pagamento de cartão e a fatura é a do próximo vencimento a partir de --date.
+# Se o pagamento já está agendado no Meu Dinheiro, ele fica em dobro
+mdcli entries create --account principal --type transfer --to-account <cardId> --description "Fatura" --value 900
 
 # Transferência ligada a uma meta de economia ativa (ID): aporte quando a conta
 # de destino é da meta, resgate quando é a de origem. --dry-run mostra o
@@ -419,8 +424,8 @@ mdcli entries update 12345 --account conta --scope following
 # também bloqueia).
 mdcli entries update 12345 --account <cardId>
 # Transferência: --account muda a origem e --to-account o destino; as duas
-# contas têm de ser diferentes, e cartão de crédito ainda não é suportado (por
-# isso pagamento de fatura, que sempre envolve um cartão, só muda de conta na web)
+# contas têm de ser diferentes, e nenhuma pode ser cartão de crédito, nem antes nem
+# depois da mudança (o pagamento de fatura só muda de conta na web)
 mdcli entries update 12345 --to-account reserva
 
 # Exclui um lançamento
@@ -802,7 +807,7 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Criar (único) | Pronto |
 | Criar (recorrente, `--repeat`/`--frequency`/`--times`) | Pronto |
 | Criar parcelado (`--installments`, `--per-installment`, `--first-installment`) | Pronto |
-| Criar transferência (`-T transfer --to-account`) | Pronto |
+| Criar transferência ou pagamento de fatura (`-T transfer --to-account`) | Pronto |
 | Ligar a transferência a uma meta de economia (`--savings-goal`) e simular (`--dry-run`) | Pronto |
 | Status ao criar/atualizar (`-p/--pending`, `--confirmed`, `-r/--reconciled` e `--unreconcile` no update) | Pronto |
 | Compra no cartão de crédito em uma fatura escolhida (`--invoice`) | Pronto |

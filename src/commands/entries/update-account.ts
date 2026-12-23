@@ -35,8 +35,7 @@ function refuseUnselectableDestination(account: Account): void {
  * The accounts a transfer is saved with after --account (origin) and
  * --to-account (destination). The web app edits contaOrigem/contaDestino and
  * refuses the same account on both sides (mdb.js, validate `M`). Card and
- * cross-currency pairs are refused as in `entries create`, before and after
- * the change: moving one side of a card payment still carries invoice dates.
+ * cross-currency pairs are refused before and after the change.
  */
 export async function moveTransfer(
   entryId: number,
@@ -53,8 +52,8 @@ export async function moveTransfer(
   const get = await accountLookup();
   if (originId !== current.origin) refuseUnselectableDestination(get(originId));
   if (destinationId !== current.destination) refuseUnselectableDestination(get(destinationId));
-  checkTransferAccounts(get(current.origin), get(current.destination));
-  checkTransferAccounts(get(originId), get(destinationId));
+  checkTransferAccounts('update', get(current.origin), get(current.destination));
+  checkTransferAccounts('update', get(originId), get(destinationId));
   return { originId, destinationId };
 }
 
@@ -76,7 +75,7 @@ const day = (date: string): string => date.slice(0, 10);
  * is accepted and changes nothing else (other updates keep echoing the entry).
  */
 export async function moveEntry(payload: UpdateEntryPayload, existing: Entry, accountId: number, context: MoveContext): Promise<void> {
-  statusRequest(context.flags);
+  statusRequest(context.flags, 'update');
   payload.conta = accountId;
   if (accountId === existing.conta) return;
 
@@ -106,7 +105,7 @@ async function moveToCard(
   fromCard: boolean,
   { date, flags }: MoveContext
 ): Promise<void> {
-  const request = statusRequest(flags);
+  const request = statusRequest(flags, 'update');
   if (request.request === 'reconciled') {
     exitWithError(t('errorReconcileCardPurchase'));
   }
@@ -162,6 +161,8 @@ function moveOffCard(payload: UpdateEntryPayload, existing: Entry, { date, flags
   // confirmado/conciliado (sf, L); nconciliado opens unconfirmed.
   const confirmedOnCard = existing.status === 'confirmado' || existing.status === 'conciliado';
   const { confirmado, conciliado } = buildEntryStatus(flags, {
+    op: 'update',
+    isCard: false,
     existing: { status: confirmedOnCard ? existing.status : 'pendente', conciliado: existing.conciliado },
   });
   const formDate = day(date ?? existing.data);

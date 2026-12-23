@@ -14,3 +14,16 @@ export function signForType(tipo: string | undefined): 1 | -1 | 0 {
   if (tipo === 'p') return 0;
   return -1;
 }
+
+/**
+ * The type the sign of a value gives an expense or income. Zero is income, as in the web's import and
+ * savings forms (`valor < 0 ? "d" : "r"`, mdb.js 22057 and 47167).
+ */
+export function typeForSign(value: number): 'd' | 'r' {
+  return value < 0 ? 'd' : 'r';
+}
+
+/** A transfer (t) or an invoice payment (p): the web edits both as a transfer (mdb.js 46041). */
+export function isTransferLike(tipo: string | undefined): tipo is 't' | 'p' {
+  return tipo === 't' || tipo === 'p';
+}

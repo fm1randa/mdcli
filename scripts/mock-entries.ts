@@ -66,6 +66,11 @@ export async function entriesRoute(req: Request, path: string, accountTipo: Acco
       }
     }
 
+    // The web's form names the paid invoice on a transfer to a card (mdb.js 46109-46118, 46380-46385).
+    if (isCard(accountTipo, body.contaDestino) && (typeof body.dataPrevistaDestino !== 'string' || typeof body.dataCompetencia !== 'string')) {
+      return badRequest('a transfer to a card needs dataPrevistaDestino and dataCompetencia');
+    }
+
     const invalid = checkCreatePayload(body);
     if (invalid) return badRequest(invalid);
     const created: CreateEntryResponse = isCard(accountTipo, body.conta)

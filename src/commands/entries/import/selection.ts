@@ -16,7 +16,7 @@ import {
   type ImportRequirements,
 } from './plan.js';
 import { matchPrefix } from './prefix.js';
-import { cardTransferProblem } from './transfer.js';
+import { cardTransferProblem } from '../create-transfer.js';
 import { resolveEach } from './resolve-each.js';
 import type { ResolvedPlanItem, ResolvedSelection } from './resolved-selection.js';
 import { emptyRun, failOnProblems, label, reference, type RunDocument } from './run-document.js';
@@ -143,7 +143,10 @@ function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: Item
         return t('errorEntryAlreadyRecords', linked.id);
       }
       const value = item.value ?? row.value;
-      const problem = item.transferAccount === null || value === null ? null : cardTransferProblem(item.transferAccount, value);
+      // Money out to a card goes as any other outgoing transfer, with no invoice date and no plastico (`v()`, mdb.js 21039-21097).
+      const problem = item.transferAccount === null || value === null
+        ? null
+        : cardTransferProblem({ op: 'import', statementIsCard: options.required.isCard, other: item.transferAccount, value });
       if (problem !== null) return problem;
       return planImport(row, {
         category: item.category,

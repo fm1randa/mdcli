@@ -96,7 +96,7 @@ export async function resolveCardDueDate(account: Account, purchaseDate: string,
  * resolveCardDueDate, no invoice is read. For an installment series that
  * starts past installment 1, the date is moved to that installment first.
  */
-export async function formCardDueDate(card: Account, date: string, agenda?: EntryAgenda): Promise<string> {
+export async function formCardDueDate(card: Account, date: string, agenda?: Omit<EntryAgenda, 'primeiraData'>): Promise<string> {
   const from = agenda && agenda.quantidade > 1 && (agenda.inicial ?? 1) > 1 && isInterval(agenda.intervalo)
     ? addInterval(date, ((agenda.inicial ?? 1) - 1) * agenda.frequencia, agenda.intervalo)
     : date;

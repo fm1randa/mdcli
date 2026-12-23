@@ -74,8 +74,13 @@ export const ptBREntryLabels = {
   categoryTypeTransfer: () => 'uma transferência',
   errorTransferSameAccount: () =>
     'Uma transferência precisa de duas contas diferentes: --to-account aponta para a mesma conta que --account.',
-  errorTransferCreditCard: () =>
-    'Transferências de ou para uma conta de cartão de crédito ainda não são suportadas pela CLI. Use o app web.',
+  errorTransferFromCard: () =>
+    'Transferências que saem de um cartão de crédito ainda não são suportadas pela CLI: só o pagamento da fatura, com o cartão em --to-account. Use o app web.',
+  errorTransferMoveCard: () =>
+    'O entries update não muda as contas de uma transferência de ou para um cartão de crédito. ' +
+    'Para pagar uma fatura, crie o pagamento com: mdcli entries create -T transfer --to-account <cartão>. Para o resto, use o app web.',
+  errorCardPaymentCategory: (name: string, id: number) =>
+    `A categoria "${name}" (${id}) não se aplica a um pagamento para cartão de crédito. Tire o -c para usar a categoria de pagamento de cartão, como no app web.`,
   errorTransferDifferentCurrencies: () =>
     'Transferências entre contas em moedas diferentes ainda não são suportadas pela CLI. Use o app web.',
   errorNoTransferCategory: () =>

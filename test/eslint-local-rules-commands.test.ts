@@ -213,6 +213,29 @@ describe('local/no-type-sign-ternary', () => {
     expect(await localRules("declare const tipo: string;\nexport const sign = tipo === 'd' ? -1 : 1;", COMMAND)).toEqual([]);
     expect(await localRules("declare const ok: boolean;\nexport const label = ok ? 'yes' : 'no';", COMMAND)).toEqual([]);
   });
+
+  test.each([
+    ['the card invoice copy', "value > 0 ? 'r' : 'd'"],
+    ['the import copies', "value < 0 ? 'd' : 'r'"],
+    ['another test', "Math.sign(value) === -1 ? 'd' : 'r'"],
+    ['a third branch after it', "value < 0 ? 'd' : value > 0 ? 'r' : null"],
+    ['a third branch before it', "value === 0 ? null : value < 0 ? 'd' : 'r'"],
+    ['a cast', "value < 0 ? ('d' as const) : ('r' satisfies string)"],
+    ['a non-null assertion', "value < 0 ? 'd'! : 'r'"],
+    ['an angle-bracket cast', "value < 0 ? <const>'d' : 'r'"],
+    ['a template literal', "value < 0 ? `d` : `r`"],
+  ])('fires once on a ternary that gives the type, outside type.ts: %s', async (_case, expression) => {
+    const code = `declare const value: number;\nexport const tipo = ${expression};`;
+    const hits = async (path: string) => (await localRules(code, path)).filter((rule) => rule === 'local/no-type-sign-ternary');
+    expect(await hits(COMMAND)).toEqual(['local/no-type-sign-ternary']);
+    expect(await hits(TYPE)).toEqual([]);
+  });
+
+  test('does not fire on a ternary with only one of the types, or on typeForSign()', async () => {
+    expect(await localRules("declare const value: number;\nexport const tipo = value < 0 ? 'd' : 't';", COMMAND)).toEqual([]);
+    expect(await localRules("declare const value: number;\nexport const letter = value < 0 ? `d${value}` : 'r';", COMMAND)).toEqual([]);
+    expect(await localRules("import { typeForSign } from './type.js';\nexport const tipo = typeForSign(0);", COMMAND)).toEqual([]);
+  });
 });
 
 describe('local/no-short-option-equals', () => {

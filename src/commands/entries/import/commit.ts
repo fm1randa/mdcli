@@ -5,6 +5,7 @@ import {
 } from '../../../lib/api.js';
 import { addInterval, compareDates, nowMs } from '../../../lib/dates.js';
 import { t } from '../../../lib/i18n/index.js';
+import { typeForSign } from '../type.js';
 import type { ImportDocument } from './document.js';
 import type { RunDocument } from './run-document.js';
 import { asRecord, nonEmptyTextOrNull, textOrNull } from '../../../lib/payload.js';
@@ -183,7 +184,7 @@ function commitItems(input: CommitInput): CommitItem[] {
       categoria: item.categoryId,
       tags: item.tagIds,
       // The web sets the type by the sign, and again after a sign flip.
-      tipo: item.value < 0 ? 'd' : 'r',
+      tipo: typeForSign(item.value),
       confirmado: reconciled,
       conciliado: reconciled,
       // On any account, as the web: the bank's competence date, else its date.

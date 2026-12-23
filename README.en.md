@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 204423b (base: 204423b218ddd160f9d62abf564635c78951d2c5; readme-blob: ce8f7f6d7246f25ea6be6f36616e81c3dd74ee71); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 48eaacb (base: 48eaacb702e127e31309e5fccb490ab657200c57; readme-blob: 1150ddcfe11b09399c3fc5a91b47e70173add32f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -348,9 +348,14 @@ mdcli entries create --account <cardId> --description "Voo" --value 900 --catego
 mdcli entries create --account "Conta Teste" --description "Groceries" --value 150 --category food
 
 # Transfer between two accounts (--account is the origin); the category
-# defaults to the system transfer category, as in the web app. Transfers to or
-# from a credit card, or between currencies, are not supported yet.
+# defaults to the system transfer category, as in the web app. Transfers out
+# of a credit card, or between currencies, are not supported yet.
 mdcli entries create --account principal --type transfer --to-account conta --description "Reserva" --value 500
+
+# Invoice payment: the card in --to-account. As in the web app, the category is the
+# card payment one and the invoice is the one next due from --date.
+# If the payment is already scheduled in Meu Dinheiro, it is recorded twice
+mdcli entries create --account principal --type transfer --to-account <cardId> --description "Fatura" --value 900
 
 # Transfer linked to an active savings goal (ID): a deposit when the
 # destination account belongs to the goal, a withdrawal when the origin does.
@@ -423,8 +428,8 @@ mdcli entries update 12345 --account conta --scope following
 # locks them too).
 mdcli entries update 12345 --account <cardId>
 # Transfer: --account changes the origin and --to-account the destination; the
-# two accounts must differ, and credit cards are not supported yet (so an
-# invoice payment, which always involves a card, only changes account in the web app)
+# two accounts must differ, and neither can be a credit card, before or after the
+# change (an invoice payment only changes account in the web app)
 mdcli entries update 12345 --to-account reserva
 
 # Delete an entry
@@ -810,7 +815,7 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | Create (single) | Done |
 | Create (recurring, `--repeat`/`--frequency`/`--times`) | Done |
 | Create installments (`--installments`, `--per-installment`, `--first-installment`) | Done |
-| Create transfer (`-T transfer --to-account`) | Done |
+| Create transfer or invoice payment (`-T transfer --to-account`) | Done |
 | Link the transfer to a savings goal (`--savings-goal`) and dry run (`--dry-run`) | Done |
 | Status on create/update (`-p/--pending`, `--confirmed`, `-r/--reconciled` and `--unreconcile` on update) | Done |
 | Credit card purchase on a chosen invoice (`--invoice`) | Done |

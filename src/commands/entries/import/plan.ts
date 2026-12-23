@@ -5,6 +5,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { missingRequiredFields } from '../../../lib/required-entry-fields.js';
 import type { UsageSettings } from '../../../lib/usage-settings.js';
 import type { ImportCandidate } from './candidates.js';
+import { typeForSign } from '../type.js';
 import type { ImportDocument, BankTransactionRow } from './document.js';
 import { emptyRun, failOnProblems, label, linkedIds, reference, type LinkedGroup, type RunDocument } from './run-document.js';
 
@@ -199,7 +200,7 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
   const value = choice.value ?? row.value;
   const transferAccountId = choice.transferAccountId ?? null;
   const problem = (transferAccountId === null ? categoryProblem(category, value) : transferCategoryProblem(category))
-    ?? requiredFieldsProblem(choice.required, transferAccountId === null ? signedType(value) : 't');
+    ?? requiredFieldsProblem(choice.required, transferAccountId === null ? typeForSign(value) : 't');
   if (problem !== null) return problem;
   run.imported.push({
     ...reference(row),
@@ -224,11 +225,6 @@ function requiredFieldsProblem(required: ImportRequirements, tipo: 'd' | 'r' | '
   const missing = missingRequiredFields(required.settings, {}, { tipo, isCard: required.isCard }, 'import');
   if (missing.length === 0) return null;
   return t('errorImportRequiredFields', missing.map(({ setting }) => setting).join(', '));
-}
-
-/** The tipo the commit writes for an expense or income: by the sign. */
-function signedType(value: number): 'd' | 'r' {
-  return value < 0 ? 'd' : 'r';
 }
 
 /** An expense or income: the category's tipo must match the sign, and a transfer category needs the other Account. */

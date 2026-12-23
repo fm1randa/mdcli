@@ -47,14 +47,20 @@ type EntryPhase =
 
 const REQUEST_FLAGS = ['pending', 'confirmed', 'reconciled', 'unreconcile'] as const;
 
+/** What the status applies to: a new entry, or an existing one, whose own status stands without a flag. */
+type StatusContext =
+  | { op: 'create'; isCard: boolean }
+  | { op: 'update'; isCard: boolean; existing: Pick<Entry, 'status' | 'conciliado'> };
+
 /**
  * The one request the flags name. Two status flags cannot be combined: the
- * first match used to win and drop the others.
+ * first match used to win and drop the others. The refusal names only the
+ * flags the command has.
  */
-export function statusRequest(flags: EntryStatusFlags): StatusRequest {
+export function statusRequest(flags: EntryStatusFlags, op: StatusContext['op']): StatusRequest {
   const chosen = REQUEST_FLAGS.filter((name) => flags[name] === true);
   if (chosen.length > 1) {
-    throw new Error(t('errorOnlyOneStatus'));
+    throw new Error(op === 'create' ? t('errorPendingOrConfirmed') : t('errorOnlyOneStatus'));
   }
   if (chosen[0] === 'pending') return { request: 'pending' };
   if (chosen[0] === 'confirmed') return { request: 'confirmed' };
@@ -68,12 +74,9 @@ function explicitRequest(request: StatusRequest): boolean {
 }
 
 /** Named transitions from the request and the entry it applies to. */
-function transitionEntryPhase(
-  request: StatusRequest,
-  existing: Pick<Entry, 'status' | 'conciliado'> | undefined,
-  isCard: boolean,
-): EntryPhase {
+function transitionEntryPhase(request: StatusRequest, context: StatusContext): EntryPhase {
   const explicit = explicitRequest(request);
+  if (context.op === 'create' && context.isCard) return { phase: 'card-unreconciled', explicit };
   switch (request.request) {
     case 'pending':
       return { phase: 'unconfirmed', effective: 'clear', explicit };
@@ -84,15 +87,17 @@ function transitionEntryPhase(
     case 'unreconcile':
       // Turning Conciliado off leaves Confirmado on, except on a card, where
       // both are the same bit (mdb.js, the form's k()).
-      return isCard ? { phase: 'unconfirmed', effective: 'clear', explicit } : { phase: 'confirmed', explicit };
-    case 'default':
-      if (!existing) return { phase: 'reconciled', explicit };
+      return context.isCard ? { phase: 'unconfirmed', effective: 'clear', explicit } : { phase: 'confirmed', explicit };
+    case 'default': {
+      if (context.op === 'create') return { phase: 'reconciled', explicit };
+      const { existing } = context;
       if (existing.status === 'agendado' || existing.status === 'pendente') {
         return { phase: 'unconfirmed', effective: 'keep', explicit };
       }
       return existing.conciliado === true
         ? { phase: 'reconciled', explicit }
         : { phase: 'confirmed', explicit };
+    }
   }
 }
 
@@ -126,21 +131,13 @@ function choiceForPhase(phase: EntryPhase): EntryStatusChoice {
  * the entry pendente up to today and agendado after it; Confirmado on adds
  * them; Conciliado on top reconciles it (#79).
  *
- * - create (no `existing`): reconciles by default. A card purchase keeps
+ * - create: reconciles by default. A card purchase keeps
  *   Confirmado on, is never reconciled and has no effective date: -p and
  *   --confirmed do not apply to it.
- * - update (`existing`): without a flag the entry keeps its status, and an
+ * - update: without a flag the entry keeps its status, and an
  *   unconfirmed one (pendente/agendado) keeps its empty effective fields.
  *   `isCard` only changes what --unreconcile means.
  */
-export function buildEntryStatus(
-  flags: EntryStatusFlags,
-  context: { isCard?: boolean; existing?: Pick<Entry, 'status' | 'conciliado'> } = {},
-): EntryStatusChoice {
-  const { existing } = context;
-  if (!existing && context.isCard) {
-    const request = statusRequest(flags);
-    return choiceForPhase({ phase: 'card-unreconciled', explicit: explicitRequest(request) });
-  }
-  return choiceForPhase(transitionEntryPhase(statusRequest(flags), existing, context.isCard === true));
+export function buildEntryStatus(flags: EntryStatusFlags, context: StatusContext): EntryStatusChoice {
+  return choiceForPhase(transitionEntryPhase(statusRequest(flags, context.op), context));
 }
