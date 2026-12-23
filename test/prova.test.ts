@@ -211,6 +211,9 @@ describe('hasBlastRadius (#481)', () => {
 describe('prova CLI', () => {
   const script = join(import.meta.dir, '..', 'scripts', 'prova.ts');
 
+  // A filled section skips the risk classification, which type-checks src/ twice.
+  const BLAST = '## Raio de impacto\n\nSó o que o diff toca.\n\n';
+
   async function runProva(body: string, diff: string): Promise<{ code: number; out: string; err: string }> {
     const dir = mkdtempSync(join(tmpdir(), 'mdcli-prova-'));
     try {
@@ -226,15 +229,15 @@ describe('prova CLI', () => {
   }
 
   test('passes a src change with the Web line and both blocks and fails without them', async () => {
-    const filled = ['## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n');
+    const filled = [BLAST, '## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n');
     expect((await runProva(filled, BEHAVIOR)).code).toBe(0);
 
-    const noWeb = ['## Prova', '', BEFORE, '', AFTER].join('\n');
+    const noWeb = [BLAST, '## Prova', '', BEFORE, '', AFTER].join('\n');
     const missingWeb = await runProva(noWeb, BEHAVIOR);
     expect(missingWeb.code).toBe(1);
     expect(missingWeb.err).toContain('Web:');
 
-    const failed = await runProva(BEFORE, BEHAVIOR);
+    const failed = await runProva(BLAST + BEFORE, BEHAVIOR);
     expect(failed.code).toBe(1);
     expect(failed.err).toContain('### Depois (branch)');
   });
@@ -249,7 +252,7 @@ describe('prova CLI', () => {
     const body = ['## Problema', '', 'texto', '', '## Prova', '', 'Web: sem equivalente na web', '', BEFORE, '', AFTER].join('\n');
     const [failed, passed] = await Promise.all([
       runProva(body, diff),
-      runProva(`## Raio de impacto\n\nSó o que o diff toca.\n\n${body}`, diff),
+      runProva(BLAST + body, diff),
     ]);
     expect(failed.code).toBe(1);
     expect(failed.err).toContain('"## Raio de impacto"');
@@ -259,7 +262,7 @@ describe('prova CLI', () => {
 
   test('names the new read whose source the proof does not cite', async () => {
     const diff = diffFor('src/lib/api/x.ts', 'const a = 1;', "  return request<A>('GET', '/v1/usuarios/novo');");
-    const result = await runProva(['## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n'), diff);
+    const result = await runProva([BLAST, '## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n'), diff);
     expect(result.code).toBe(1);
     expect(result.err).toContain('a "Web:" line that names /usuarios/novo');
   });
