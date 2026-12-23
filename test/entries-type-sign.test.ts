@@ -199,11 +199,21 @@ describe('entries update keeps invoice payments transfer-like', () => {
     expect(mutations(api)).toHaveLength(0);
   });
 
-  test('-T cannot turn an invoice payment into an income', async () => {
+  test('a transfer category is accepted and saved', async () => {
+    const payment = { ...refund, tipo: 'p' as const, categoria: 31, contaT: 202, transferencia: 9 } satisfies Entry;
+    serveEntry(api, payment);
+
+    const result = await runCli(['entries', 'update', '70', '-c', '30'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(sentBody()).toMatchObject({ transferencia: true, categoria: 30, contaOrigem: 201, contaDestino: 202 });
+  });
+
+  test.each(['expense', 'income', 'transfer'])('-T %s is refused on an invoice payment', async (type) => {
     const payment = { ...refund, tipo: 'p' as const, categoria: 30, contaT: 202, transferencia: 9 };
     api.on('GET /v1/lancamentos/70', payment);
 
-    const result = await runCli(['entries', 'update', '70', '-T', 'income'], { home, api });
+    const result = await runCli(['entries', 'update', '70', '-T', type], { home, api });
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('An invoice payment cannot be turned into an expense, income, or transfer');
