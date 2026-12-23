@@ -1,8 +1,15 @@
 import { SAVINGS_GOALS } from '../test/fixtures.js';
 import { goalBalanceAt, goalMovements } from '../test/goals-fixtures.js';
+import type { Account } from '../src/types/index.js';
 import { badRequest, json } from './mock-http.js';
 
 export const GOALS_PATH = '/api/v1/metas/economia';
+
+/** The account with `metasEconomia`, the goals that use it; absent without one, as the web leaves it (mdb.js 53769). */
+export function withSavingsGoals(account: Account): Account {
+  const goals = SAVINGS_GOALS.filter((goal) => goal.contas.some((item) => item.conta === account.id)).map((goal) => goal.id);
+  return goals.length > 0 ? { ...account, metasEconomia: goals } : account;
+}
 
 /** GET /v1/metas/economia, and each goal's /lancamentos and /saldo. Read only, as the CLI is. */
 export function goalsRoute(method: string, url: URL): Response | undefined {
