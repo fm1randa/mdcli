@@ -55,7 +55,7 @@ describe('entries update --account', () => {
   });
 
   // An invoice payment pays Cartão Teste (202) from Conta Teste (201). The web
-  // app edits it as a transfer, and transfers involving a card are refused.
+  // app edits it as a transfer, and update refuses moving one that involves a card.
   for (const option of ['--account', '--to-account']) {
     test(`refuses ${option} on an invoice payment, which always involves a credit card`, async () => {
       api.on('GET /v1/lancamentos/95', { ...TRANSFER_DESTINATION_HALF, id: 95, tipo: 'p', conta: 201, contaT: 202, transferencia: 9 });
@@ -161,7 +161,7 @@ describe('entries update --account on a transfer', () => {
     const result = await runCli(['entries', 'update', '51', '--to-account', '202'], { home, api });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Transfers to or from a credit card account are not supported');
+    expect(result.stderr).toContain('does not change the accounts of a transfer to or from a credit card');
     expect(mutations(api)).toEqual([]);
   });
 

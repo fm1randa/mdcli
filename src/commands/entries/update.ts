@@ -12,11 +12,11 @@ import { formatCurrency } from '../../utils/currency.js';
 import { loadAccountSymbol } from '../../lib/currencies.js';
 import { prepareWriteReport } from '../../lib/write-report.js';
 import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
-import { signForType } from './type.js';
+import { isTransferLike, signForType } from './type.js';
 import { checkInvoicePaymentEdit } from './invoice-payment.js';
 import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-transfer.js';
 import { parseEntryId } from './entry-id.js';
-import { buildEntryStatus, type EntryStatusFlags } from './status.js';
+import { buildEntryStatus, statusRequest, type EntryStatusFlags } from './status.js';
 import { checkUnreconcile } from './unreconcile.js';
 import { parseAmount } from '../../utils/parse.js';
 import { moveEntry, moveTransfer } from './update-account.js';
@@ -157,9 +157,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     reconciled: options.reconciled,
     unreconcile: options.unreconcile,
   };
-  if (Object.values(flags).filter(Boolean).length > 1) {
-    exitWithError(t('errorOnlyOneStatus'));
-  }
+  statusRequest(flags, 'update');
   if (options.scheduled) warnScheduledAlias();
 
   // Reject an invalid type before resolving any option through the API.
@@ -223,7 +221,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     thisOnlyWarning: t('warningSeriesThisOnlyUpdate', entryId, String(existing.parcela)),
     detachedOccurrence: t('errorDetachedSeriesUpdate', entryId, String(existing.parcela)),
   });
-  const choice = buildEntryStatus(flags, { existing, isCard });
+  const choice = buildEntryStatus(flags, { op: 'update', existing, isCard });
   const report = await prepareWriteReport(
     options.json,
     () => loadAccountSymbol(accountId ?? existing.conta),
@@ -236,7 +234,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   // An invoice payment (tipo p) is saved like a transfer: the ordinary payload
   // answers 400 "Erro inesperado" (real use 2026-12-21, entries update on a
   // card payment).
-  if (existing.tipo === 't' || existing.tipo === 'p') {
+  if (isTransferLike(existing.tipo)) {
     if (existing.tipo === 't' && requestedType !== undefined && requestedType !== 't') {
       exitWithError(t('errorTransferToOrdinary'));
     }

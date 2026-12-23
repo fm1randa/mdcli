@@ -73,14 +73,14 @@ describe('entries create -T transfer', () => {
     expect(mutations(api)).toHaveLength(0);
   });
 
-  test('refuses a transfer to a credit card (invoice payment is not modeled)', async () => {
+  test('refuses a transfer out of a credit card (its invoice date and plastic are not modeled)', async () => {
     const result = await runCli(
-      ['entries', 'create', '-a', '201', '-T', 'transfer', '--to-account', '202', '-d', 'Fatura', '-v', '5'],
+      ['entries', 'create', '-a', '202', '-T', 'transfer', '--to-account', '201', '-d', 'Fatura', '-v', '5'],
       { home, api }
     );
 
     expect(result.exitCode).toBe(1);
-    expect(result.output).toContain('credit card');
+    expect(result.output).toContain('Transfers out of a credit card are not supported');
     expect(mutations(api)).toHaveLength(0);
   });
 

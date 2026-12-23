@@ -1,4 +1,3 @@
-import { isCreditCard } from '../../../lib/api.js';
 import { checkReference, lazyRegistry, type RegistryRecord } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
 import type { Account } from '../../../types/index.js';
@@ -28,7 +27,7 @@ export async function fillTransferCategories(document: ImportDocument, catalog: 
 /**
  * Each distinct `transferAccount` of the selection, by the identifier written in it, resolved to the
  * other Account of the transfer, and one problem per item whose Account is refused: unknown, the
- * imported Account itself, a card statement's transfer, or another currency.
+ * imported Account itself, or another currency.
  */
 export async function selectionTransferAccounts(
   items: readonly Pick<ImportSelectionItem, 'id' | 'action' | 'transferAccount'>[],
@@ -50,16 +49,6 @@ function checkTransferAccount(input: string, accountId: number, accounts: readon
   if (destination.id === accountId) return { error: t('errorTransferSameAccounts', destination.id) };
   const origin = accounts.find((account) => account.id === accountId);
   if (origin === undefined) return { error: t('errorAccountNotFoundInList', accountId) };
-  // On a card's own statement the web also sends the invoice due date (`ht`, mdb.js 22009-22033), not modeled here.
-  const problem = isCreditCard(origin) ? t('errorImportTransferCard') : transferCurrencyProblem(origin, destination);
+  const problem = transferCurrencyProblem(origin, destination);
   return problem === null ? { value: destination } : { error: problem };
-}
-
-/**
- * Money out of the imported Account to a card pays its invoice. The web sends it as any other outgoing
- * transfer, with no invoice date and no plastico (`v()`, mdb.js 21039-21097), and the server makes it a
- * Pagamento. Money coming in from a card pays no invoice, and the CLI does not write it.
- */
-export function cardTransferProblem(account: Account, value: number): string | null {
-  return isCreditCard(account) && value > 0 ? t('errorImportTransferCard') : null;
 }

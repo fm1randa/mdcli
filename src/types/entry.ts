@@ -216,6 +216,8 @@ export interface CreateEntryPayload {
   /** A card purchase's purchase date, or the --accrual-date of any other entry. */
   dataCompetencia?: string;
   dataPrevista: string;
+  /** A transfer to a card: the due date of the invoice it pays. */
+  dataPrevistaDestino?: string;
   valorEfetivo: number | null;
   valorPrevisto: number;
   /** The fields the usage settings add (entries create --document, --contact, ...); each is left out unless given. */

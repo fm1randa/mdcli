@@ -6,6 +6,7 @@ import { asEntryId } from '../../lib/entry-id-brands.js';
 import type { CreatedEntryLookup } from './entry-id.js';
 import { cardDueAnchor } from './card-invoice.js';
 import { statusBit, typeBit, type ListParams } from './filters.js';
+import { typeForSign } from './type.js';
 import { toCents } from '../../utils/currency.js';
 import { mapConcurrent } from '../../utils/concurrency.js';
 
@@ -48,7 +49,7 @@ function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry 
   return {
     ...item,
     conta: item.conta ?? card.id,
-    tipo: item.tipo ?? (item.valor > 0 ? 'r' : 'd'),
+    tipo: item.tipo ?? typeForSign(item.valor),
     // A card purchase is confirmed and unreconciled until its invoice is paid.
     status: item.status ?? 'confirmado',
     dataPrevista: item.dataPrevista ?? dueDate,

@@ -685,6 +685,9 @@ step "cli entries update id de ocorrência (mock)" expect_fail 'series occurrenc
 # Create shapes deduced from the web bundle (real use 2026-10-16): transfer
 # naming contaOrigem/contaDestino, parcelada series with parcelas, scheduled.
 step "cli entries create transferência --json (mock)" expect_json 'd.conta === 201 && d.contaT === 204 && d.valor === -500 && d.valorT === 500 && d.status === "conciliado"' entries create -a 201 -T transfer --to-account 204 -d Reserva -v 500 -D 2026-01-05 --json
+step "cli entries create pagamento de fatura --dry-run (mock)" expect_json 'd.contaOrigem === 201 && d.contaDestino === 205 && d.categoria === 31 && d.dataPrevistaDestino === "2026-12-16" && d.dataCompetencia === "2026-11-10"' entries create -a 201 -T transfer --to-account 205 -d Fatura -v 500 -D 2026-11-10 --dry-run
+step "cli entries create pagamento de fatura (mock)" expect_json 'd.conta === 201 && d.contaT === 205' entries create -a 201 -T transfer --to-account 205 -d Fatura -v 500 -D 2026-11-10 --json
+step "cli entries create transferência saindo de cartão (mock)" expect_fail 'Transfers out of a credit card' entries create -a 205 -T transfer --to-account 201 -d Fatura -v 500
 step "cli entries create transferência sem destino (mock)" expect_fail 'needs a destination account' entries create -a 201 -T transfer -d Reserva -v 500
 step "cli entries create parcelada --json (mock)" expect_json 'd.parcela === "1/3" && d.valor === -33.34' entries create -a 201 -d Geladeira -v 100 -c 10 -i 3 -D 2026-01-31 --json
 step "cli entries create parcelada texto (mock)" expect_ok 'Installments: 1x .*33,34 \+ 2x .*33,33 \(monthly, every 1\)' entries create -a 201 -d Geladeira -v 100 -c 10 -i 3 -D 2026-01-31
@@ -746,7 +749,7 @@ step "cli entries update --account inexistente (mock)" expect_fail 'No account m
 step "cli entries update --to-account fora de transferência (mock)" expect_fail 'to-account only applies to transfers' entries update 70 --to-account 204
 step "cli entries update transferência --account/--to-account (mock)" expect_json 'd.conta === 204 && d.contaT === 201' entries update 52 --account 204 --to-account 201 --json
 step "cli entries update transferência mesma conta (mock)" expect_fail 'origin and destination would both be account 204' entries update 52 --account 204
-step "cli entries update transferência com cartão (mock)" expect_fail 'credit card account are not supported' entries update 50 --to-account 204
+step "cli entries update transferência com cartão (mock)" expect_fail 'does not change the accounts of a transfer to or from a credit card' entries update 50 --to-account 204
 # entries list: the API refuses end dates past 2031-12-31 (#65), so the CLI
 # checks first; under --json any error is {"error": ...} on stderr, exit 1.
 step "cli entries list --json (mock)" expect_json 'Array.isArray(d) && d.some((e) => e.id === 70 && e.description === "Café")' entries list -a 201 -f 2026-01-01 -t 2026-01-31 --json

@@ -49,7 +49,7 @@ export const ptBREntriesCreate = {
   errorInvalidFieldId: (flag: string, input: string) => `ID inválido em ${flag}: "${input}". Use um número inteiro positivo.`,
   errorInvalidAccrualDate: (input: string) => `Data de competência inválida: "${input}". Use AAAA-MM-DD.`,
   errorAccrualDateOnCard: () =>
-    '--accrual-date não se aplica a cartão de crédito: a competência de uma compra é a data da compra (--date).',
+    '--accrual-date não se aplica a cartão de crédito: a competência de uma compra ou de um pagamento de fatura é a data dele (--date).',
   errorRequiredEntryFields: (flags: string) =>
     `As configurações de utilização da conta exigem estes campos no lançamento: ${flags}. Informe-os ou desligue a exigência em Configurações > Campos obrigatórios no web.`,
   errorSubcategoryRequired: (name: string, id: number) =>

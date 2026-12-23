@@ -15,10 +15,10 @@ import { resolveCardDueDate } from './card-invoice.js';
 import { cardEntryLookup } from './card-entries.js';
 import { resolveCreatedEntryId, scheduledEntryLookup, type ResolvedCreateEntry } from './entry-id.js';
 import { signForType } from './type.js';
-import { defaultTransferCategory, resolveTransferDestination } from './create-transfer.js';
+import { cardPaymentFields, checkCardPaymentCategory, defaultTransferCategory, resolveTransferDestination } from './create-transfer.js';
 import { intervalLabel, parseSchedule, type Schedule, type ScheduleOptions } from './schedule.js';
 import { parseAmount } from '../../utils/parse.js';
-import { buildEntryStatus } from './status.js';
+import { buildEntryStatus, statusRequest, type EntryStatusFlags } from './status.js';
 import { parseSavingsGoalId, resolveSavingsGoalLink } from './create-savings-goal.js';
 import { checkRequiredFields, checkSubcategoryRequired, parseEntryFields, type EntryFieldOptions } from './entry-fields.js';
 import { loadUsageSettings } from '../../lib/usage-settings.js';
@@ -65,6 +65,11 @@ export function parseEntryType(input: string): 'd' | 'r' | 't' {
   return tipo;
 }
 
+/** --scheduled is the deprecated --pending. */
+function statusFlags(options: CreateOptions): EntryStatusFlags {
+  return { pending: Boolean(options.pending || options.scheduled), confirmed: options.confirmed };
+}
+
 /** Checks that need no API call, so a bad command never reaches the network. */
 function checkOptions(options: CreateOptions, tipo: 'd' | 'r' | 't'): void {
   if (tipo === 't' && !options.toAccount) {
@@ -79,9 +84,7 @@ function checkOptions(options: CreateOptions, tipo: 'd' | 'r' | 't'): void {
   if (tipo !== 't' && !options.category) {
     exitWithError(t('errorCategoryRequiredForEntry'));
   }
-  if ((options.pending || options.scheduled) && options.confirmed) {
-    exitWithError(t('errorPendingOrConfirmed'));
-  }
+  statusRequest(statusFlags(options), 'create');
 }
 
 export async function createAction(options: CreateOptions): Promise<void> {
@@ -109,10 +112,9 @@ export async function createAction(options: CreateOptions): Promise<void> {
   const accountId = account.id;
   const settings = await loadUsageSettings();
 
-  let categoryId: number | null = null;
-  if (options.category) {
-    const category = await resolveEntryCategory(options.category);
-    categoryId = category.id;
+  const category = options.category ? await resolveEntryCategory(options.category) : null;
+  let categoryId = category?.id ?? null;
+  if (category !== null) {
     // The web app's picker only offers categories of the entry's type, and
     // changing the type clears the category (md.js, filterCats/changeTipo): a
     // mismatched pair never reaches the API there.
@@ -134,7 +136,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     exitWithError(t('errorAccrualDateOnCard'));
   }
   checkRequiredFields(settings, entryFields, { tipo, isCard: isCardAccount });
-  const unconfirmed = Boolean(options.pending || options.scheduled);
+  const unconfirmed = statusFlags(options).pending;
   if (options.scheduled) warnScheduledAlias();
   if (isCardAccount && (unconfirmed || options.confirmed)) {
     // The web app has no Confirmado toggle for card purchases, only Conciliado:
@@ -145,11 +147,17 @@ export async function createAction(options: CreateOptions): Promise<void> {
     );
   }
 
-  const destinationId = tipo === 't'
+  const destination = tipo === 't'
     ? await resolveTransferDestination(account, options.toAccount ?? '')
     : null;
-  if (destinationId !== null && categoryId === null) {
-    categoryId = await defaultTransferCategory();
+  const destinationId = destination?.id ?? null;
+  const paidCard = destination !== null && isCreditCard(destination) ? destination : null;
+  if (paidCard !== null && entryFields.dataCompetencia !== undefined) {
+    exitWithError(t('errorAccrualDateOnCard'));
+  }
+  if (paidCard !== null && category !== null) checkCardPaymentCategory(category);
+  if (destination !== null && categoryId === null) {
+    categoryId = await defaultTransferCategory(destination);
   }
   const savingsGoalLink = destinationId !== null && savingsGoalId !== undefined
     ? await resolveSavingsGoalLink(savingsGoalId, accountId, destinationId)
@@ -164,10 +172,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     : null;
 
   // Status rules (and why) live in status.ts, shared with update.
-  const { confirmado, conciliado, effective } = buildEntryStatus(
-    { pending: unconfirmed, confirmed: options.confirmed },
-    { isCard: Boolean(cardDueDate) }
-  );
+  const { confirmado, conciliado, effective } = buildEntryStatus(statusFlags(options), { op: 'create', isCard: isCardAccount });
   const hasEffective = effective === 'set';
   const total = schedule?.total ?? finalValue;
   // For installments the effective value is the first installment's.
@@ -206,6 +211,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
     dataEfetiva: hasEffective ? dateStr : null,
     ...entryFields,
     ...(isCardAccount && { dataCompetencia: dateStr }),
+    ...(paidCard && (await cardPaymentFields(paidCard, dateStr, schedule?.agenda))),
     dataPrevista: cardDueDate ?? dateStr,
     valorEfetivo: hasEffective ? effectiveValue : null,
     valorPrevisto: total,

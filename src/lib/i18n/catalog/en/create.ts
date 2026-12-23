@@ -52,7 +52,7 @@ export const enEntriesCreate: typeof SectionType = {
   errorInvalidFieldId: (flag, input) => `Invalid ID in ${flag}: "${input}". Use a positive integer.`,
   errorInvalidAccrualDate: (input) => `Invalid accrual date: "${input}". Use YYYY-MM-DD.`,
   errorAccrualDateOnCard: () =>
-    '--accrual-date does not apply to a credit card: a purchase\'s competence is its purchase date (--date).',
+    '--accrual-date does not apply to a credit card: the competence of a purchase or an invoice payment is its date (--date).',
   errorRequiredEntryFields: (flags) =>
     `The account's usage settings require these entry fields: ${flags}. Pass them, or turn the requirement off in the web's Settings > Required fields.`,
   errorSubcategoryRequired: (name, id) =>

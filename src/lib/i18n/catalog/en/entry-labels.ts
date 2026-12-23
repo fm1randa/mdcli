@@ -71,8 +71,13 @@ export const enEntryLabels: typeof SectionType = {
   categoryTypeTransfer: () => 'a transfer',
   errorTransferSameAccount: () =>
     'A transfer needs two different accounts: --to-account names the same account as --account.',
-  errorTransferCreditCard: () =>
-    'Transfers to or from a credit card account are not supported by the CLI yet. Use the web app.',
+  errorTransferFromCard: () =>
+    'Transfers out of a credit card are not supported by the CLI yet: only a payment of its invoice, with the card in --to-account. Use the web app.',
+  errorTransferMoveCard: () =>
+    'entries update does not change the accounts of a transfer to or from a credit card. ' +
+    'To pay an invoice, create the payment with: mdcli entries create -T transfer --to-account <card>. For the rest, use the web app.',
+  errorCardPaymentCategory: (name, id) =>
+    `Category "${name}" (${id}) does not apply to a payment to a credit card. Drop -c to use the card payment category, as the web app does.`,
   errorTransferDifferentCurrencies: () =>
     'Transfers between accounts in different currencies are not supported by the CLI yet. Use the web app.',
   errorNoTransferCategory: () =>

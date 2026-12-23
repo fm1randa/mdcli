@@ -17,24 +17,24 @@ const cardCreate = {
 
 describe('card purchase phase', () => {
   test('a card create with no flag is unreconciled and has no effective date', () => {
-    expect(buildEntryStatus({}, { isCard: true })).toEqual({ ...cardCreate, explicit: false });
+    expect(buildEntryStatus({}, { op: 'create', isCard: true })).toEqual({ ...cardCreate, explicit: false });
   });
 
   test('a card create ignores --pending and stays unreconciled', () => {
-    expect(buildEntryStatus({ pending: true }, { isCard: true })).toEqual({ ...cardCreate, explicit: true });
+    expect(buildEntryStatus({ pending: true }, { op: 'create', isCard: true })).toEqual({ ...cardCreate, explicit: true });
   });
 
   test('a card create ignores --confirmed and stays unreconciled', () => {
-    expect(buildEntryStatus({ confirmed: true }, { isCard: true })).toEqual({ ...cardCreate, explicit: true });
+    expect(buildEntryStatus({ confirmed: true }, { op: 'create', isCard: true })).toEqual({ ...cardCreate, explicit: true });
   });
 
   test('a card create ignores --reconciled and stays unreconciled', () => {
-    expect(buildEntryStatus({ reconciled: true }, { isCard: true })).toEqual({ ...cardCreate, explicit: true });
+    expect(buildEntryStatus({ reconciled: true }, { op: 'create', isCard: true })).toEqual({ ...cardCreate, explicit: true });
   });
 
   test('pending together with confirmed is not a card purchase', () => {
-    expect(() => buildEntryStatus({ pending: true, confirmed: true }, { isCard: true })).toThrow(
-      'Use apenas uma das opções --pending, --confirmed, --reconciled e --unreconcile.',
+    expect(() => buildEntryStatus({ pending: true, confirmed: true }, { op: 'create', isCard: true })).toThrow(
+      'Use --pending ou --confirmed, mas não os dois.',
     );
   });
 
