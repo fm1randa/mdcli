@@ -131,8 +131,8 @@ export interface FirstInvoiceResponse {
 }
 
 /** One future installment. The real API returns these as a bare array from
- * GET /v1/cartoes/:id/parcelasFuturas (same shape as invoice items); it does
- * not wrap them in { parcelas } and has no parcelasRestantes. */
+ * GET /v1/cartoes/:id/parcelasFuturas (same shape as invoice items), with no
+ * count of the remaining ones. */
 interface CardFutureInstallment {
   id: number | string;
   descricao: string;
@@ -153,7 +153,7 @@ export interface NormalizedCardEntry {
   description: string;
   /** Invoice due date, the same date entries list --json shows for this item. */
   date: string;
-  /** Same as date; kept so scripts written against #83 keep working. */
+  /** @deprecated Same as date; kept in the JSON so scripts written against #83 keep working. */
   dueDate: string;
   /** The item's data: when the purchase was made (e.g. a year earlier for 12/18). */
   purchaseDate: string;

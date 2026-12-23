@@ -91,7 +91,7 @@ export function cardsRoute(
   const future = path.match(/^\/api\/v1\/cartoes\/(\d+)\/parcelasFuturas$/);
   if (future) {
     if (!isCreditCard(future[1])) return notFound();
-    // Real API: bare array (no { parcelas } wrapper, no parcelasRestantes).
+    // Real API: bare array, same item shape as an invoice.
     const installments: CardFutureResponse = [
       {
         id: 801,

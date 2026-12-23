@@ -152,7 +152,7 @@ export function normalizeEntries(entries: Entry[]): NormalizedEntry[] {
 /**
  * date is the invoice due date (dataPrevista ?? vencimento), the same rule as
  * entries list, so one item has one date in both commands (real use
- * 2026-10-19). dueDate repeats it for compatibility; purchaseDate is the
+ * 2026-10-19). dueDate (deprecated) repeats it for compatibility; purchaseDate is the
  * item's data (e.g. 2025-11-19 for an installment 12/18).
  */
 export function normalizeCardEntries(response: CardInvoiceResponse): NormalizedCardEntry[] {
