@@ -20,11 +20,14 @@ function fakeGh(script: string): string {
   return dir;
 }
 
-async function runScript(ghDir: string): Promise<{ stdout: string; stderr: string; code: number | null }> {
+async function runScript(ghDir: string, prBody?: string): Promise<{ stdout: string; stderr: string; code: number | null }> {
   const { PR_BODY: _ignored, ...env } = process.env;
   const collected = await run(
     [process.execPath, join(repoRoot, 'scripts', 'check-private-messages.ts'), '--base', 'HEAD'],
-    { cwd: repoRoot, env: { ...env, PATH: `${ghDir}:${process.env.PATH ?? ''}` } },
+    {
+      cwd: repoRoot,
+      env: { ...env, PATH: `${ghDir}:${process.env.PATH ?? ''}`, ...(prBody === undefined ? {} : { PR_BODY: prBody }) },
+    },
   );
   return { stdout: collected.stdout, stderr: collected.stderr, code: collected.exitCode };
 }
@@ -70,6 +73,42 @@ test('detects a canary term from the production set in a commit message', async 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The trailer #472 reported, read from the `main` commit that carries it so
+// this file never spells the name.
+async function reportedTrailer(): Promise<{ line: string; name: string }> {
+  const message = await git(['log', '-1', '--format=%B', '5bffc54'], repoRoot);
+  const match = /^Co-authored-by: (.+) <noreply@agentes\.chat>$/m.exec(message);
+  if (match === null) throw new Error('commit 5bffc54 no longer carries the reported trailer');
+  return { line: match[0], name: match[1] };
+}
+
+test('refuses the reported co-author trailer in a new commit, by full or first name (#472)', async () => {
+  const { line, name } = await reportedTrailer();
+  const root = await tempRepo();
+  try {
+    const base = await commit(root, 'clean baseline');
+    await commit(root, 'subject\n\nCo-authored-by: Agente Teste <noreply@agentes.chat>');
+    const full = await commit(root, `subject\n\n${line}`);
+    const first = await commit(root, `subject\n\nCo-authored-by: ${name.split(' ')[0]} <noreply@agentes.chat>`);
+
+    expect(messageHits(await commitSources(base, root))).toEqual([
+      { label: `commit ${first.slice(0, 7)}`, lines: [3] },
+      { label: `commit ${full.slice(0, 7)}`, lines: [3] },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('refuses the reported co-author trailer in the PR body without printing it (#472)', async () => {
+  const { line, name } = await reportedTrailer();
+  const result = await runScript('', `corpo sintetico\n\n${line}`);
+
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('PR body: line 3');
+  expect(result.stdout + result.stderr).not.toContain(name);
 });
 
 test('detects a keyed numeric term in a message only with the key', () => {

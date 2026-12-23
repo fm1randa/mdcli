@@ -64,6 +64,9 @@ export const PRIVATE_TERM_HASHES: ReadonlySet<string> = new Set([
   '171c89627f9fa4caa793ba683061ae3cfbc0aca1ef04b4d2281cfed9946eff21',
   '24d7f03d8dc3c3666969e6fa5bb1fac4736d3f1353c28307ed51b320f9dc42d3',
   'c6f0c3cf2b9f61109a022215d9f9e2e1618c6415bbc99bce799a23e2375cf9b3',
+  // The agent name in the `Co-authored-by` trailers of #472, whole and by its first word.
+  '7a92f4c1109033c425f86696efd887c7c58ae420842db5613b20ee108ed769fe',
+  'f59ac0828b9a32293b348e398a0efd342b1e4377a687f3a9055ee2871dff35e4',
 ]);
 
 /**
