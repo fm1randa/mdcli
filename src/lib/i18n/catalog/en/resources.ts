@@ -15,6 +15,9 @@ export const enResources: typeof SectionType = {
   categoriesCreateParentOption: () => 'Parent category (ID, alias, or name)',
   categoriesUpdateDescription: () => 'Update a category (only the fields you pass are changed)',
   categoriesUpdateNameOption: () => 'New category name',
+  categoriesUpdateParentOption: () => 'New parent category (ID, alias, or name), the web\'s "Subcategoria de"; asks for confirmation',
+  categoriesUpdateNoParentOption: () => 'Take it out of its parent, making it a top-level category; asks for confirmation',
+  categoriesUpdateYesOption: () => 'Skip the confirmation of a parent change',
   categoriesUpdateActiveOption: () => 'Mark the category as active',
   categoriesUpdateInactiveOption: () => 'Mark the category as inactive (archive)',
   categoriesDeleteDescription: () => 'Delete a category, moving its entries to another category',
@@ -31,7 +34,19 @@ export const enResources: typeof SectionType = {
   errorTransferCategorySubcategory: () => 'Transfer categories cannot have subcategories.',
   errorCategoryTypeMismatch: () => "--type doesn't match the parent category's type.",
   errorCategoryTypeUndetermined: () => 'Could not determine the category type.',
-  errorCategoryNoChanges: () => 'No changes specified. Use --name, --active or --inactive.',
+  errorCategoryNoChanges: () => 'No changes specified. Use --name, --parent, --no-parent, --active or --inactive.',
+  errorCategoryMoveRequiresYes: () => 'Changing the parent category with --json requires --yes.',
+  errorCategoryParentSelf: () => "A category can't be its own subcategory.",
+  errorCategoryParentHasChildren: (name) =>
+    `Category "${name}" has subcategories, so it can't become a subcategory, as in the web app. Move its subcategories first.`,
+  errorCategoryParentIsChild: (name) =>
+    `Category "${name}" is already a subcategory, so it can't be a parent, as in the web app.`,
+  errorCategoryParentType: (name) => `The parent category must be the same type as "${name}".`,
+  confirmCategoryMove: (name, id, parent, parentId) =>
+    `Move category "${name}" (${id}) under "${parent}" (${parentId})? Its entries and goals stay on it, but reports and the budget will group it under "${parent}". If "${parent}" has a goal, it must cover the sum of its subcategories' goals. (y/N) `,
+  confirmCategoryDetach: (name, id) =>
+    `Take category "${name}" (${id}) out of its parent? Its entries and goals stay on it, but reports and the budget will stop grouping it under the parent. (y/N) `,
+  categoryUpdateCancelled: () => 'Update cancelled. Nothing was saved.',
   errorCategorySystemEdit: (name) => `Category "${name}" can't be edited (system category).`,
   errorCategorySystemDelete: (name) => `Category "${name}" can't be deleted (system category).`,
   errorCategoryHasChildren: (name) => `Category "${name}" has subcategories. Delete or move them first.`,

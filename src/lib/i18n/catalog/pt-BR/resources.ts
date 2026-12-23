@@ -13,6 +13,9 @@ export const ptBRResources = {
   categoriesCreateParentOption: () => 'Categoria pai (ID, alias ou nome)',
   categoriesUpdateDescription: () => 'Atualizar uma categoria (só os campos informados são alterados)',
   categoriesUpdateNameOption: () => 'Novo nome da categoria',
+  categoriesUpdateParentOption: () => 'Nova categoria pai (ID, alias ou nome), como "Subcategoria de" no web; pede confirmação',
+  categoriesUpdateNoParentOption: () => 'Tirar da categoria pai: vira categoria de nível superior; pede confirmação',
+  categoriesUpdateYesOption: () => 'Pular a confirmação da mudança de categoria pai',
   categoriesUpdateActiveOption: () => 'Marcar a categoria como ativa',
   categoriesUpdateInactiveOption: () => 'Marcar a categoria como inativa (arquivar)',
   categoriesDeleteDescription: () => 'Excluir uma categoria, movendo os lançamentos para outra',
@@ -30,7 +33,19 @@ export const ptBRResources = {
   errorTransferCategorySubcategory: () => 'Categorias de transferência não podem ter subcategorias.',
   errorCategoryTypeMismatch: () => '--type não corresponde ao tipo da categoria pai.',
   errorCategoryTypeUndetermined: () => 'Não foi possível determinar o tipo da categoria.',
-  errorCategoryNoChanges: () => 'Nenhuma alteração informada. Use --name, --active ou --inactive.',
+  errorCategoryNoChanges: () => 'Nenhuma alteração informada. Use --name, --parent, --no-parent, --active ou --inactive.',
+  errorCategoryMoveRequiresYes: () => 'Mudar a categoria pai com --json requer --yes.',
+  errorCategoryParentSelf: () => 'Uma categoria não pode ser subcategoria dela mesma.',
+  errorCategoryParentHasChildren: (name: string) =>
+    `A categoria "${name}" tem subcategorias e não pode virar subcategoria, como no web. Mova as subcategorias primeiro.`,
+  errorCategoryParentIsChild: (name: string) =>
+    `A categoria "${name}" já é uma subcategoria e não pode ser categoria pai, como no web.`,
+  errorCategoryParentType: (name: string) => `A categoria pai deve ser do mesmo tipo de "${name}".`,
+  confirmCategoryMove: (name: string, id: number, parent: string, parentId: number) =>
+    `Mover a categoria "${name}" (${id}) para dentro de "${parent}" (${parentId})? Os lançamentos e as metas continuam nela, mas os relatórios e o orçamento passam a agrupá-la em "${parent}". Se "${parent}" tem meta, ela deve cobrir a soma das metas das subcategorias. (y/N) `,
+  confirmCategoryDetach: (name: string, id: number) =>
+    `Tirar a categoria "${name}" (${id}) da categoria pai? Os lançamentos e as metas continuam nela, mas os relatórios e o orçamento deixam de agrupá-la na categoria pai. (y/N) `,
+  categoryUpdateCancelled: () => 'Alteração cancelada. Nada foi gravado.',
   errorCategorySystemEdit: (name: string) => `A categoria "${name}" não pode ser editada (categoria do sistema).`,
   errorCategorySystemDelete: (name: string) => `A categoria "${name}" não pode ser excluída (categoria do sistema).`,
   errorCategoryHasChildren: (name: string) =>

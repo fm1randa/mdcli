@@ -7,10 +7,10 @@ import {
   fetchCategories,
   normalizeCategories,
   createCategory,
-  updateCategory,
   deleteCategory,
 } from '../lib/api.js';
 import { buildAliasCommand } from './alias.js';
+import { updateCategoryAction } from './categories-update.js';
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
 import type { Category } from '../types/index.js';
@@ -171,62 +171,15 @@ categoriesCommand
   .option('--json', t('jsonOption'))
   .action(action(createCategoryAction));
 
-interface UpdateCategoryOptions {
-  name?: string;
-  active?: boolean;
-  inactive?: boolean;
-  json?: boolean;
-}
-
-async function updateCategoryAction(id: string, options: UpdateCategoryOptions): Promise<void> {
-  const categoryId = parseId(id);
-  if (categoryId === undefined) {
-    exitWithError(t('errorInvalidCategoryId'));
-  }
-  if (options.name === undefined && !options.active && !options.inactive) {
-    exitWithError(t('errorCategoryNoChanges'));
-  }
-  if (options.active && options.inactive) {
-    exitWithError(t('errorActiveInactiveTogether'));
-  }
-
-  const existing = (await fetchCategories()).items.find((c) => c.id === categoryId);
-  if (!existing) {
-    exitWithError(t('errorCategoryIdNotFound', categoryId));
-  }
-  if (!existing.permissoes.acoes.editar) {
-    exitWithError(t('errorCategorySystemEdit', existing.nome));
-  }
-
-  let status = existing.status;
-  if (options.active) status = true;
-  if (options.inactive) status = false;
-
-  // For subcategories `nome` holds the full "Parent/Child" path; the API
-  // expects just the leaf name, which is what `nomeRel` carries.
-  const category = await updateCategory(categoryId, {
-    ...existing,
-    nome: options.name ?? existing.nomeRel,
-    pai: existing.pai ?? 0,
-    status,
-  });
-
-  if (options.json) {
-    console.log(JSON.stringify(category, null, 2));
-    return;
-  }
-
-  logger.success(t('categoryUpdated', category.nome));
-  console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${category.id}`);
-  console.log(`  ${chalk.gray(`${t('statusActive')}:`)} ${category.status ? chalk.green(t('yes')) : chalk.gray(t('no'))}`);
-}
-
 categoriesCommand
   .command('update <id>')
   .description(t('categoriesUpdateDescription'))
   .option('-n, --name <name>', t('categoriesUpdateNameOption'))
+  .option('-p, --parent <category>', t('categoriesUpdateParentOption'))
+  .option('--no-parent', t('categoriesUpdateNoParentOption'))
   .option('--active', t('categoriesUpdateActiveOption'))
   .option('--inactive', t('categoriesUpdateInactiveOption'))
+  .option('--yes', t('categoriesUpdateYesOption'))
   .option('--json', t('jsonOption'))
   .action(action(updateCategoryAction));
 
