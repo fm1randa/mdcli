@@ -15,6 +15,11 @@ import { TEST_TIMEOUT_MS } from './timeouts.js';
 // for free. Each file therefore calls sharedEslint(), whose afterAll lints every
 // path the file changed back to its text on disk: the next file starts from the
 // same state a fresh `new ESLint` of its own would give it.
+//
+// With CI=true typescript-eslint takes the process for a single `eslint .` run
+// and types every text after the first from the file on disk, or not at all.
+// These tests lint many texts over one path, so they say it is not (#474).
+process.env.TSESTREE_SINGLE_RUN = 'false';
 const ROOT = join(import.meta.dir, '..');
 const real = new ESLint({ cwd: ROOT });
 const dirty = new Set<string>();
