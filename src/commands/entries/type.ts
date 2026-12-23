@@ -6,6 +6,8 @@
  * negative, except invoice payments (p) which keep their existing sign (0) when
  * edited because the web locks their type.
  */
+export function signForType(tipo: 'd' | 'r' | 't'): 1 | -1;
+export function signForType(tipo: string | undefined): 1 | -1 | 0;
 export function signForType(tipo: string | undefined): 1 | -1 | 0 {
   if (tipo === 'r') return 1;
   if (tipo === 'd' || tipo === 't') return -1;

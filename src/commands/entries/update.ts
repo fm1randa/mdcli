@@ -13,6 +13,7 @@ import { loadAccountSymbol } from '../../lib/currencies.js';
 import { prepareWriteReport } from '../../lib/write-report.js';
 import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
 import { signForType } from './type.js';
+import { checkInvoicePaymentEdit } from './invoice-payment.js';
 import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-transfer.js';
 import { parseEntryId } from './entry-id.js';
 import { buildEntryStatus, type EntryStatusFlags } from './status.js';
@@ -20,12 +21,12 @@ import { checkUnreconcile } from './unreconcile.js';
 import { parseAmount } from '../../utils/parse.js';
 import { moveEntry, moveTransfer } from './update-account.js';
 
-/** The type rules outcome for an ordinary (non-transfer) entry. */
+/** The type rules outcome for an ordinary entry: neither a transfer nor an invoice payment. */
 interface ResolvedEntryType {
-  /** The final tipo the entry will be saved with: d, r, or p. */
-  tipo: 'd' | 'r' | 'p';
-  /** The sign to apply to value fields: +1 for r, -1 for d, 0 for p (keep as-is). */
-  sign: 1 | -1 | 0;
+  /** The final tipo the entry will be saved with. */
+  tipo: 'd' | 'r';
+  /** The sign to apply to value fields: +1 for r, -1 for d. */
+  sign: 1 | -1;
   /** Whether estorno should be false (type chosen/changed) or preserve existing. */
   estorno: boolean;
 }
@@ -42,8 +43,8 @@ function ordinaryCategoryTipo(category: Category | null, entryId: number): 'd' |
 /**
  * Resolves the final entry type, sign, and estorno for an ordinary entry,
  * applying the web app rules (md.js filterCats/changeTipo/Tt):
- * - final type = -T > new category's type > current type (p is locked)
- * - sign = +1 for r, -1 for d (p keeps its own sign)
+ * - final type = -T > new category's type > current type
+ * - sign = +1 for r, -1 for d
  * - estorno = false when -T is given OR type changes; else keep existing
  * Validates category-type mismatches and refuses transfers before PUT.
  */
@@ -56,18 +57,6 @@ async function resolveEntryType(
   findCategory: (id: number) => Promise<Category | null>,
 ): Promise<ResolvedEntryType> {
   const newCategory = replacementCategory;
-
-  // Invoice payments (tipo p) are locked: cannot change type, only transfer
-  // category. The type stays p, so the sign and estorno stay as they are.
-  if (currentTipo === 'p') {
-    if (requestedType !== undefined) {
-      exitWithError(t('errorInvoicePaymentTypeChange'));
-    }
-    if (newCategory !== null && newCategory.tipo !== 't') {
-      exitWithError(t('errorInvoicePaymentCategory', entryId));
-    }
-    return { tipo: 'p', sign: signForType('p'), estorno: existing.estorno ?? false };
-  }
 
   // An ordinary entry cannot become a transfer: it would carry tipo t with no
   // destination account, and update refuses such an entry ever after.
@@ -94,7 +83,7 @@ async function resolveEntryType(
     }
   }
 
-  // Web app signs value from type: r -> +1, d -> -1, p keeps its sign (0).
+  // Web app signs value from type: r -> +1, d -> -1.
   const sign = signForType(finalType);
   // estorno = false when -T given OR type changes; else preserve existing.
   const estorno = (requestedType !== undefined || finalType !== currentTipo) ? false : existing.estorno ?? false;
@@ -219,10 +208,12 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   if ((accountId !== undefined || toAccountId !== undefined) && existing.fatura) {
     exitWithError(t('errorClosedInvoiceAccount', entryId));
   }
-  // The web app edits an invoice payment as a transfer (mdb.js, tipo == "t" ||
-  // tipo == "p"), and one side of it is always the card being paid.
-  if ((accountId !== undefined || toAccountId !== undefined) && existing.tipo === 'p') {
-    exitWithError(t('errorInvoicePaymentAccounts', entryId));
+  if (existing.tipo === 'p') {
+    checkInvoicePaymentEdit(entryId, {
+      requestedType,
+      category,
+      changesAccounts: accountId !== undefined || toAccountId !== undefined,
+    });
   }
   if (toAccountId !== undefined && existing.tipo !== 't') {
     exitWithError(t('errorToAccountOnlyTransfersUpdate'));
@@ -244,10 +235,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
 
   // An invoice payment (tipo p) is saved like a transfer: the ordinary payload
   // answers 400 "Erro inesperado" (real use 2026-12-21, entries update on a
-  // card payment). Its type and category rules are checked first.
-  if (existing.tipo === 'p') {
-    await resolveEntryType(entryId, existing, 'p', requestedType, category, findCategory);
-  }
+  // card payment).
   if (existing.tipo === 't' || existing.tipo === 'p') {
     if (existing.tipo === 't' && requestedType !== undefined && requestedType !== 't') {
       exitWithError(t('errorTransferToOrdinary'));
@@ -283,7 +271,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const finalType = resolved.tipo;
   const sign = resolved.sign;
   const estorno = resolved.estorno;
-  const signed = (amount: number): number => (sign === 0 ? amount : sign * Math.abs(amount));
+  const signed = (amount: number): number => sign * Math.abs(amount);
 
   // Echo the whole entry back and layer the changes on top. The API rejects
   // the PUT when a field it sent us is missing from the payload, and an
@@ -313,7 +301,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     lembrete: existing.lembrete ?? 0,
     automatico: existing.automatico ?? false,
     metaEconomia: existing.metaEconomia ?? null,
-    transferencia: finalType === 'p',
+    transferencia: false,
   };
 
   // categoriaPai is the parent of categoria, and the categories endpoint does

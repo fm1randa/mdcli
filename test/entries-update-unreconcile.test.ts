@@ -69,6 +69,20 @@ describe('entries update --unreconcile', () => {
     expect(result.stdout).toContain('Status: Confirmed');
   });
 
+  // Either field says the entry is reconciled: conciliado is what the web's
+  // toggle reads, and it is optional on the entry the API answers.
+  test.each([
+    ['status', { status: 'conciliado', conciliado: undefined }],
+    ['conciliado', { status: 'confirmado', conciliado: true }],
+  ] as const)('an entry reconciled only by its %s is unreconciled', async (_field, reconciled) => {
+    serveEntry(api, { ...RECONCILED, ...reconciled });
+
+    const result = await unreconcile(91);
+
+    expect(result.exitCode).toBe(0);
+    expect(putBody()).toMatchObject({ status: { confirmado: true, conciliado: false }, conciliado: false });
+  });
+
   test.each([
     ['confirmed', 70],
     ['scheduled', 80],

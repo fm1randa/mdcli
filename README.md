@@ -606,6 +606,15 @@ mdcli categories create --name "Vet" --parent "Pets"
 mdcli categories update 12345 --name "Pet care"
 mdcli categories update 12345 --inactive
 
+# Muda a categoria pai ("Subcategoria de" no web) ou, com --no-parent, volta ao nível
+# superior. Pede confirmação; --yes pula, e --json exige --yes. Como no web, a categoria
+# pai é outra de nível superior do mesmo tipo, e quem tem subcategorias não vira uma.
+mdcli categories update 12345 --parent "Pets"
+mdcli categories update 12345 --no-parent --yes
+
+# Em JSON, parent é o ID da categoria pai (null no nível superior)
+mdcli categories list --json
+
 # Exclui uma categoria; seus lançamentos vão para --move-to (precisa ser do mesmo tipo).
 # Categorias com subcategorias precisam ter essas removidas antes.
 mdcli categories delete 12345 --move-to "Outros"
@@ -734,7 +743,7 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Saída em JSON | Pronto |
 | Aliases (add/list/rm/update) | Pronto |
 | Criar (incl. subcategorias) | Pronto |
-| Atualizar | Pronto |
+| Atualizar (incl. categoria pai) | Pronto |
 | Excluir (move os lançamentos para outra categoria) | Pronto |
 | Arquivar | Pronto |
 

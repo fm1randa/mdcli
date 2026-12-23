@@ -102,8 +102,7 @@ export async function createAction(options: CreateOptions): Promise<void> {
   }
   // Only income is positive: the web app sends expenses and transfers (from
   // the origin side) as negative values.
-  const sign = signForType(tipo);
-  const finalValue = sign === 0 ? value : sign * Math.abs(value);
+  const finalValue = signForType(tipo) * Math.abs(value);
   const schedule = parseSchedule(options, finalValue, dateStr);
 
   const account = await resolveReferenceOrThrow('accounts', options.account, 'write');
