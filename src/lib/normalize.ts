@@ -16,6 +16,7 @@ export function normalizeCategories(response: CategoriesResponse): NormalizedCat
     type: mapCategoryType(cat.tipo),
     active: cat.status,
     system: cat.sistema,
+    parent: cat.pai || null,
   }));
 }
 
