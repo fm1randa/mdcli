@@ -2,9 +2,9 @@ import { parseInteger } from '../src/utils/parse.js';
 import { diffAgainst, git, gitQuiet, parseValueFlag, parseValueFlags, repoRoot, resolveBase, revisionExists } from './git.js';
 import { decideGate } from './fails-on-main-exemption.js';
 import { changesProduct } from './new-tests-fail-on-main.js';
-import { checkProva } from './prova.js';
+import { checkProva, hasBlastRadius } from './prova.js';
 import { decideDocs, describeDocs } from './docs-gate.js';
-import { classifyRisk, type RiskReason } from './risk.js';
+import { classifyRisk, type RiskReason, type RiskReport } from './risk.js';
 import { mergeSurfaces, writeSurface, writeSurfaceAt, type WriteSurface } from './write-surface.js';
 
 export interface CommitInput {
@@ -43,13 +43,17 @@ function riskDetail(reasons: readonly RiskReason[]): string {
   return reasons.map((reason) => `${reason.path} (${reason.topic}): ${reason.detail}`).join('; ');
 }
 
+function classifyCommit(commit: CommitInput): RiskReport {
+  return classifyRisk(commit.diff, {
+    writeModules: commit.writeSurface.modules,
+    writeFunctions: commit.writeSurface.functions,
+  });
+}
+
 const RISK_GATE: Gate = {
   name: 'risk',
   decide(commit) {
-    const report = classifyRisk(commit.diff, {
-      writeModules: commit.writeSurface.modules,
-      writeFunctions: commit.writeSurface.functions,
-    });
+    const report = classifyCommit(commit);
     if (!report.risky) {
       return {
         gate: 'risk',
@@ -64,7 +68,7 @@ const RISK_GATE: Gate = {
 const FAILS_ON_MAIN_GATE: Gate = {
   name: 'fails-on-main',
   decide(commit) {
-    const decision = decideGate(changesProduct(commit.diff), commit.subject, commit.body);
+    const decision = decideGate(changesProduct(commit.diff), commit.subject, commit.body, commit.diff);
     if (decision.kind === 'not-required') {
       return {
         gate: 'fails-on-main',
@@ -82,10 +86,11 @@ const FAILS_ON_MAIN_GATE: Gate = {
     if (decision.kind === 'invalid-exemption') {
       return { gate: 'fails-on-main', fired: true, detail: `required: ${decision.reason}` };
     }
+    const refused = decision.titleRefusals.length > 0 ? ` (title refused: ${decision.titleRefusals.join('; ')})` : '';
     return {
       gate: 'fails-on-main',
       fired: true,
-      detail: 'required: the diff changes src/ or bin/ and no exemption applies',
+      detail: `required: the diff changes src/ or bin/ and no exemption applies${refused}`,
     };
   },
 };
@@ -104,13 +109,16 @@ const PROVA_GATE: Gate = {
   name: 'prova',
   decide(commit) {
     const check = checkProva(commit.body, commit.diff);
-    if (!check.required) {
-      return { gate: 'prova', fired: false, detail: 'not required: no src/ behavior change' };
+    const { risky } = classifyCommit(commit);
+    if (!check.required && !risky) {
+      return { gate: 'prova', fired: false, detail: 'not required: no src/ behavior change and no risk' };
     }
-    if (check.ok) {
-      return { gate: 'prova', fired: true, detail: 'required: the body fills the proof' };
+    const missing = check.required && !check.ok ? missingProva(check) : [];
+    if (risky && !hasBlastRadius(commit.body)) missing.push('a filled "Raio de impacto" section (risky)');
+    if (missing.length > 0) {
+      return { gate: 'prova', fired: true, detail: `required and missing ${missing.join(', ')}` };
     }
-    return { gate: 'prova', fired: true, detail: `required and missing ${missingProva(check).join(', ')}` };
+    return { gate: 'prova', fired: true, detail: 'required: the body fills what the diff needs' };
   },
 };
 

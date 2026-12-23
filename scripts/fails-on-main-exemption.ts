@@ -1,6 +1,12 @@
 // Issue #237: the gate punishes a test that does not prove a fix (#186), not a
 // refactor whose good test passes on both trees. The PR title and a reason
-// declared in the body are the two visible ways to claim the exemption.
+// declared in the body are the two visible ways to claim the exemption. Issue
+// #481: the title alone does not count when the diff itself denies it, because it
+// changes the text the CLI shows (#434) or removes a test (#438).
+
+import { changesVisibleText, parseDiff, type DiffFile, type DiffLine } from './behavior-change.js';
+
+export const TEST_FILE = /^test\/.*\.test\.ts$/;
 
 const EXEMPT_TITLE = /^(refactor|test|chore)(?:\([^)]*\))?!?\s*:/i;
 const BODY_MARKER = /^fails-on-main:\s*isento\b(.*)$/i;
@@ -16,7 +22,11 @@ export type GateDecision =
   | { kind: 'not-required' }
   | { kind: 'exempt'; source: 'title' | 'body'; reason: string }
   | { kind: 'invalid-exemption'; reason: string }
-  | { kind: 'required' };
+  | {
+      kind: 'required';
+      /** Why the diff denies the exemption the title claims; empty when the title claims none. */
+      titleRefusals: string[];
+    };
 
 /** The exempt conventional-commit type in a PR title, if any. */
 export function exemptTitle(title: string): string | undefined {
@@ -39,12 +49,50 @@ export function parseBodyExemption(body: string): BodyExemption {
   return declared ? { kind: 'missing-reason' } : { kind: 'none' };
 }
 
-/** Decides whether the gate runs, and why it does not. */
-export function decideGate(productChanged: boolean, title: string, body: string): GateDecision {
+// `test('title',`, or the second call of `test.each(...)('title',` and
+// `test.skipIf(...)('title',`. A title that is not a literal is text only.
+const TEST_DECLARATION = /(?:^[ \t]*(?:test|it)((?:\.\w+)*)|\))\(\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2\s*,/gm;
+const DISABLED_TEST = /\.(?:skip|todo)\b/;
+
+function testTitles(files: readonly DiffFile[], kind: DiffLine['kind']): string[] {
+  return files.flatMap((file) => {
+    const lines = file.hunks.flat().filter((line) => line.kind === kind);
+    return [...lines.map((line) => line.text).join('\n').matchAll(TEST_DECLARATION)]
+      .filter((match) => !DISABLED_TEST.test(match[1] ?? ''))
+      .map((match) => match[3]);
+  });
+}
+
+/**
+ * The titles of the tests the diff removes and does not add back anywhere, so a
+ * test that moves or changes its body stays. A renamed or newly skipped test counts as removed.
+ */
+function removedTests(files: readonly DiffFile[]): string[] {
+  const testFiles = files.filter((file) => TEST_FILE.test(file.path));
+  const added = testTitles(testFiles, 'add');
+  return testTitles(testFiles, 'remove').filter((title) => {
+    const kept = added.indexOf(title);
+    if (kept !== -1) added.splice(kept, 1);
+    return kept === -1;
+  });
+}
+
+/** What in the diff denies a behavior-preserving title. */
+function titleRefusals(diff: string): string[] {
+  const files = parseDiff(diff);
+  const refusals = changesVisibleText(files) ? ['the diff changes the text catalog (src/lib/i18n/catalog/)'] : [];
+  const removed = removedTests(files);
+  if (removed.length > 0) refusals.push(`the diff removes tests: ${removed.map((title) => `"${title}"`).join(', ')}`);
+  return refusals;
+}
+
+/** Decides whether the gate runs, and why it does not. `diff` covers src/, bin/ and test/. */
+export function decideGate(productChanged: boolean, title: string, body: string, diff: string): GateDecision {
   if (!productChanged) return { kind: 'not-required' };
 
   const titleType = exemptTitle(title);
-  if (titleType) {
+  const refusals = titleType ? titleRefusals(diff) : [];
+  if (titleType && refusals.length === 0) {
     return {
       kind: 'exempt',
       source: 'title',
@@ -62,7 +110,7 @@ export function decideGate(productChanged: boolean, title: string, body: string)
       reason: 'the body declares `Fails-on-main: isento` without a reason; add one after `—` or `:`',
     };
   }
-  return { kind: 'required' };
+  return { kind: 'required', titleRefusals: refusals };
 }
 
 export function exemptionSummary(source: 'title' | 'body', reason: string): string {

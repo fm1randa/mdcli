@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { changesBehavior, parseDiff } from './behavior-change.js';
 import { diffAgainst, git, parseBase, parseValueFlag, repoRoot, spawn } from './git.js';
 import { parseInteger } from '../src/utils/parse.js';
-import { decideGate, exemptionSummary, invalidExemptionSummary } from './fails-on-main-exemption.js';
+import { decideGate, exemptionSummary, invalidExemptionSummary, TEST_FILE } from './fails-on-main-exemption.js';
 
 // Issue #186: a test that passes with the fix reverted proves nothing (#155
 // admitted exactly that). This runs every new or changed test file against the
@@ -12,7 +12,6 @@ import { decideGate, exemptionSummary, invalidExemptionSummary } from './fails-o
 // a single red run under load proved nothing in the #200 proof, so each test
 // runs several times and the gate accepts only when every run fails.
 
-const TEST_FILE = /^test\/.*\.test\.ts$/;
 const DEFAULT_REPEAT = 3;
 
 export interface RunResult {
@@ -141,14 +140,16 @@ async function main(): Promise<void> {
     // A test-only PR (like this gate's own fix to a flawed guard) has no new
     // behavior to prove, and a comment in src/ is not behavior either; the gate
     // only guards PRs that change product code.
-    const productDiff = await diffAgainst(options.base, { paths: ['src', 'bin'], cwd: root });
+    const changeDiff = await diffAgainst(options.base, { paths: ['src', 'bin', 'test'], cwd: root });
+    let titleRefused = false;
     // A `--files` run is the manual proof from the PR: it always runs, so an
     // exemption never hides a proof the author asked for.
     if (options.files === undefined) {
       const decision = decideGate(
-        changesProduct(productDiff),
+        changesProduct(changeDiff),
         process.env.PR_TITLE ?? '',
-        process.env.PR_BODY ?? ''
+        process.env.PR_BODY ?? '',
+        changeDiff
       );
       if (decision.kind === 'not-required') {
         console.log('fails-on-main: not required (no src/ or bin/ code change)');
@@ -165,9 +166,19 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         return;
       }
+      titleRefused = decision.titleRefusals.length > 0;
+      if (titleRefused) {
+        console.error(`fails-on-main: the title does not exempt this PR: ${decision.titleRefusals.join('; ')}.`);
+        console.error('fails-on-main: if behavior is preserved, add a visible line `Fails-on-main: isento — <motivo>` to the PR body.');
+      }
     }
     const files = options.files ?? changedTestFiles(diff);
 
+    if (files.length === 0 && titleRefused) {
+      console.error('fails-on-main: no new or changed test file proves the change.');
+      process.exitCode = 1;
+      return;
+    }
     if (files.length === 0) {
       console.log('fails-on-main: no new or changed test file');
       return;

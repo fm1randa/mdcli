@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { git } from '../scripts/git.js';
-import { checkProva, parseProva, requiresProva } from '../scripts/prova.js';
+import { checkProva, hasBlastRadius, parseProva, requiresProva } from '../scripts/prova.js';
 import { run } from './run.js';
 
 const BEFORE = ['### Antes (main)', '', '```sh', '$ mdcli entries import run -a 201 --dry-run', 'Dry run: 1 entry', '```'].join(
@@ -178,8 +178,41 @@ describe('the source of a new API read (#429)', () => {
   });
 });
 
+describe('hasBlastRadius (#481)', () => {
+  test('accepts a heading that names it with text under it, sub-headings included', () => {
+    expect(hasBlastRadius('## Raio de impacto\n\nSó o gate.')).toBe(true);
+    expect(hasBlastRadius('### Blast radius (PR `risco`)\n- só o gate')).toBe(true);
+    expect(hasBlastRadius('## Risco (`/blast-radius`)\n### Escrita\nnenhuma')).toBe(true);
+    expect(hasBlastRadius('## Raio de impacto\n```\n$ rg gate\n```')).toBe(true);
+  });
+
+  test('refuses an absent, empty, hidden or quoted section', () => {
+    for (const body of [
+      '',
+      'Raio de impacto: nenhum',
+      '## Raio de impacto\n\n## Prova\ntexto',
+      '### Raio de impacto\n## Prova\ntexto',
+      '## Raio de impacto\n### Escrita\n\n## Prova\ntexto',
+      '## Raio de impacto\n<!-- preencha\naqui -->\n',
+      '<!--\n## Raio de impacto\ntexto\n-->',
+      '```\n## Raio de impacto\ntexto\n```',
+    ]) {
+      expect(hasBlastRadius(body)).toBe(false);
+    }
+  });
+
+  test('the untouched pull request template is not a filled section', () => {
+    const template = readFileSync(join(import.meta.dir, '..', '.github', 'pull_request_template.md'), 'utf8');
+    expect(template).toContain('## Raio de impacto');
+    expect(hasBlastRadius(template)).toBe(false);
+  });
+});
+
 describe('prova CLI', () => {
   const script = join(import.meta.dir, '..', 'scripts', 'prova.ts');
+
+  // A filled section skips the risk classification, which type-checks src/ twice.
+  const BLAST = '## Raio de impacto\n\nSó o que o diff toca.\n\n';
 
   async function runProva(body: string, diff: string): Promise<{ code: number; out: string; err: string }> {
     const dir = mkdtempSync(join(tmpdir(), 'mdcli-prova-'));
@@ -196,22 +229,40 @@ describe('prova CLI', () => {
   }
 
   test('passes a src change with the Web line and both blocks and fails without them', async () => {
-    const filled = ['## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n');
+    const filled = [BLAST, '## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n');
     expect((await runProva(filled, BEHAVIOR)).code).toBe(0);
 
-    const noWeb = ['## Prova', '', BEFORE, '', AFTER].join('\n');
+    const noWeb = [BLAST, '## Prova', '', BEFORE, '', AFTER].join('\n');
     const missingWeb = await runProva(noWeb, BEHAVIOR);
     expect(missingWeb.code).toBe(1);
     expect(missingWeb.err).toContain('Web:');
 
-    const failed = await runProva(BEFORE, BEHAVIOR);
+    const failed = await runProva(BLAST + BEFORE, BEHAVIOR);
     expect(failed.code).toBe(1);
     expect(failed.err).toContain('### Depois (branch)');
   });
 
+  // #397 changed the gate workflow and no src/ file; #438 changed writes in src/ with a filled proof.
+  // Neither body said what the change could reach.
+  test.each([
+    ['#397', '5fc5c3b', '.github/workflows/prova.yml (security)'],
+    ['#438', '66baf4e', 'src/commands/entries/update.ts (write)'],
+  ])('fails the risky %s merge without a blast radius section and passes it with one', async (_pr, sha, reason) => {
+    const diff = await git(['show', '--format=', '--no-renames', sha], join(import.meta.dir, '..'));
+    const body = ['## Problema', '', 'texto', '', '## Prova', '', 'Web: sem equivalente na web', '', BEFORE, '', AFTER].join('\n');
+    const [failed, passed] = await Promise.all([
+      runProva(body, diff),
+      runProva(BLAST + body, diff),
+    ]);
+    expect(failed.code).toBe(1);
+    expect(failed.err).toContain('"## Raio de impacto"');
+    expect(failed.err).toContain(reason);
+    expect(passed).toMatchObject({ code: 0, err: '' });
+  });
+
   test('names the new read whose source the proof does not cite', async () => {
     const diff = diffFor('src/lib/api/x.ts', 'const a = 1;', "  return request<A>('GET', '/v1/usuarios/novo');");
-    const result = await runProva(['## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n'), diff);
+    const result = await runProva([BLAST, '## Prova', '', WEB, '', BEFORE, '', AFTER].join('\n'), diff);
     expect(result.code).toBe(1);
     expect(result.err).toContain('a "Web:" line that names /usuarios/novo');
   });
