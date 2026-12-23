@@ -4,7 +4,7 @@
 // 303 has no Meu Dinheiro Account.
 // No account carries a summary: like the real GET, which rarely has one (the web gets it from the sync PUT).
 import { appendFileSync } from 'node:fs';
-import type { ConnectionsResponse, SyncRequestResponse } from '../src/types/index.js';
+import type { Account, ConnectionsResponse, SyncRequestResponse } from '../src/types/index.js';
 import { parseInteger } from '../src/utils/parse.js';
 import { badRequest, json, notFound } from './mock-http.js';
 
@@ -17,7 +17,16 @@ const MOCK_STATUS_CHECK_WINDOW_SECONDS = 0.05;
 // The health fields come in the real GET's shape: ISO timestamps, a connector object and
 // `canLoadTransactions` per account. A clean run: SUCCESS, every account loads. Every real connection
 // sends a non-empty statusDescription, SUCCESS included (real use 2026-12-07).
-const LOADS = { canLoadTransactions: true, lastVerifiedAt: null };
+// status 1 on an account without `conta` is the web's "not linked yet" (_a = 1, mdb.js 7647, 13651).
+const LOADS = { canLoadTransactions: true, lastVerifiedAt: null, status: 1, autoImport: false };
+const CHECKING_INFO = { accountName: 'Conta Teste Banco', balance: 0 };
+const CARD_INFO = {
+  accountName: 'Cartão Teste Banco',
+  balanceDueDate: '2026-03-16',
+  balanceCloseDate: '2026-03-08',
+  creditLimit: 1000,
+  plastics: ['Titular Teste'],
+};
 
 const MOCK_CONNECTIONS: ConnectionsResponse = [
   {
@@ -27,20 +36,32 @@ const MOCK_CONNECTIONS: ConnectionsResponse = [
     statusDescription: 'Sincronização concluída',
     lastUpdatedAt: null,
     nextUpdateAt: null,
-    connector: { name: 'Banco Teste', isOpenFinance: true },
+    // 0, as on every real Connection (test/import-harness.ts).
+    markImportedWindowDays: 0,
+    statusCheckWindow: MOCK_STATUS_CHECK_WINDOW_SECONDS,
+    connector: { id: 901, name: 'Banco Teste', icon: 'teste', banco: 'teste', status: true, stable: true, auto: true, engine: 'pluggy', isOpenFinance: true },
     accounts: [
-      { id: 301, type: 'CONTA CORRENTE', conta: 201, ...LOADS },
-      { id: 302, type: 'CARTAOCREDITO', conta: 202, ...LOADS },
-      { id: 303, type: 'CARTAOCREDITO', ...LOADS },
+      { id: 301, type: 'CONTA CORRENTE', conta: 201, creationInfo: CHECKING_INFO, ...LOADS },
+      { id: 302, type: 'CARTAOCREDITO', conta: 202, creationInfo: CARD_INFO, ...LOADS },
+      { id: 303, type: 'CARTAOCREDITO', creationInfo: CARD_INFO, ...LOADS },
       // Cartão Teste Fechado (mock-closed-invoice.ts).
-      { id: 304, type: 'CARTAOCREDITO', conta: 206, ...LOADS },
+      { id: 304, type: 'CARTAOCREDITO', conta: 206, creationInfo: CARD_INFO, ...LOADS },
       // Conta Teste Pix, which pays Cartão Teste Pagamento (mock-invoice-payment.ts).
-      { id: 305, type: 'CONTA CORRENTE', conta: 208, ...LOADS },
+      { id: 305, type: 'CONTA CORRENTE', conta: 208, creationInfo: CHECKING_INFO, ...LOADS },
       // Poupança Teste, whose statement carries transfer rules (mock-transfer.ts, #366).
-      { id: 306, type: 'POUPANCA', conta: 204, ...LOADS },
+      { id: 306, type: 'POUPANCA', conta: 204, creationInfo: { ...CHECKING_INFO, savings: true }, ...LOADS },
     ],
   },
 ];
+
+/** The account with `connection` and `connectionAccount`, which GET /v1/cadastros/contas sends on a linked account only. */
+export function withConnection(account: Account): Account {
+  for (const connection of MOCK_CONNECTIONS) {
+    const row = connection.accounts?.find((item) => item.conta === account.id);
+    if (row) return { ...account, connection: connection.id, connectionAccount: row.id };
+  }
+  return account;
+}
 
 /** Every connection was last updated now and syncs again in a day, so the import has nothing to warn about. */
 function freshTimestamps(): void {

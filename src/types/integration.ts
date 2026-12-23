@@ -1,3 +1,15 @@
+/** What the bank side knows of an account, the values the web's new account form starts from. */
+interface ConnectionAccountCreationInfo {
+  accountName?: string;
+  /** A savings account, which the web does not offer to create. */
+  savings?: boolean;
+  balance?: number;
+  balanceDueDate?: string;
+  balanceCloseDate?: string;
+  creditLimit?: number;
+  plastics?: string[];
+}
+
 /** One account row of a Connection (GET /v1/integracao/connections). */
 interface ConnectionAccount {
   /** The bank side's account ID. */
@@ -5,6 +17,10 @@ interface ConnectionAccount {
   /** The Meu Dinheiro Account, when linked. */
   conta?: number;
   type?: string;
+  /** The web offers to create the Account of an unlinked row only at 1. */
+  status?: number;
+  autoImport?: boolean;
+  creationInfo?: ConnectionAccountCreationInfo | null;
   /**
    * The new Bank Transactions the web's import badge shows. The real GET rarely
    * sends it (the web gets it from the sync PUT), so it stays optional.
@@ -18,7 +34,19 @@ interface ConnectionAccount {
 
 /** The bank connector behind a Connection. */
 interface Connector {
+  id?: number;
   name?: string;
+  icon?: string;
+  /** The bank ID the web's new account form fills in. */
+  banco?: string;
+  /** False when the connector is down. */
+  status?: boolean;
+  /** False when the connector works with failures. */
+  stable?: boolean;
+  /** True when the bank side syncs by itself, so the web shows nextUpdateAt. */
+  auto?: boolean;
+  /** The service behind the connector (e.g. pluggy). */
+  engine?: string;
   isOpenFinance?: boolean;
 }
 
@@ -38,6 +66,8 @@ interface Connection {
   accounts?: ConnectionAccount[];
   /** How far back from the latest date markImported still marks. */
   markImportedWindowDays?: number;
+  /** Seconds between two status checks, as in SyncRequestResponse. */
+  statusCheckWindow?: number;
 }
 
 export type ConnectionsResponse = Connection[];

@@ -25,6 +25,9 @@ export const CHECKING_ACCOUNT: Account = {
   considerarCarteiraInvestimentos: 1,
   permissoes: editable,
   criptoGcap: 1,
+  finalidade: 1,
+  temSenhaPdf: false,
+  supportsFechamentoPosicao: false,
 };
 
 export const CREDIT_CARD_ACCOUNT: Account = {
@@ -34,6 +37,7 @@ export const CREDIT_CARD_ACCOUNT: Account = {
   tipo: 'CARTAOCREDITO',
   tipoNovo: 102,
   banco: undefined,
+  tipoLimite: 1,
   proximoVencimento: '2026-01-16T00:00:00',
   proximoFechamento: '2026-01-08T00:00:00',
 };
@@ -50,14 +54,25 @@ export const SAVINGS_ACCOUNT: Account = {
 export const ACCOUNTS_RESPONSE: AccountsResponse = {
   meta: {
     tipos: [
-      { id: 100, nome: 'Conta Corrente', liquidez: 1, basico: true },
-      { id: 102, nome: 'Cartão de Crédito', grupobp: 50 },
-      { id: 122, nome: 'Poupança', invest: true, liquidez: 2 },
+      { id: 100, nome: 'Conta Corrente', liquidez: 1, basico: true, pj: true, finalidades: [1, 2], sinalSaldoInicial: 1 },
+      { id: 102, nome: 'Cartão de Crédito', grupobp: 50, pj: true, finalidades: [1], sinalSaldoInicial: -1 },
+      { id: 122, nome: 'Poupança', invest: true, liquidez: 2, pj: false, finalidades: [1, 2], sinalSaldoInicial: 1 },
     ],
-    gruposbp: [],
-    finalidades: [],
+    gruposbp: [{ id: 50, nome: 'Grupo Teste' }],
+    finalidades: [{ id: 1, nome: 'Finalidade Teste' }, { id: 2, nome: 'Finalidade Teste Dois' }],
   },
   items: [CHECKING_ACCOUNT, CREDIT_CARD_ACCOUNT],
+};
+
+/** permissoes.lancamento: the Entry type and the accounts the category accepts, by the web's in/nin conditions. */
+const singleAccount = (tipo: 'd' | 'r'): Category['permissoes']['lancamento'] => ({
+  tipo: { c: 'in', v: [tipo] },
+  conta: { tipo: { c: 'nin', v: ['INVESTIMENTO'] }, tipoInvestimento: { c: 'nin', v: [2] } },
+});
+const betweenAccounts: Category['permissoes']['lancamento'] = {
+  tipo: { c: 'in', v: ['t'] },
+  contaOrigem: { tipo: { c: 'nin', v: ['CARTAOCREDITO'] }, tipoInvestimento: { c: 'nin', v: [2] } },
+  contaDestino: { tipo: { c: 'nin', v: ['CARTAOCREDITO'] }, tipoInvestimento: { c: 'nin', v: [2] } },
 };
 
 export function category(id: number, nome: string, tipo: 'd' | 'r' | 't', extra: Record<string, unknown> = {}): Category {
@@ -68,7 +83,7 @@ export function category(id: number, nome: string, tipo: 'd' | 'r' | 't', extra:
     nomeRel,
     tipo,
     status: true,
-    permissoes: editable,
+    permissoes: { ...editable, lancamento: tipo === 't' ? betweenAccounts : singleAccount(tipo) },
     _ordenacao: nome.toUpperCase(),
     sistema: false,
     ...extra,
@@ -76,12 +91,15 @@ export function category(id: number, nome: string, tipo: 'd' | 'r' | 't', extra:
 }
 
 export const CATEGORIES_RESPONSE: CategoriesResponse = {
-  meta: { dfc: [], dre: [] },
+  meta: {
+    dfc: [{ id: 1, tipo: ['d', 'r'], label: 'DFC Teste' }],
+    dre: [{ id: 1, tipo: ['r'], label: 'DRE Receita Teste' }, { id: 2, tipo: ['d'], label: 'DRE Despesa Teste' }],
+  },
   items: [
     category(10, 'Alimentação', 'd'),
     category(11, 'Alimentação/Mercado', 'd', { pai: 10 }),
     category(20, 'Salário', 'r'),
-    category(30, 'Transferência', 't', { sistema: true, permissoes: locked, tipoL: 15 }),
+    category(30, 'Transferência', 't', { sistema: true, permissoes: { ...locked, lancamento: betweenAccounts }, tipoL: 15 }),
     category(40, 'Outros', 'd'),
   ],
 };

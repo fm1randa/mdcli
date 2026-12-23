@@ -1,6 +1,6 @@
 // Local HTTP server that mimics the Meu Dinheiro API for scripts/verify.sh.
 // Uses the same fixtures as the unit tests; never touches the real API.
-import type { Account, AccountsResponse, CategoriesResponse, TagsResponse } from '../src/types/index.js';
+import type { Account, AccountsResponse, CategoriesResponse, Category, TagsResponse } from '../src/types/index.js';
 import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, CURRENCIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
@@ -8,12 +8,12 @@ import { rulesRoute } from './mock-rules.js';
 import { validatePasswordRoute } from './mock-settings.js';
 import { ENTRIES_PATH, entriesListRoute, entriesRoute } from './mock-entries.js';
 import { badRequest, idOf, json, latestRelease, notFound, readJsonBody, requiredNumber, unauthorized } from './mock-http.js';
-import { connectionsRoute, recordMockRequest } from './mock-connections.js';
+import { connectionsRoute, recordMockRequest, withConnection } from './mock-connections.js';
 import { importRoute, withRecentStatement } from './mock-import.js';
 import { importCommitRoute } from './mock-import-commit.js';
 import { balancesRoute } from './mock-balances.js';
 import { budgetRoute } from './mock-budget.js';
-import { GOALS_PATH, goalsRoute } from './mock-goals.js';
+import { GOALS_PATH, goalsRoute, withSavingsGoals } from './mock-goals.js';
 import { cardsRoute } from './mock-cards.js';
 import { sessionRoute } from './mock-session.js';
 import { CLOSED_INVOICE_CARD } from './mock-closed-invoice.js';
@@ -53,6 +53,17 @@ const CARD_DATE_ONLY: Account = {
   proximoFechamento: '2026-11-05',
 };
 
+// The destination of an invoice payment is a card, which the other transfer categories refuse.
+const CARD_PAYMENT_PERMISSIONS: Category['permissoes'] = {
+  visivel: true,
+  acoes: { editar: false, excluir: false },
+  lancamento: {
+    tipo: { c: 'in', v: ['t'] },
+    contaOrigem: { tipo: { c: 'nin', v: ['CARTAOCREDITO'] }, tipoInvestimento: { c: 'nin', v: [2] } },
+    contaDestino: { tipo: { c: 'in', v: ['CARTAOCREDITO'] } },
+  },
+};
+
 // Real use (2026-10-16): an inactive category (hidden in the web app)
 // listed after an active one with the same name. The two active "Casa" below
 // reproduce #170: a name that matches several active categories is ambiguous.
@@ -62,7 +73,7 @@ const MOCK_CATEGORIES: CategoriesResponse = {
     ...CATEGORIES_RESPONSE.items,
     ...BUDGET_EXTRA_CATEGORIES,
     // The system category of an invoice payment, the web's tipoL 18 (mdb.js 45942).
-    { ...CATEGORIES_RESPONSE.items[3], id: 31, nome: 'Pagamento de cartão', nomeRel: 'Pagamento de cartão', _ordenacao: 'PAGAMENTO DE CARTÃO', tipoL: 18 },
+    { ...CATEGORIES_RESPONSE.items[3], id: 31, nome: 'Pagamento de cartão', nomeRel: 'Pagamento de cartão', _ordenacao: 'PAGAMENTO DE CARTÃO', tipoL: 18, permissoes: CARD_PAYMENT_PERMISSIONS },
     { ...CATEGORIES_RESPONSE.items[4], id: 42, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA' },
     { ...CATEGORIES_RESPONSE.items[4], id: 41, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA', status: false },
     { ...CATEGORIES_RESPONSE.items[4], id: 43, nome: 'Casa', nomeRel: 'Casa', _ordenacao: 'CASA' },
@@ -83,6 +94,11 @@ const MOCK_ACCOUNTS: AccountsResponse = {
   items: [...ACCOUNTS_RESPONSE.items.map(withRecentStatement), CARD_NO_DUE, SAVINGS_ACCOUNT, CARD_DATE_ONLY, CLOSED_INVOICE_CARD, PIX_ACCOUNT, PAYMENT_CARD],
 };
 
+/** The accounts as the GET answers them. Linked on each read: MOCK_ACCOUNTS keeps PAYMENT_CARD itself, which the close mutates. */
+function accountsResponse(): AccountsResponse {
+  return { ...MOCK_ACCOUNTS, items: MOCK_ACCOUNTS.items.map((account) => withSavingsGoals(withConnection(account))) };
+}
+
 function accountType(tipoNovo: unknown) {
   return MOCK_ACCOUNTS.meta.tipos.find((t) => t.id === tipoNovo);
 }
@@ -102,7 +118,7 @@ function isCreditCardId(conta: unknown): boolean {
 
 async function accountsRoute(req: Request, path: string): Promise<Response> {
   if (path === ACCOUNTS_PATH) {
-    if (req.method === 'GET') return json<'GET /v1/cadastros/contas'>(MOCK_ACCOUNTS);
+    if (req.method === 'GET') return json<'GET /v1/cadastros/contas'>(accountsResponse());
     if (req.method === 'POST') {
       const body = await readJsonBody(req);
       if (body instanceof Response) return body;

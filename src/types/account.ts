@@ -8,7 +8,9 @@ interface AccountTypeMeta {
   grupobp?: number;
   invest?: boolean;
   pj?: boolean;
+  /** IDs of the meta.finalidades an account of this type can take. */
   finalidades?: number[];
+  sinalSaldoInicial?: number;
 }
 
 interface AccountGroupMeta {
@@ -72,6 +74,9 @@ export interface Account {
   proximoVencimento?: string;
   proximoFechamento?: string;
   finalidade?: number;
+  temSenhaPdf?: boolean;
+  supportsFechamentoPosicao?: boolean;
+  /** IDs of the savings goals that use the account. */
   metasEconomia?: number[];
 }
 

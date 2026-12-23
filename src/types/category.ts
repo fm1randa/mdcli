@@ -11,6 +11,18 @@ interface CategoryMeta {
   dre: CategoryDfcDre[];
 }
 
+/** The web's permission test: the value is in the list ("in") or not in it ("nin"). */
+interface PermissionCondition<T> {
+  c: 'in' | 'nin';
+  v: T[];
+}
+
+/** The accounts an Entry of the category accepts, by account type. */
+interface AccountCondition {
+  tipo?: PermissionCondition<string>;
+  tipoInvestimento?: PermissionCondition<number>;
+}
+
 interface CategoryPermissions {
   visivel: boolean;
   acoes: {
@@ -18,32 +30,10 @@ interface CategoryPermissions {
     excluir: boolean;
   };
   lancamento?: {
-    tipo?: {
-      c: string;
-      v: string[];
-    };
-    conta?: {
-      tipoInvestimento?: {
-        c: string;
-        v: number[];
-      };
-    };
-    contaDestino?: {
-      tipo?: {
-        c: string;
-        v: string[];
-      };
-    };
-    contaOrigem?: {
-      tipo?: {
-        c: string;
-        v: string[];
-      };
-      tipoInvestimento?: {
-        c: string;
-        v: number[];
-      };
-    };
+    tipo?: PermissionCondition<string>;
+    conta?: AccountCondition;
+    contaOrigem?: AccountCondition;
+    contaDestino?: AccountCondition;
   };
 }
 
