@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ e5903d8 (base: e5903d82ff86cbd66a5df79114e0104d77b95681; readme-blob: 7f17c05631f89493b0f07fdd3530116d9f0a1c4f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 204423b (base: 204423b218ddd160f9d62abf564635c78951d2c5; readme-blob: ce8f7f6d7246f25ea6be6f36616e81c3dd74ee71); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -613,6 +613,16 @@ mdcli categories create --name "Vet" --parent "Pets"
 mdcli categories update 12345 --name "Pet care"
 mdcli categories update 12345 --inactive
 
+# Change the parent category ("Subcategoria de" in the web app) or, with --no-parent, make
+# it top-level again. Asks for confirmation; --yes skips it, and --json requires --yes. As in
+# the web app, the parent is another top-level category of the same type, and a category with
+# subcategories can't become one.
+mdcli categories update 12345 --parent "Pets"
+mdcli categories update 12345 --no-parent --yes
+
+# In JSON, parent is the parent category's ID (null at the top level)
+mdcli categories list --json
+
 # Delete a category; its entries move to --move-to (must be the same type).
 # Categories with subcategories must have those removed first.
 mdcli categories delete 12345 --move-to "Outros"
@@ -741,7 +751,7 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | JSON output | Done |
 | Aliases (add/list/rm/update) | Done |
 | Create (incl. subcategories) | Done |
-| Update | Done |
+| Update (incl. parent category) | Done |
 | Delete (moves entries to another category) | Done |
 | Archive | Done |
 

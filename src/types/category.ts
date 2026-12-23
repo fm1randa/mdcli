@@ -64,7 +64,7 @@ export interface CreateCategoryPayload {
   pai: number | string;
 }
 
-export type UpdateCategoryPayload = Category & { pai: number };
+export type UpdateCategoryPayload = Omit<Category, 'pai'> & Pick<CreateCategoryPayload, 'pai'>;
 
 export interface NormalizedCategory {
   id: number;
@@ -72,4 +72,6 @@ export interface NormalizedCategory {
   type: 'expense' | 'income' | 'transfer';
   active: boolean;
   system: boolean;
+  /** Parent category ID; null on a top-level category. */
+  parent: number | null;
 }

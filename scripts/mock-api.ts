@@ -108,6 +108,11 @@ function accountOf(conta: unknown): Account | undefined {
   return MOCK_ACCOUNTS.items.find((a) => a.id === id);
 }
 
+function categoryOf(categoria: unknown): Category | undefined {
+  const id = idOf(categoria);
+  return MOCK_CATEGORIES.items.find((c) => c.id === id);
+}
+
 function accountTipo(conta: unknown): string | undefined {
   return accountOf(conta)?.tipo;
 }
@@ -166,6 +171,26 @@ async function accountsRoute(req: Request, path: string): Promise<Response> {
   return notFound();
 }
 
+/** The category with the PUT's name and parent; `nome` answers the "Parent/Child" path, as the GET does. */
+async function updateCategoryRoute(req: Request, path: string): Promise<Response> {
+  const existing = categoryOf(path.slice(CATEGORIES_PATH.length + 1));
+  if (!existing) return notFound();
+  const body = await readJsonBody(req);
+  if (body instanceof Response) return body;
+  if (typeof body.nome !== 'string' || !body.nome) return badRequest('nome is required');
+  const parent = body.pai === 0 ? undefined : categoryOf(body.pai);
+  if (body.pai !== 0 && !parent) return badRequest(`unknown pai ${String(body.pai)}`);
+  const { pai: _pai, ...current } = existing;
+  const updated: Category = {
+    ...current,
+    nome: parent ? `${parent.nome}/${body.nome}` : body.nome,
+    nomeRel: body.nome,
+    status: body.status !== false,
+    ...(parent && { pai: parent.id }),
+  };
+  return json<`PUT /v1/cadastros/categorias/${number}`>(updated);
+}
+
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
@@ -183,6 +208,9 @@ const server = Bun.serve({
     }
     if (url.pathname === CATEGORIES_PATH && req.method === 'GET') {
       return json<'GET /v1/cadastros/categorias'>(MOCK_CATEGORIES);
+    }
+    if (url.pathname.startsWith(`${CATEGORIES_PATH}/`) && req.method === 'PUT') {
+      return updateCategoryRoute(req, url.pathname);
     }
     if (url.pathname === TAGS_PATH && req.method === 'GET') {
       return json<'GET /v1/cadastros/tags'>(MOCK_TAGS);
