@@ -33,6 +33,10 @@ const REFUSED: Record<string, [code: string, lines: number[]]> = {
   'a callback passed to another function': [`${IMPORT}export const all = [1].map(() => exitWithError('x'));`, [2]],
   'a namespace import': ["import * as exits from '../utils/action.js';\nexport function xAction(): void { exits.exitWithError('x'); }", [1]],
   'a re-export': ["export { exitWithError as fail } from '../utils/action.js';", [1]],
+  'exitAfterFlush in a helper': ["import { exitAfterFlush } from '../utils/action.js';\nexport async function confirm(): Promise<void> { await exitAfterFlush(0); }", [2]],
+  'an aliased exitAfterFlush': ["import { exitAfterFlush as leave } from '../utils/action.js';\nexport const confirm = (): Promise<never> => leave(0);", [2]],
+  'a re-export of exitAfterFlush': ["export { exitAfterFlush } from '../utils/action.js';", [1]],
+  'an export the rule does not know': ["import { exitNow } from '../utils/action.js';\nexport function stop(): void { exitNow(); }", [2]],
   'export *': ["export * from '../utils/action.js';", [1]],
 };
 
@@ -41,6 +45,7 @@ const ACCEPTED: Record<string, string> = {
   'an *Action arrow': `${IMPORT}export const listAction = (): void => exitWithError('x');`,
   'a callback inside an *Action': `${IMPORT}export function listAction(): void { [1].forEach(() => exitWithError('x')); }`,
   'the function passed to action(...)': `${IMPORT}export const run = action(() => exitWithError('x'));`,
+  'exitAfterFlush in an *Action': "import { exitAfterFlush } from '../utils/action.js';\nexport async function deleteAction(): Promise<void> { await exitAfterFlush(0); }",
   'a helper that throws': "import { t } from '../lib/i18n/index.js';\nexport function parse(): never { throw new Error(t('errorInvalidRuleId')); }",
   'another export of the module': "import { flushStdout } from '../utils/action.js';\nexport { action } from '../utils/action.js';\nexport function drain(): Promise<void> { return flushStdout(); }",
   'the same name from another module': "import { exitWithError } from '../lib/other.js';\nexport function parse(): void { exitWithError('x'); }",

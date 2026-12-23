@@ -60,7 +60,7 @@ const LIB_EXIT_PATTERNS = [{
   message: "src/lib must not exit or report: return a result or throw an Error (message from t()), and let the command in src/commands call exitWithError or let its action() report it.",
 }];
 
-/** Command files whose helpers still called exitWithError when JAR-038 was filed. Only remove from this list. */
+/** Command files whose helpers still ended the process when JAR-038 was filed. Only remove from this list. */
 const HELPER_EXIT_BACKLOG = [
   "accounts/form.ts", "budget-write.ts", "card-account.ts", "cards-invoice-write.ts", "connection.ts",
   "entries/create-savings-goal.ts", "entries/create-transfer.ts", "entries/create.ts",
@@ -100,6 +100,14 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Typed rules read src/ and bin/ with the options `tsc` checks them with:
+    // under the root tsconfig.json an indexed read is `T`, not `T | undefined`,
+    // and a rule passes code `tsc` refuses (#474). The project service only ever
+    // picks the nearest tsconfig.json, so these files name theirs.
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    languageOptions: { parserOptions: { projectService: false, project: "./tsconfig.src.json" } },
   },
   // Each ban is its own rule in eslint-rules/ (the "why" lives there), so a
   // block scopes one ban without replacing the others' options.
@@ -211,7 +219,7 @@ export default tseslint.config(
     rules: { "no-restricted-imports": ["error", { patterns: LIB_EXIT_PATTERNS }] },
   },
   {
-    // Only a command calls exitWithError; its helpers throw an Error, so they run in a
+    // Only a command calls exitWithError or exitAfterFlush; its helpers throw an Error, so they run in a
     // test without a subprocess (JAR-038). Off elsewhere in scope-exemptions.json.
     files: ["src/commands/**/*.ts"],
     ignores: HELPER_EXIT_BACKLOG,

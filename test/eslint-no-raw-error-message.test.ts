@@ -42,6 +42,11 @@ const FORMS: Record<string, string> = {
   'a joined list': "export function f(x: string): never {\n  throw new Error(['missing', x].join(' '));\n}",
   'String() over text': "export function f(): never {\n  throw new Error(String('x'));\n}",
   'a member read': "export function f(e: { text: string }): never {\n  throw new Error(e.text);\n}",
+  // An Error with no message prints an empty line (#474).
+  'an absent message': "export function f(): never {\n  throw new Error();\n}",
+  'undefined as the message': "export function f(code: string): never {\n  throw new Error(undefined, { cause: code });\n}",
+  'a ternary with undefined in a branch': "import { t } from './i18n/index.js';\nexport function f(flag: boolean): never {\n  throw new Error(flag ? t('errorNotLoggedIn') : undefined);\n}",
+  'the fixed text outside its file': "declare function brokenInstallText(name: string): string;\nexport function f(): never {\n  throw new Error(brokenInstallText('x'));\n}",
   'a call other than t()': "declare function say(key: string): string;\nexport function f(): never {\n  throw new Error(say('x'));\n}",
 };
 
@@ -94,12 +99,19 @@ describe('local/no-raw-error-message', () => {
       "import { t } from './i18n/index.js';",
       "export const a = new Error(t('errorNotLoggedIn'));",
       'export const b = (message: string): Error => new Error(message, { cause: message });',
-      'export const c = new Error();',
       "export const d = new Set(['text']);",
       "export const e = (flag: boolean): Error => new globalThis.Error(flag ? t('errorNotLoggedIn') : t('errorReauth'));",
       "export const f = new Error(t('errorAuthIncomplete', ['a', 'b'].join(', ')));",
     ].join('\n');
     expect(await lines(code, AREAS[0])).toEqual([]);
+  });
+
+  test('accepts the fixed text only by its name, in src/lib/require-module.ts', async () => {
+    const owner = 'src/lib/require-module.ts';
+    expect(await lines(FORMS['the fixed text outside its file'], owner)).toEqual([]);
+    expect(await lines(FORMS['a string literal'], owner)).toEqual([2]);
+    expect(await lines(readFileSync(`${ROOT}/${owner}`, 'utf8'), owner)).toEqual([]);
+    expect(await lines(await git(['show', `b901665:${owner}`], ROOT), owner)).toEqual([43]);
   });
 
   test('is off in test/ and scripts/, where only developers read the message', async () => {
