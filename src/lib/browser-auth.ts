@@ -1,4 +1,4 @@
-import type { Page, Browser, BrowserContext } from 'playwright';
+import type { Page, Browser, BrowserContext, Locator } from 'playwright';
 import type { AuthConfig } from '../types/index.js';
 import { getCredentialsFromOnePassword } from './onepassword.js';
 import { t } from './i18n/index.js';
@@ -131,8 +131,15 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
   return auth;
 }
 
-async function waitForSelector(page: Page, selector: string, timeout = SELECTOR_TIMEOUT_MS): Promise<void> {
-  await page.waitForSelector(selector, { state: 'visible', timeout });
+/**
+ * The one visible element `selector` matches. Two of them throw Playwright's
+ * strict-mode error, which lists both: typing a password into the first match
+ * could fill the wrong field (#489). A hidden duplicate does not count.
+ */
+async function visibleElement(page: Page, selector: string, timeout = SELECTOR_TIMEOUT_MS): Promise<Locator> {
+  const element = page.locator(selector).filter({ visible: true });
+  await element.waitFor({ state: 'visible', timeout });
+  return element;
 }
 
 // Context-wide on purpose: a page-level listener misses requests from any tab
@@ -185,17 +192,10 @@ interface LoginCredentials {
 }
 
 async function fillLoginForm(page: Page, username: string, password: string): Promise<void> {
-  await waitForSelector(page, SELECTORS.loginInput);
-  await page.locator(SELECTORS.loginInput).first().pressSequentially(username);
-
-  await waitForSelector(page, SELECTORS.passwordInput);
-  await page.locator(SELECTORS.passwordInput).first().pressSequentially(password);
-
-  await waitForSelector(page, SELECTORS.keepLoggedInCheckbox);
-  await page.click(SELECTORS.keepLoggedInCheckbox);
-
-  await waitForSelector(page, SELECTORS.loginButton);
-  await page.click(SELECTORS.loginButton);
+  await (await visibleElement(page, SELECTORS.loginInput)).pressSequentially(username);
+  await (await visibleElement(page, SELECTORS.passwordInput)).pressSequentially(password);
+  await (await visibleElement(page, SELECTORS.keepLoggedInCheckbox)).click();
+  await (await visibleElement(page, SELECTORS.loginButton)).click();
 
   const hasCaptcha = await detectRecaptchaChallenge(page);
   if (hasCaptcha) {
@@ -206,25 +206,15 @@ async function fillLoginForm(page: Page, username: string, password: string): Pr
   }
 }
 
-async function clearInput(page: Page, selector: string): Promise<void> {
-  await page.click(selector, { clickCount: 3 });
-  await page.keyboard.press('Backspace');
-}
-
 async function checkForMfaError(page: Page): Promise<boolean> {
   const pageContent = await page.content();
   return pageContent.includes('Código MFA inválido');
 }
 
 async function fillOtpForm(page: Page, otp: string): Promise<void> {
-  await waitForSelector(page, SELECTORS.otpInput, OTP_INPUT_TIMEOUT_MS);
-  await page.locator(SELECTORS.otpInput).first().pressSequentially(otp);
-
-  await waitForSelector(page, SELECTORS.trustBrowserCheckbox);
-  await page.click(SELECTORS.trustBrowserCheckbox);
-
-  await waitForSelector(page, SELECTORS.continueButton);
-  await page.click(SELECTORS.continueButton);
+  await (await visibleElement(page, SELECTORS.otpInput, OTP_INPUT_TIMEOUT_MS)).pressSequentially(otp);
+  await (await visibleElement(page, SELECTORS.trustBrowserCheckbox)).click();
+  await (await visibleElement(page, SELECTORS.continueButton)).click();
 }
 
 async function retryOtpIfInvalid(page: Page, opItemName: string, maxRetries = 3): Promise<void> {
@@ -244,9 +234,11 @@ async function retryOtpIfInvalid(page: Page, opItemName: string, maxRetries = 3)
 
     const freshCredentials = await getCredentialsFromOnePassword(opItemName);
 
-    await clearInput(page, SELECTORS.otpInput);
-    await page.locator(SELECTORS.otpInput).first().pressSequentially(freshCredentials.otp);
-    await page.click(SELECTORS.continueButton);
+    const otpInput = await visibleElement(page, SELECTORS.otpInput);
+    await otpInput.click({ clickCount: 3 });
+    await page.keyboard.press('Backspace');
+    await otpInput.pressSequentially(freshCredentials.otp);
+    await (await visibleElement(page, SELECTORS.continueButton)).click();
   }
 }
 

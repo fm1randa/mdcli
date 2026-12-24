@@ -381,6 +381,8 @@ export default tseslint.config(
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/await-thenable": "error",
       "@typescript-eslint/require-await": "error",
+      // `.catch(() => null)` hides the errors nobody expected (#489).
+      "local/no-swallowed-rejection": "error",
     },
   },
   {

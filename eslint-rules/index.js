@@ -22,6 +22,7 @@ import noRawWriterImport from "./no-raw-writer-import.js";
 import noRawCents from "./no-raw-cents.js";
 import noRawCurrency from "./no-raw-currency.js";
 import noShortOptionEquals from "./no-short-option-equals.js";
+import noSwallowedRejection from "./no-swallowed-rejection.js";
 import noSyncSpawn from "./no-sync-spawn.js";
 import noTautologicalExpect from "./no-tautological-expect.js";
 import noTypeAssertion from "./no-type-assertion.js";
@@ -52,6 +53,7 @@ export default {
     "no-raw-spawn": noRawSpawn,
     "no-raw-writer-import": noRawWriterImport,
     "no-short-option-equals": noShortOptionEquals,
+    "no-swallowed-rejection": noSwallowedRejection,
     "no-sync-spawn": noSyncSpawn,
     "no-tautological-expect": noTautologicalExpect,
     "no-type-assertion": noTypeAssertion,

@@ -31,7 +31,13 @@ export async function fillAiCategories(
   }
 
   const sent = eligible.map(({ index }) => requests[index]?.token);
-  const answer = await suggestCategoriesWithAi(sent).catch(() => null);
+  let answer: unknown;
+  try {
+    answer = await suggestCategoriesWithAi(sent);
+  } catch {
+    document.ai = 'unavailable';
+    return;
+  }
   if (!Array.isArray(answer)) {
     document.ai = 'unavailable';
     return;
