@@ -3,7 +3,8 @@ import type { AuthConfig } from '../types/index.js';
 import { getCredentialsFromOnePassword } from './onepassword.js';
 import { t } from './i18n/index.js';
 import { detectRecaptchaChallenge, solveRecaptcha } from './captcha.js';
-import { API_URL_PATTERN, WEB_URL } from './meu-dinheiro-host.js';
+import { API_URL_PATTERN, WEB_URL, type ApiUrlPattern } from './meu-dinheiro-host.js';
+import type { SiteContext } from './site-context.js';
 import {
   AUTH_CAPTURE_TIMEOUT_MS,
   AUTH_POLL_INTERVAL_MS,
@@ -91,7 +92,7 @@ export async function captureAuthFromBrowser(): Promise<AuthConfig> {
     if (login.state.kind === 'waiting') login.state = { kind: 'disconnected' };
   });
 
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context: SiteContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
 
   // Listen on the whole context: the authenticated traffic often happens in
@@ -145,9 +146,9 @@ async function visibleElement(page: Page, selector: string, timeout = SELECTOR_T
 // Context-wide on purpose: a page-level listener misses requests from any tab
 // other than the first one, leaving the login stuck forever.
 export function setupAuthCapture(
-  context: BrowserContext,
+  context: Pick<BrowserContext, 'on'>,
   onCaptured: (headers: CapturedHeaders) => void,
-  apiUrlPattern: string = API_URL_PATTERN
+  apiUrlPattern: ApiUrlPattern = API_URL_PATTERN
 ): void {
   context.on('request', (request) => {
     if (!request.url().includes(apiUrlPattern)) return;
@@ -264,7 +265,7 @@ async function performHeadlessLogin(
   credentials: LoginCredentials,
   opItemName: string
 ): Promise<AuthConfig> {
-  const context = await browser.newContext();
+  const context: SiteContext = await browser.newContext();
   const page = await context.newPage();
   const capturedRef: { headers: CapturedHeaders | null } = { headers: null };
 

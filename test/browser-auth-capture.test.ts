@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser } from 'playwright';
 import { setupAuthCapture } from '../src/lib/browser-auth.js';
+import type { ApiUrlPattern } from '../src/lib/meu-dinheiro-host.js';
 import { closeTestBrowser, launchTestBrowser } from './browser-helpers.js';
 
 // Regression: `auth login --browser` hung when the authenticated /api/ traffic
@@ -42,7 +43,7 @@ describe('setupAuthCapture', () => {
   test('captures auth headers sent from a tab opened after the login page', async () => {
     const context = await browser.newContext();
     const captured: Array<{ authorization?: string; mdapikey: string; mduid: string }> = [];
-    setupAuthCapture(context, (h) => captured.push(h), `127.0.0.1:${server.port}/api/`);
+    setupAuthCapture(context, (h) => captured.push(h), `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
 
     const loginPage = await context.newPage();
     await loginPage.goto(`http://127.0.0.1:${server.port}/`);

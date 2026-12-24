@@ -1,4 +1,5 @@
 /** Categories, tags, cards, sync and aliases, in Brazilian Portuguese. */
+import type { MoneyText } from '../../../../types/index.js';
 
 export const ptBRResources = {
   // --- Categories ----------------------------------------------------------------
@@ -126,9 +127,9 @@ export const ptBRResources = {
   cardsInvoiceSummaryOption: () =>
     'Apenas o resumo da fatura; com --json, imprime { invoice, entries } em vez da lista',
   cardsFutureDescription: () => 'Mostrar as parcelas futuras do cartão de crédito',
-  cardsInvoiceHeader: (name: string, dueDate: string, count: number, total: string) =>
+  cardsInvoiceHeader: (name: string, dueDate: string, count: number, total: MoneyText) =>
     `Fatura de ${name} - ${dueDate} (${count} lançamentos) | Total: ${total}`,
-  cardsFutureHeader: (name: string, count: number, total: string) =>
+  cardsFutureHeader: (name: string, count: number, total: MoneyText) =>
     `Parcelas Futuras de ${name} (${count} itens) | Total: ${total}`,
   cardsInvoiceCloseDescription: () =>
     'Fechar a fatura atual do cartão (proximoVencimento), como "Fechar fatura" no web, e agendar o pagamento',
@@ -139,7 +140,7 @@ export const ptBRResources = {
     'Reabrir uma fatura fechada, como "Reabrir fatura" no web (padrão: a última fechada; use --month)',
   cardsInvoiceDryRunOption: () => 'Mostrar o que seria gravado sem gravar. Só lê a API e não pede confirmação',
   cardsInvoiceSkipConfirmationOption: () => 'Não pedir confirmação (necessário com --json)',
-  invoiceClosePlan: (name: string, id: number, due: string, amount: string, from: string, date: string) =>
+  invoiceClosePlan: (name: string, id: number, due: string, amount: MoneyText, from: string, date: string) =>
     `Fechar a fatura de ${name} (${id}) com vencimento ${due} e agendar o pagamento de ${amount} da conta ${from} em ${date}`,
   invoiceClosePlanNoPayment: (name: string, id: number, due: string) =>
     `Fechar a fatura de ${name} (${id}) com vencimento ${due}, sem agendar pagamento`,

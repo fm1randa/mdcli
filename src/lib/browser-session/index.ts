@@ -7,6 +7,7 @@ import { readUnlessGone } from './page-read.js';
 import { cleanupTempDir, copyProfileToTemp } from './profile-copy.js';
 import { setupAuthCapture } from '../browser-auth.js';
 import { COOKIE_DOMAIN, WEB_URL } from '../meu-dinheiro-host.js';
+import type { SiteContext } from '../site-context.js';
 import { SESSION_BROWSER_LAUNCH_TIMEOUT_MS, SESSION_POLL_INTERVAL_MS, SESSION_SIGNAL_DEADLINE_MS } from '../timeouts.js';
 
 
@@ -54,7 +55,7 @@ export async function extractSessionFromBrowser(
     const { chromium, firefox } = await import('playwright');
     const browserLauncher = browserType === 'firefox' ? firefox : chromium;
     const channel = browserType === 'chrome' ? 'chrome' : browserType === 'edge' ? 'msedge' : undefined;
-    let context;
+    let context: SiteContext;
     try {
       context = await browserLauncher.launchPersistentContext(tempDir, {
         headless: true,
