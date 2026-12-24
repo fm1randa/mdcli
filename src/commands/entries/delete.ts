@@ -6,7 +6,7 @@ import { fetchEntry, deleteEntry } from '../../lib/api.js';
 import { exitAfterFlush } from '../../utils/action.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { loadAccountSymbol } from '../../lib/currencies.js';
-import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
+import { printScope, resolveSeriesScope, scopeJson, todosFlag, type SeriesScope } from './series.js';
 import { parseEntryId } from './entry-id.js';
 
 interface DeleteOptions {
@@ -20,7 +20,7 @@ export async function deleteAction(id: string, options: DeleteOptions): Promise<
   const entryId = parseEntryId(id);
 
   const entry = await fetchEntry(entryId);
-  const todos = resolveSeriesScope(entryId, entry, options.scope, {
+  const scope = resolveSeriesScope(entryId, entry, options.scope, {
     thisOnlyWarning: t('warningSeriesThisOnlyDelete', entryId, String(entry.parcela)),
     detachedOccurrence: t('errorDetachedSeriesDelete', entryId, String(entry.parcela)),
   });
@@ -31,13 +31,13 @@ export async function deleteAction(id: string, options: DeleteOptions): Promise<
     console.log(`  ${chalk.gray(`${t('labelDescription')}:`)} ${entry.descricao}`);
     console.log(`  ${chalk.gray(`${t('labelValue')}:`)} ${formatCurrency(entry.valor, await loadAccountSymbol(entry.conta))}`);
     console.log(`  ${chalk.gray(`${t('labelDate')}:`)} ${entry.data}`);
-    if (todos !== undefined) {
+    if (scope !== undefined) {
       console.log(`  ${chalk.gray(`${t('labelSeries')}:`)} ${entry.parcela}`);
-      console.log(`  ${chalk.gray(`${t('labelScope')}:`)} ${describeScope(todos)}`);
+      printScope(scope);
     }
     console.log();
 
-    const question = todos ? t('confirmDeleteSeriesEntry') : t('confirmDeleteEntry');
+    const question = scope === 'following' ? t('confirmDeleteSeriesEntry') : t('confirmDeleteEntry');
     const confirmed = await promptConfirmation(chalk.red(question));
 
     if (!confirmed) {
@@ -46,13 +46,12 @@ export async function deleteAction(id: string, options: DeleteOptions): Promise<
     }
   }
 
-  await deleteEntry(entryId, todos);
+  await deleteEntry(entryId, todosFlag(scope));
 
   if (options.json) {
-    const scope = todos === undefined ? {} : { scope: todos ? 'following' : 'this' };
-    console.log(JSON.stringify({ deleted: true, id: entryId, ...scope }, null, 2));
+    console.log(JSON.stringify({ deleted: true, id: entryId, ...scopeJson(scope) }, null, 2));
     return;
   }
 
-  logger.success(todos ? t('entryAndFollowingDeleted', entryId) : t('entryDeleted', entryId));
+  logger.success(scope === 'following' ? t('entryAndFollowingDeleted', entryId) : t('entryDeleted', entryId));
 }

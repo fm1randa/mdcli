@@ -236,6 +236,37 @@ describe('local/no-type-sign-ternary', () => {
     expect(await localRules("declare const value: number;\nexport const letter = value < 0 ? `d${value}` : 'r';", COMMAND)).toEqual([]);
     expect(await localRules("import { typeForSign } from './type.js';\nexport const tipo = typeForSign(0);", COMMAND)).toEqual([]);
   });
+
+  test.each([
+    // The two copies main carried at 0a49801 (#485).
+    ['the normalize copy', "export const type = String(entry.tipo ?? 'd');"],
+    ['the update copy', "declare function resolve(type: string): string;\nexport const type = resolve(entry.tipo ?? 'd');"],
+    ['a logical or', "export const type = entry.tipo || 'd';"],
+    ['a cast', "export const type = entry.tipo ?? ('d' as const);"],
+    ['a template literal', 'export const type = entry.tipo ?? `d`;'],
+    ['a ternary on the absence', "export const type = entry.tipo === undefined ? 'd' : entry.tipo;"],
+    ['a ternary on the presence', "export const type = entry.tipo ? entry.tipo : 'd';"],
+    ['a nested ternary', "export const type = entry.projection ? null : entry.tipo ? entry.tipo : 'd';"],
+    ['a nullish assignment', "entry.tipo ??= 'd';"],
+    ['a logical or assignment', "entry.tipo ||= 'd';"],
+    ['a parameter default', "export const read = (tipo = 'd'): string => tipo;"],
+    ['a destructuring default', "export const { tipo = 'd' } = entry;"],
+  ])('fires once on a default of expense, outside entry-type.ts: %s', async (_case, statement) => {
+    const code = `declare const entry: { tipo?: string; projection: boolean };\n${statement}`;
+    const hits = async (path: string) => (await localRules(code, path)).filter((rule) => rule === 'local/no-type-sign-ternary');
+    expect(await hits(COMMAND)).toEqual(['local/no-type-sign-ternary']);
+    expect(await hits('src/lib/entry-type.ts')).toEqual([]);
+  });
+
+  test.each([
+    ['another default', "export const type = entry.tipo ?? 't';"],
+    ['an and', "export const type = entry.projection && 'd';"],
+    ['a plain assignment', "entry.tipo = 'd';"],
+    ['a ternary that keeps no value', "export const type = entry.projection ? undefined : 'd';"],
+    ['the owner', "import { typeOrExpense } from '../lib/entry-type.js';\nexport const type = typeOrExpense(entry.tipo);"],
+  ])('does not fire without a default of expense: %s', async (_case, statement) => {
+    expect(await localRules(`declare const entry: { tipo?: string; projection: boolean };\n${statement}`, COMMAND)).toEqual([]);
+  });
 });
 
 describe('local/no-short-option-equals', () => {

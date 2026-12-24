@@ -125,6 +125,18 @@ describe('entries update sets the sign and estorno from the type', () => {
     });
   });
 
+  test('an entry the API sends without a type is shown and saved as an expense', async () => {
+    const { tipo: _tipo, ...untyped } = { ...refund, estorno: false, categoria: 10 };
+    api.on('GET /v1/lancamentos/70', untyped);
+
+    const shown = await runCli(['entries', 'show', '70', '--json'], { home, api });
+    const updated = await runCli(['entries', 'update', '70', '-v', '1700'], { home, api });
+
+    expect(JSON.parse(shown.stdout)).toMatchObject({ type: 'expense' });
+    expect(updated.exitCode).toBe(0);
+    expect(sentBody()).toMatchObject({ tipo: 'd', estorno: false, valor: -1700, valorPrevisto: -1700, valorEfetivo: -1700 });
+  });
+
   test('an expense keeps its negative sign whatever sign -v has', async () => {
     const expense = { ...refund, tipo: 'd', estorno: false, categoria: 10, valor: -30, valorPrevisto: -30, valorEfetivo: -30 } satisfies Entry;
     api.on('GET /v1/lancamentos/70', expense);

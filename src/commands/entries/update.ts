@@ -5,14 +5,15 @@ import { t } from '../../lib/i18n/index.js';
 import { updateEntry, fetchEntry } from '../../lib/api.js';
 import { resolveReferenceListOrThrow, resolveReferenceOrThrow } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, findCategory, resolveEntryCategory } from './category.js';
-import type { Category, CreateEntryResponse, Entry, UpdateEntryPayload } from '../../types/index.js';
+import type { Category, CreateEntryResponse, UpdateEntryPayload } from '../../types/index.js';
 import { parseEntryType, warnScheduledAlias } from './create.js';
 import { describeStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { typeOrExpense } from '../../lib/entry-type.js';
 import { loadAccountSymbol } from '../../lib/currencies.js';
 import { prepareWriteReport } from '../../lib/write-report.js';
-import { describeScope, resolveSeriesScope, type SeriesScope } from './series.js';
-import { isTransferLike, signForType } from './type.js';
+import { printScope, resolveSeriesScope, scopeJson, todosFlag, type SeriesScope } from './series.js';
+import { isOrdinaryEntry, signForType, type OrdinaryEntry } from './type.js';
 import { checkInvoicePaymentEdit } from './invoice-payment.js';
 import { buildTransferPayload, clearEffective, keepUnconfirmed } from './update-transfer.js';
 import { parseEntryId } from './entry-id.js';
@@ -50,13 +51,13 @@ function ordinaryCategoryTipo(category: Category | null, entryId: number): 'd' |
  */
 async function resolveEntryType(
   entryId: number,
-  existing: Entry,
-  currentTipo: ResolvedEntryType['tipo'],
+  existing: OrdinaryEntry,
   requestedType: 'd' | 'r' | 't' | undefined,
   replacementCategory: Category | null,
   findCategory: (id: number) => Promise<Category | null>,
 ): Promise<ResolvedEntryType> {
   const newCategory = replacementCategory;
+  const currentTipo = typeOrExpense(existing.tipo);
 
   // An ordinary entry cannot become a transfer: it would carry tipo t with no
   // destination account, and update refuses such an entry ever after.
@@ -126,13 +127,12 @@ interface UpdateResult {
 }
 
 /** The `--json` form: the saved entry, with the series scope when one was chosen. */
-function updateJson({ response }: UpdateResult, todos: boolean | undefined): unknown {
-  const scope = todos === undefined ? {} : { scope: todos ? 'following' : 'this' };
-  return { ...response, ...scope };
+function updateJson({ response }: UpdateResult, scope: SeriesScope | undefined): unknown {
+  return { ...response, ...scopeJson(scope) };
 }
 
 /** `symbol`, the currency symbol of the entry's account. */
-function printUpdate({ response, moved }: UpdateResult, symbol: string, todos: boolean | undefined): void {
+function printUpdate({ response, moved }: UpdateResult, symbol: string, scope: SeriesScope | undefined): void {
   logger.success(t('entryUpdated'));
   console.log(`  ${chalk.gray(`${t('labelId')}:`)} ${response.id}`);
   console.log(`  ${chalk.gray(`${t('labelDescription')}:`)} ${response.descricao}`);
@@ -143,9 +143,7 @@ function printUpdate({ response, moved }: UpdateResult, symbol: string, todos: b
     if (moved.destination !== undefined) console.log(`  ${chalk.gray(`${t('labelToAccount')}:`)} ${moved.destination}`);
   }
   console.log(`  ${chalk.gray(`${t('labelStatus')}:`)} ${describeStatus(response.status, response.dataPrevista ?? response.data)}`);
-  if (todos !== undefined) {
-    console.log(`  ${chalk.gray(`${t('labelScope')}:`)} ${describeScope(todos)}`);
-  }
+  if (scope !== undefined) printScope(scope);
 }
 
 export async function updateAction(id: string, options: UpdateOptions): Promise<void> {
@@ -218,7 +216,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     exitWithError(t('errorToAccountOnlyTransfersUpdate'));
   }
   const isCard = options.unreconcile === true && (await checkUnreconcile(entryId, existing)).isCard;
-  const todos = resolveSeriesScope(entryId, existing, options.scope, {
+  const scope = resolveSeriesScope(entryId, existing, options.scope, {
     thisOnlyWarning: t('warningSeriesThisOnlyUpdate', entryId, String(existing.parcela)),
     detachedOccurrence: t('errorDetachedSeriesUpdate', entryId, String(existing.parcela)),
   });
@@ -227,15 +225,15 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
     options.json,
     () => loadAccountSymbol(accountId ?? existing.conta),
     (result: UpdateResult, symbol) => {
-      printUpdate(result, symbol, todos);
+      printUpdate(result, symbol, scope);
     },
-    (result) => updateJson(result, todos),
+    (result) => updateJson(result, scope),
   );
 
   // An invoice payment (tipo p) is saved like a transfer: the ordinary payload
   // answers 400 "Erro inesperado" (real use 2026-12-21, entries update on a
   // card payment).
-  if (isTransferLike(existing.tipo)) {
+  if (!isOrdinaryEntry(existing)) {
     if (existing.tipo === 't' && requestedType !== undefined && requestedType !== 't') {
       exitWithError(t('errorTransferToOrdinary'));
     }
@@ -253,7 +251,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
       notes: options.notes,
       status: choice,
     });
-    if (todos !== undefined) payload.todos = todos;
+    if (scope !== undefined) payload.todos = todosFlag(scope);
 
     report({ response: await updateEntry(entryId, payload), moved: moved && { origin: moved.originId, destination: moved.destinationId } });
     return;
@@ -262,7 +260,6 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   const resolved = await resolveEntryType(
     entryId,
     existing,
-    existing.tipo ?? 'd',
     requestedType,
     category,
     findCategory,
@@ -333,7 +330,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   // todos: true is the web app's "Neste e em todos na sequência": the server
   // applies the change to this and the following occurrences and splits the
   // series, leaving earlier ones untouched. false is "Apenas neste".
-  if (todos !== undefined) payload.todos = todos;
+  if (scope !== undefined) payload.todos = todosFlag(scope);
 
   report({ response: await updateEntry(entryId, payload), moved: accountId === undefined ? undefined : { origin: accountId } });
 }

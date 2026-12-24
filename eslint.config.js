@@ -186,9 +186,10 @@ export default tseslint.config(
     rules: { "local/no-ambient-clock": "error" },
   },
   {
-    // Entry sign logic by type lives only in src/commands/entries/type.ts.
+    // Entry sign logic by type lives only in src/commands/entries/type.ts, and
+    // the type of an entry without one only in src/lib/entry-type.ts (#485).
     files: ["src/**/*.ts", "test/**/*.ts"],
-    ignores: ["src/commands/entries/type.ts"],
+    ignores: ["src/commands/entries/type.ts", "src/lib/entry-type.ts"],
     rules: { "local/no-type-sign-ternary": "error" },
   },
   {

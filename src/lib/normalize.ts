@@ -1,4 +1,5 @@
 import { parseInteger } from '../utils/parse.js';
+import { typeOrExpense } from './entry-type.js';
 import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, ListedEntry, EntryRepetition, EntryStatus, CardInvoiceEntry, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
@@ -98,7 +99,7 @@ function mapEntryType(entry: ListedEntry): NormalizedEntry['type'] {
   // Card invoice payment (moves money from the checking account to the card).
   // Not income/expense: it has contaT/transferencia like a transfer.
   if (entry.tipo === 'p') return 'payment';
-  return mapCategoryType(entry.tipo ?? 'd');
+  return mapCategoryType(typeOrExpense(entry.tipo));
 }
 
 /** The web app's Repetição: no parcela = única, "fixa" = fixa, "2/6" = parcelada. */

@@ -3,7 +3,8 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, fetchCategories, isActiveAccount } from '../../lib/api.js';
 import { resolveReferenceListOrThrow } from '../../lib/reference.js';
-import type { Account, EntriesParams } from '../../types/index.js';
+import { typeOrExpense } from '../../lib/entry-type.js';
+import type { Account, EntriesParams, Entry } from '../../types/index.js';
 import { getCurrentMonthRange, isCalendarDate } from '../../lib/dates.js';
 import { parseAmount, parseInteger } from '../../utils/parse.js';
 
@@ -59,10 +60,11 @@ export function statusBit(apiStatus: string): number | undefined {
  * The tipoLancamento bit of an entry. tipo p (invoice payment) has no bit in
  * the web's mask, so it is 0 and matches no type filter.
  */
-export function typeBit(entry: { tipo?: string; valor: number }): number {
-  if (entry.tipo === 'p') return 0;
-  if (entry.tipo === 'r') return TYPE_FLAGS.income;
-  if (entry.tipo === 't') return entry.valor < 0 ? TYPE_FLAGS['transfer-out'] : TYPE_FLAGS['transfer-in'];
+export function typeBit(entry: Pick<Entry, 'tipo' | 'valor'>): number {
+  const tipo = typeOrExpense(entry.tipo);
+  if (tipo === 'p') return 0;
+  if (tipo === 'r') return TYPE_FLAGS.income;
+  if (tipo === 't') return entry.valor < 0 ? TYPE_FLAGS['transfer-out'] : TYPE_FLAGS['transfer-in'];
   return TYPE_FLAGS.expense;
 }
 

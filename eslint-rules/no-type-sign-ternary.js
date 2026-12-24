@@ -3,20 +3,26 @@
 // Any ternary comparing a type value to 'r' outside that module is the old
 // scattered sign logic. The other way around, the type a sign gives lived in
 // three copies that disagreed on zero (#473): any conditional that chooses
-// between 'd' and 'r' is typeForSign(), whatever its test is.
+// between 'd' and 'r' is typeForSign(), whatever its test is. "No type is an
+// expense" was written wherever an entry was read (#485): any default of 'd'
+// is typeOrExpense() from src/lib/entry-type.ts.
+/** A result that is not a literal, such as the type itself. */
+const VALUE = Symbol('value');
+
 export default {
   meta: {
     type: "problem",
-    docs: { description: "Ban tipo === 'r' / tipo !== 'r' sign logic, and a conditional that chooses 'd' or 'r', outside src/commands/entries/type.ts" },
+    docs: { description: "Ban tipo === 'r' / tipo !== 'r' sign logic, a conditional that chooses 'd' or 'r', and a default of 'd', outside src/commands/entries/type.ts and src/lib/entry-type.ts" },
     messages: {
       signLogic: "Sign logic by type must use signForType() from src/commands/entries/type.ts, not a ternary on 'r'.",
       typeLogic: "The type a value's sign gives must use typeForSign() from src/commands/entries/type.ts, not a ternary between 'd' and 'r'.",
+      typeDefault: "The type of an entry without one must use typeOrExpense() from src/lib/entry-type.ts, not a default of 'd'.",
     },
     schema: [],
   },
   create(context) {
     const filename = context.filename || '';
-    const isTypeModule = filename.includes('/entries/type.ts');
+    const isTypeModule = filename.includes('/entries/type.ts') || filename.endsWith('/lib/entry-type.ts');
     if (isTypeModule) return {};
 
     function isRString(node) {
@@ -27,12 +33,22 @@ export default {
       if (!['===', '!==', '==', '!='].includes(node.operator)) return false;
       return (isRString(node.left) || isRString(node.right)) && ['===', '!==', '==', '!='].includes(node.operator);
     }
-    /** The strings a conditional can give, through nested conditionals and casts. */
+    /** What a conditional can give, through nested conditionals and casts: a literal's value, or VALUE for anything else. */
     function results(node) {
       if (node.type === 'ConditionalExpression') return [...results(node.consequent), ...results(node.alternate)];
       if (['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion'].includes(node.type)) return results(node.expression);
       if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return [node.quasis[0].value.cooked];
-      return node.type === 'Literal' ? [node.value] : [];
+      if (node.type === 'Identifier' && node.name === 'undefined') return [undefined];
+      return [node.type === 'Literal' ? node.value : VALUE];
+    }
+    /** `tipo ? tipo : 'd'`: one branch keeps a value, another gives 'd'. */
+    function isDefault(node) {
+      const own = results(node);
+      return own.includes('d') && own.includes(VALUE);
+    }
+    /** Reports a default of 'd': `x ?? 'd'`, `x ??= 'd'`, `(x = 'd')`. */
+    function checkDefault(node) {
+      if (results(node.right).includes('d')) context.report({ node, messageId: "typeDefault" });
     }
     return {
       ConditionalExpression(node) {
@@ -45,8 +61,20 @@ export default {
         const nested = [node.consequent, node.alternate].some((branch) => ['d', 'r'].every((type) => results(branch).includes(type)));
         if (!nested && own.includes('d') && own.includes('r')) {
           context.report({ node, messageId: "typeLogic" });
+          return;
+        }
+        // The innermost default is the one reported.
+        if (!nested && isDefault(node) && ![node.consequent, node.alternate].some(isDefault)) {
+          context.report({ node, messageId: "typeDefault" });
         }
       },
+      LogicalExpression(node) {
+        if (node.operator !== '&&') checkDefault(node);
+      },
+      AssignmentExpression(node) {
+        if (['??=', '||='].includes(node.operator)) checkDefault(node);
+      },
+      AssignmentPattern: checkDefault,
     };
   },
 };
