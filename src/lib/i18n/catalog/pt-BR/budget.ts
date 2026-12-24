@@ -1,4 +1,6 @@
 /** Budget goals, in Brazilian Portuguese. The English catalog is typed by this one. */
+import type { MoneyText } from '../../../../types/index.js';
+
 export const ptBRBudget = {
   budgetDescription: () => 'Metas de orçamento do período: meta, realizado, falta e excedente',
   budgetMonthOption: () => 'Mês YYYY-MM (padrão: o mês atual). Não combina com --from/--to',
@@ -37,16 +39,16 @@ export const ptBRBudget = {
   errorBudgetParentSum: (name: string, min: number, month: string) =>
     `A soma da categoria ${name} em ${month} deve ser maior ou igual à soma das filhas (mínimo ${min}).`,
   errorBudgetJsonNeedsSkip: () => '--json não pergunta. Use --dry-run ou --dangerously-skip-confirmation.',
-  confirmBudgetSet: (name: string, id: number, amount: string, months: string) =>
+  confirmBudgetSet: (name: string, id: number, amount: MoneyText, months: string) =>
     `Definir a meta de "${name}" (${id}) como ${amount} em ${months}? (y/N) `,
   confirmBudgetRemove: (name: string, id: number, months: string) =>
     `Remover a meta de "${name}" (${id}) em ${months}? (y/N) `,
   budgetWriteCancelled: () => 'Gravação cancelada.',
-  budgetDryRunSet: (name: string, id: number, amount: string, months: string) =>
+  budgetDryRunSet: (name: string, id: number, amount: MoneyText, months: string) =>
     `Gravaria a meta de "${name}" (${id}) como ${amount} em ${months}.`,
   budgetDryRunRemove: (name: string, id: number, months: string) =>
     `Removeria a meta de "${name}" (${id}) em ${months}.`,
-  budgetSetDone: (name: string, id: number, amount: string, months: string) =>
+  budgetSetDone: (name: string, id: number, amount: MoneyText, months: string) =>
     `Meta de "${name}" (${id}) definida como ${amount} em ${months}.`,
   budgetRemoveDone: (name: string, id: number, months: string) =>
     `Meta de "${name}" (${id}) removida em ${months}.`,

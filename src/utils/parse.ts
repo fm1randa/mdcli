@@ -2,8 +2,10 @@
  * Strict parsing of numbers typed by the user. Number() is too lenient for
  * CLI input: Number('') and Number(' ') are 0, '1e3' is 1000, '0x10' is 16
  * and 'Infinity' passes, so `entries create -v ""` created an R$ 0 entry.
- * src code goes through these helpers (`local/no-loose-number` bans Number(),
- * Number as a value, parseInt, parseFloat and unary + outside this file).
+ * Code goes through these helpers: src/types/loose-number.d.ts makes tsc refuse
+ * the result of Number, parseInt and parseFloat as a number, and
+ * `local/no-loose-number` bans calling them and unary + outside this file. The
+ * unary + below runs only on text a pattern already accepted.
  */
 
 const DIGITS = /^\d+$/;
@@ -11,7 +13,7 @@ const DIGITS = /^\d+$/;
 /** A whole number written in plain decimal digits, at least `min`. */
 export function parseInteger(input: string, min = 0): number | undefined {
   if (!DIGITS.test(input)) return undefined;
-  const value = Number.parseInt(input, 10);
+  const value = +input;
   return Number.isSafeInteger(value) && value >= min ? value : undefined;
 }
 
@@ -35,6 +37,6 @@ const AMOUNT = /^[+-]?(\d+([.,]\d+)?|[.,]\d+)$/;
  */
 export function parseAmount(input: string): number | undefined {
   if (!AMOUNT.test(input)) return undefined;
-  const value = Number.parseFloat(input.replace(',', '.'));
+  const value = +input.replace(',', '.');
   return Number.isFinite(value) ? value : undefined;
 }

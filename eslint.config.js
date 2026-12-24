@@ -123,7 +123,8 @@ export default tseslint.config(
     rules: { "local/no-raw-currency": "error", "local/no-raw-cents": "error" },
   },
   {
-    // Strings become numbers only through the strict parse helpers.
+    // Strings become numbers only through the strict parse helpers. tsc refuses
+    // most forms (src/types/loose-number.d.ts); the rule covers what it accepts.
     files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
     ignores: ["src/utils/parse.ts"],
     rules: { "local/no-loose-number": "error" },

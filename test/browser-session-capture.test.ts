@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser } from 'playwright';
 import { setupAuthCapture } from '../src/lib/browser-auth.js';
+import type { ApiUrlPattern } from '../src/lib/meu-dinheiro-host.js';
 import { closeTestBrowser, launchTestBrowser } from './browser-helpers.js';
 
 // Regression for auth --session: extractSessionFromBrowser used to listen on
@@ -48,7 +49,7 @@ describe('session auth capture (setupAuthCapture)', () => {
     setupAuthCapture(context, (headers) => {
       if (apiHeadersRef.captured) return;
       apiHeadersRef.captured = headers;
-    }, `127.0.0.1:${server.port}/api/`);
+    }, `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
 
     const first = await context.newPage();
     await first.goto(`http://127.0.0.1:${server.port}/`);
