@@ -89,7 +89,7 @@ export interface SpawnOptions {
   stdin?: Uint8Array;
   /** Kills the child after this many milliseconds; the exit code then reports the signal. */
   timeout?: number;
-  /** Kills the child and every process it started, as one process group, when it aborts. */
+  /** Runs the child as a process group: what it started dies when it exits, and all of it when this aborts. */
   signal?: AbortSignal;
 }
 
@@ -109,14 +109,20 @@ export async function spawn(command: readonly string[], options: SpawnOptions = 
     detached: options.signal !== undefined,
   });
   const killGroup = (): void => {
-    if (proc.exitCode === null && proc.signalCode === null) process.kill(-proc.pid, 'SIGKILL');
+    try {
+      process.kill(-proc.pid, 'SIGKILL');
+    } catch (error) {
+      // ESRCH: every process of the group already ended.
+      if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
+    }
   };
   if (options.signal?.aborted) killGroup();
   options.signal?.addEventListener('abort', killGroup);
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).arrayBuffer(),
     new Response(proc.stderr).arrayBuffer(),
-    proc.exited,
+    // What outlives the child (a CLI in a loop) would keep running, and hold the pipes open.
+    options.signal === undefined ? proc.exited : proc.exited.finally(killGroup),
   ]);
   options.signal?.removeEventListener('abort', killGroup);
   return { exitCode, stdout: Buffer.from(stdout), stderr: Buffer.from(stderr) };

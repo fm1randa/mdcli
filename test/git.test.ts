@@ -137,14 +137,16 @@ describe('scripts/git.ts', () => {
 
   // A mutant that loops forever hangs a grandchild (#493). The grandchild
   // holds the output pipe, so spawn only returns once it is dead too.
-  test('an aborted signal kills the processes the child started', async () => {
+  test('a signal ends the processes the child started, on abort and on exit', async () => {
     const controller = new AbortController();
-    const running = spawn(['sh', '-c', 'sleep 600 & echo $!; wait'], { signal: controller.signal });
+    const running = spawn(['sh', '-c', 'sleep 600 & echo started; wait'], { signal: controller.signal });
+    const left = await spawn(['sh', '-c', 'sleep 600 & echo left'], { signal: controller.signal });
+    expect(left).toMatchObject({ exitCode: 0, stdout: Buffer.from('left\n') });
     await Bun.sleep(QUIET_WINDOW_MS);
     controller.abort();
-    const result = await running;
-    expect(result.exitCode).not.toBe(0);
-    expect(result.stdout.toString()).toMatch(/^\d+\n$/);
+    const aborted = await running;
+    expect(aborted.exitCode).not.toBe(0);
+    expect(aborted.stdout.toString()).toBe('started\n');
   });
 });
 
