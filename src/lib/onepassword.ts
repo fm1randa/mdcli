@@ -1,5 +1,5 @@
 import { t } from './i18n/index.js';
-import { $ } from 'bun';
+import { readProgramStdout } from './child-process.js';
 import { asRecord, textOrNull } from './payload.js';
 
 interface OnePasswordCredentials {
@@ -28,8 +28,9 @@ function parseOpFields(output: unknown): OpField[] {
 }
 
 export async function getCredentialsFromOnePassword(itemName: string): Promise<OnePasswordCredentials> {
-  const result =
-    await $`op item get ${itemName} --fields label=username,label=password,label=otp --format json`.text();
+  const result = await readProgramStdout([
+    'op', 'item', 'get', itemName, '--fields', 'label=username,label=password,label=otp', '--format', 'json',
+  ]);
 
   const fields = parseOpFields(JSON.parse(result));
   const fieldMap = new Map(fields.map((f) => [f.label.toLowerCase(), f.totp ?? f.value]));

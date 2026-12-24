@@ -1,6 +1,6 @@
-diff --git a/src/lib/sync-child.ts b/src/lib/sync-child.ts
---- a/src/lib/sync-child.ts
-+++ b/src/lib/sync-child.ts
+diff --git a/src/lib/child-process.ts b/src/lib/child-process.ts
+--- a/src/lib/child-process.ts
++++ b/src/lib/child-process.ts
 @@ -11,1 +11,1 @@
 -  const result = spawnSync(command, { shell: true, stdio: 'inherit' });
 +  const result = spawnSync(command, { shell: true, stdio: 'pipe' });

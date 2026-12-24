@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { runForeground, startDetached } from './child-process.js';
 import { ensurePrivateDir, writePrivateFile } from './config.js';
 import { asRecord, numberOrNull, textOrNull } from './payload.js';
 import { parseInteger } from '../utils/parse.js';
@@ -162,9 +162,7 @@ export async function checkForUpdate(opts: Options): Promise<CheckResult> {
     // Install the tag over the current one, never `remove -g` first: Bun keeps
     // the old package when the install fails, so the binary never goes missing
     // while the new release downloads (#341). A detached child outlives the CLI.
-    const child = spawn(bunBinary(env), installArgs(tag), { detached: true, stdio: 'ignore' });
-    child.on('error', () => {});
-    child.unref();
+    startDetached(bunBinary(env), installArgs(tag));
     return 'updating';
   } catch {
     return 'offline';
@@ -192,11 +190,7 @@ export async function runManualUpdate(opts: Options): Promise<number> {
     return 0;
   }
   notify(t('updateUpdating', installed, latest));
-  const code = await new Promise<number>((resolve) => {
-    const child = spawn(bunBinary(env), installArgs(tag), { stdio: ['ignore', 'inherit', 'inherit'] });
-    child.on('error', () => resolve(1));
-    child.on('exit', (c) => resolve(c ?? 1));
-  });
+  const code = await runForeground(bunBinary(env), installArgs(tag));
   if (code !== 0) {
     notify(t('updateInstallFailed', tag, code, installed));
     return 1;

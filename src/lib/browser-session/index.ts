@@ -74,9 +74,11 @@ export async function extractSessionFromBrowser(
       await page.addInitScript(() => {
         // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
         const browserWindow = globalThis as typeof globalThis & MdWindow;
+        // eslint-disable-next-line local/no-raw-spawn -- this runs inside the web page, where globalThis is the page's window and holds no Bun.
         Object.defineProperty(browserWindow, 'loginconfig', {
           set(value: LoginConfigRaw) {
             browserWindow.__captured_loginconfig = value;
+            // eslint-disable-next-line local/no-raw-spawn -- this runs inside the web page, where globalThis is the page's window and holds no Bun.
             Object.defineProperty(browserWindow, 'loginconfig', { value, writable: true });
           },
           configurable: true,

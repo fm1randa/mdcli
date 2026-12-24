@@ -8,11 +8,11 @@ const ROOT = join(import.meta.dir, '..');
 const MARKER = 'SYNC_CHILD_INHERIT_MARKER';
 const QUIET = { status: 0, signal: null, code: null };
 
-describe('sync-child', () => {
+describe('child-process', () => {
   test('matches spawnSync and execSync, inherits stdio, and stops when Bun.spawnSync throws', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'sync-child-report-'));
     const reportPath = join(dir, 'report.json');
-    const result = await run([process.execPath, 'test/probes/sync-child-contract.ts', reportPath], { cwd: ROOT });
+    const result = await run([process.execPath, 'test/probes/child-process-contract.ts', reportPath], { cwd: ROOT });
     expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).toBe(MARKER + MARKER);
     expect(JSON.parse(readFileSync(reportPath, 'utf8'))).toEqual({

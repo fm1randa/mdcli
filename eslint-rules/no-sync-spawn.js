@@ -1,4 +1,4 @@
-// Synchronous spawn belongs in src/lib/sync-child.ts. On Bun 1.4.2 a named
+// Synchronous spawn belongs in src/lib/child-process.ts. On Bun 1.4.2 a named
 // `import { spawnSync } from "bun"` captured before test/sync-spawn-guard.ts
 // assigns Bun.spawnSync keeps the original function and starts the child.
 // A named import from node:child_process calls that assignment, so the child
@@ -8,7 +8,7 @@ import { keyName } from "./static-member.js";
 
 const SYNC = new Set(["spawnSync", "execSync", "execFileSync"]);
 const CHILD_PROCESS = new Set(["child_process", "node:child_process"]);
-const OWNER = /[\\/]src[\\/]lib[\\/]sync-child\.ts$/;
+const OWNER = /[\\/]src[\\/]lib[\\/]child-process\.ts$/;
 
 
 const importedName = (node) => (node.type === "Identifier" ? node.name : node.value);
@@ -19,16 +19,16 @@ const ownerChildSource = (filename, source) =>
 export default {
   meta: {
     type: "problem",
-    docs: { description: "Synchronous child processes go through src/lib/sync-child.ts" },
+    docs: { description: "Synchronous child processes go through src/lib/child-process.ts" },
     messages: {
       namedImport:
-        'Import {{name}} only in src/lib/sync-child.ts, and only from node:child_process. A named import from "bun" captured before the guard keeps the original function and starts the child (Bun 1.4.2).',
+        'Import {{name}} only in src/lib/child-process.ts, and only from node:child_process. A named import from "bun" captured before the guard keeps the original function and starts the child (Bun 1.4.2).',
       namespaceImport:
-        "Do not namespace-import child_process. Import spawnSync, execSync, or execFileSync only in src/lib/sync-child.ts, from node:child_process.",
+        "Do not namespace-import child_process. Import spawnSync, execSync, or execFileSync only in src/lib/child-process.ts, from node:child_process.",
       exportAll:
         'Do not re-export {{source}}. That exposes spawnSync, and a binding from "bun" captured before the guard starts the child (Bun 1.4.2).',
       member:
-        "Call {{name}} only from src/lib/sync-child.ts. Use runInheritedShell or readCommandStdout, or async Bun.spawn.",
+        "Call {{name}} only from src/lib/child-process.ts. Use runInheritedShell or readCommandStdout, or async Bun.spawn.",
     },
     schema: [],
   },

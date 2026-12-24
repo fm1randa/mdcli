@@ -11,8 +11,10 @@ async function localRules(code: string, filePath: string): Promise<string[]> {
 }
 
 const RULE = 'local/no-sync-spawn';
+// Async spawn in src/ and bin/ is this other rule's (#486), and no concern of no-sync-spawn.
+const ASYNC_RULE = 'local/no-raw-spawn';
 const CALLER = 'src/commands/entries/import/edit.ts';
-const OWNER = 'src/lib/sync-child.ts';
+const OWNER = 'src/lib/child-process.ts';
 const BIN = 'bin/cli.ts';
 
 describe('local/no-sync-spawn', () => {
@@ -44,8 +46,8 @@ describe('local/no-sync-spawn', () => {
     expect(await localRules("import { spawnSync } from 'node:child_process';\nexport const run = spawnSync;", CALLER)).toEqual([
       RULE,
     ]);
-    expect(await localRules("import { spawn } from 'node:child_process';\nexport const run = spawn;", CALLER)).toEqual([]);
-    expect(await localRules("export const proc = Bun.spawn(['true']);", CALLER)).toEqual([]);
+    expect(await localRules("import { spawn } from 'node:child_process';\nexport const run = spawn;", CALLER)).toEqual([ASYNC_RULE]);
+    expect(await localRules("export const proc = Bun.spawn(['true']);", CALLER)).toEqual([ASYNC_RULE]);
     expect(
       await localRules("import { spawnSync } from 'node:child_process';\nexport const run = spawnSync;", OWNER),
     ).toEqual([]);
@@ -60,13 +62,13 @@ describe('local/no-sync-spawn', () => {
 
   test('fires on a bun named import in bin/cli.ts', async () => {
     expect(await localRules("import { spawnSync } from 'bun';\nexport const run = spawnSync;", BIN)).toEqual([RULE]);
-    expect(await localRules("import { spawn } from 'bun';\nexport const run = spawn;", BIN)).toEqual([]);
+    expect(await localRules("import { spawn } from 'bun';\nexport const run = spawn;", BIN)).toEqual([ASYNC_RULE]);
   });
 
   test('fires on export * from bun and from node:child_process', async () => {
-    expect(await localRules("export * from 'bun';", CALLER)).toEqual([RULE]);
+    expect(await localRules("export * from 'bun';", CALLER)).toEqual([ASYNC_RULE, RULE]);
     expect(await localRules("export * from 'node:child_process';", CALLER)).toEqual([RULE]);
-    expect(await localRules("export { spawn } from 'bun';", CALLER)).toEqual([]);
+    expect(await localRules("export { spawn } from 'bun';", CALLER)).toEqual([ASYNC_RULE]);
   });
 
   test('the owner may import the sync names only from node:child_process', async () => {
