@@ -895,6 +895,17 @@ step "test browser" bun run test:browser
 # it alone here instead (#218).
 step "private terms" bun scripts/private-terms-cli.ts
 
+# Mutates the src/ and eslint-rules/ lines the branch changes and fails when no
+# test notices (#493). Alone and last: it runs the tests that reach them, up to
+# its own time budget, without the mock and the config the CLI steps exported.
+mutants() {
+  local base
+  base=$(gate_base) || return 1
+  if [ -z "$base" ]; then echo "sem origin/main nem main: teste de mutação ignorado"; return 0; fi
+  env -u MDCLI_CONFIG_DIR -u MDCLI_API_URL -u MDCLI_MOCK_LOG bun scripts/mutants.ts --base "$base"
+}
+step "mutants" mutants
+
 echo
 printf '⏱ total: %ss\n' "$(fmt_s $(( $(now_ms) - RUN_START_MS )))"
 if [ ${#FAILED[@]} -gt 0 ]; then

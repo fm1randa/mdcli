@@ -89,6 +89,8 @@ export interface SpawnOptions {
   stdin?: Uint8Array;
   /** Kills the child after this many milliseconds; the exit code then reports the signal. */
   timeout?: number;
+  /** Kills the child and every process it started, as one process group, when it aborts. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -104,12 +106,19 @@ export async function spawn(command: readonly string[], options: SpawnOptions = 
     stdout: 'pipe',
     stderr: 'pipe',
     ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
+    detached: options.signal !== undefined,
   });
+  const killGroup = (): void => {
+    if (proc.exitCode === null && proc.signalCode === null) process.kill(-proc.pid, 'SIGKILL');
+  };
+  if (options.signal?.aborted) killGroup();
+  options.signal?.addEventListener('abort', killGroup);
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).arrayBuffer(),
     new Response(proc.stderr).arrayBuffer(),
     proc.exited,
   ]);
+  options.signal?.removeEventListener('abort', killGroup);
   return { exitCode, stdout: Buffer.from(stdout), stderr: Buffer.from(stderr) };
 }
 

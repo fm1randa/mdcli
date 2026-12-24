@@ -18,6 +18,7 @@ import {
 } from '../scripts/git.js';
 import { commitAll } from './git-repo.js';
 import { run as runChild } from './run.js';
+import { QUIET_WINDOW_MS } from './timeouts.js';
 
 async function withRepo(run: (repo: string) => Promise<void> | void): Promise<void> {
   const repo = mkdtempSync(join(tmpdir(), 'mdcli-git-owner-'));
@@ -132,6 +133,18 @@ describe('scripts/git.ts', () => {
     const result = await spawn(['cat'], { stdin: Buffer.from([0x61, 0x00, 0xff, 0x0a]) });
     expect(result.exitCode).toBe(0);
     expect([...result.stdout]).toEqual([0x61, 0x00, 0xff, 0x0a]);
+  });
+
+  // A mutant that loops forever hangs a grandchild (#493). The grandchild
+  // holds the output pipe, so spawn only returns once it is dead too.
+  test('an aborted signal kills the processes the child started', async () => {
+    const controller = new AbortController();
+    const running = spawn(['sh', '-c', 'sleep 600 & echo $!; wait'], { signal: controller.signal });
+    await Bun.sleep(QUIET_WINDOW_MS);
+    controller.abort();
+    const result = await running;
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stdout.toString()).toMatch(/^\d+\n$/);
   });
 });
 
