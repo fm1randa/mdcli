@@ -1,0 +1,7 @@
+{
+  "rule": "no-swallowed-rejection",
+  "origin": "6f79750",
+  "source": "src/lib/browser-session/index.ts",
+  "note": "The poll of the session page swallowed every error, not only the navigation mid-read, so a broken page ended as a logged-out session (#489).",
+  "code": "        const hasLoginConfig = await page\n          .evaluate(() => {\n            // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.\n            const browserWindow = globalThis as typeof globalThis & MdWindow;\n            return Boolean(browserWindow.__captured_loginconfig || browserWindow.loginconfig);\n          })\n          .catch(() => false);"
+}

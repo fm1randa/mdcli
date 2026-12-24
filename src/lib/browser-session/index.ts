@@ -3,6 +3,7 @@ import type { AuthConfig } from '../../types/index.js';
 import { getChromeCookieValue, getChromeProfilePath, getEdgeProfilePath } from './chromium.js';
 import { getFirefoxProfilePath } from './firefox.js';
 import { extractUidFromJwt, fetchPublicApiKey } from './jwt.js';
+import { readUnlessGone } from './page-read.js';
 import { cleanupTempDir, copyProfileToTemp } from './profile-copy.js';
 import { setupAuthCapture } from '../browser-auth.js';
 import { COOKIE_DOMAIN, WEB_URL } from '../meu-dinheiro-host.js';
@@ -110,21 +111,23 @@ export async function extractSessionFromBrowser(
       const deadline = Date.now() + SESSION_SIGNAL_DEADLINE_MS;
       while (Date.now() < deadline && !apiHeadersRef.captured) {
         // The SPA can navigate mid-poll (login -> dashboard), destroying the
-        // execution context. A failed evaluate just means "not yet" — retry
-        // until the deadline instead of failing the whole extraction.
-        const hasLoginConfig = await page
-          .evaluate(() => {
+        // execution context. That just means "not yet" — retry until the
+        // deadline instead of failing the whole extraction.
+        const hasLoginConfig = await readUnlessGone(() =>
+          page.evaluate(() => {
             // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
             const browserWindow = globalThis as typeof globalThis & MdWindow;
             return Boolean(browserWindow.__captured_loginconfig || browserWindow.loginconfig);
           })
-          .catch(() => false);
+        );
         if (hasLoginConfig) break;
         await new Promise((resolve) => setTimeout(resolve, SESSION_POLL_INTERVAL_MS));
       }
 
-      const loginConfig = await page
-        .evaluate((): LoginConfigRaw | null => {
+      // Same navigation hazard as above: fall through to the cookie and
+      // captured-header fallbacks instead of throwing.
+      const loginConfig = await readUnlessGone(() =>
+        page.evaluate((): LoginConfigRaw | null => {
           // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
           const browserWindow = globalThis as typeof globalThis & MdWindow;
           const config = browserWindow.__captured_loginconfig || browserWindow.loginconfig;
@@ -135,9 +138,7 @@ export async function extractSessionFromBrowser(
             uid: config.uid,
           };
         })
-        // Same navigation hazard as above: fall through to the cookie and
-        // captured-header fallbacks instead of throwing.
-        .catch(() => null);
+      );
 
       const cookies = await context.cookies(WEB_URL);
       const authCookie = cookies.find((c) => c.name === 'mdauthtoken0');
@@ -176,10 +177,9 @@ export async function extractSessionFromBrowser(
 
       // Fallback: read uid from localStorage rememberedUsers
       if (!uid) {
-        // Same navigation hazard as above: a failed read must not fail the
-        // extraction when a token was already recovered elsewhere.
-        uid = await page
-          .evaluate(() => {
+        // Same navigation hazard as above.
+        uid = await readUnlessGone(() =>
+          page.evaluate(() => {
             try {
               const rememberedUsers = localStorage.getItem('meudinheiro::rememberedUsers');
               if (!rememberedUsers) return null;
@@ -191,7 +191,7 @@ export async function extractSessionFromBrowser(
               return null;
             }
           })
-          .catch(() => null);
+        );
       }
 
       if (!uid) {

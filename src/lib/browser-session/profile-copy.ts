@@ -36,7 +36,7 @@ export async function copyProfileToTemp(profilePath: string, browserType: string
       filter: excludeLocks ? (src) => !isBrowserLockFile(src) : undefined,
     });
   } catch (error) {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    await cleanupTempDir(tempDir);
 
     if (error instanceof Error && 'code' in error && typeof error.code === 'string' && isMacOsSandboxError(error.code)) {
       throw new Error(t('errorMacOsProfileBlocked', 'browser', profilePath, sessionAlternatives(browserType)), { cause: error });
