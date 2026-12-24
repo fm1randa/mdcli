@@ -18,8 +18,7 @@ const transpiler = new Bun.Transpiler({ loader: 'ts' });
 function guardModules(): string[] {
   const seen = new Set<string>();
   const queue = [...GUARD_ENTRIES];
-  while (queue.length > 0) {
-    const path = queue.pop()!;
+  for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
     if (seen.has(path)) continue;
     seen.add(path);
     for (const { path: specifier } of transpiler.scanImports(readFileSync(join(root, path), 'utf8'))) {

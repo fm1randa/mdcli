@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveReference, resolveReferenceListOrThrow, resolveReferenceOrThrow, type ReferenceUse } from '../src/lib/reference.js';
 import type { AliasType } from '../src/types/index.js';
+import { defined } from './defined.js';
 
 // One table for every registry (#393): the same input shapes, the same expected outcome,
 // whatever the record is. Each registry holds the same synthetic layout:
@@ -20,7 +21,7 @@ const records = [
   { id: 41, nome: 'Outra', status: false },
 ];
 
-const configDir = process.env.MDCLI_CONFIG_DIR!;
+const configDir = defined(process.env.MDCLI_CONFIG_DIR, 'MDCLI_CONFIG_DIR');
 const TYPES: AliasType[] = ['accounts', 'categories', 'tags'];
 
 beforeEach(() => {

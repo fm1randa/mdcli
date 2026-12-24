@@ -1,4 +1,5 @@
 // Responses and payload readers shared by the scripts/mock-api.ts routes.
+import { asRecord } from '../src/lib/payload.js';
 import { isPositiveSafeInteger, parseId } from '../src/utils/parse.js';
 import type { ApiResponses, ApiRoute } from '../test/api-routes.js';
 
@@ -40,7 +41,7 @@ export async function readJsonBody(req: Request): Promise<Body | Response> {
     return Response.json({ message: 'expected a JSON body' }, { status: 415 });
   }
   try {
-    return (await req.json()) as Body;
+    return asRecord(await req.json()) ?? badRequest('expected a JSON object');
   } catch {
     return badRequest('invalid JSON body');
   }
@@ -72,4 +73,9 @@ export function requiredId(value: unknown, field: string): number {
 
 export function numberArray(value: unknown): number[] {
   return Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number') : [];
+}
+
+/** The `ids` of the `contas={"ids":[...]}` query of GET /v2/lancamentos. */
+export function requestedAccountIds(url: URL): number[] {
+  return numberArray(asRecord(JSON.parse(url.searchParams.get('contas') ?? '{}'))?.ids);
 }

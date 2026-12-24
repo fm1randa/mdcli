@@ -55,8 +55,8 @@ export async function pullRequestSource(): Promise<MessageSource | undefined> {
       console.error(`private-data: gh pr view failed (${stderr.toString().trim() || `exit ${exitCode}`}); PR body not checked`);
       return undefined;
     }
-    const parsed = JSON.parse(stdout.toString()) as { body?: unknown };
-    const text = parsed.body;
+    const parsed: unknown = JSON.parse(stdout.toString());
+    const text = typeof parsed === 'object' && parsed !== null && 'body' in parsed ? parsed.body : undefined;
     return typeof text === 'string' && text.trim() !== '' ? { label: 'PR body', text } : undefined;
   } catch (error) {
     console.error(`private-data: gh pr view failed (${error instanceof Error ? error.message : String(error)}); PR body not checked`);

@@ -120,7 +120,8 @@ describe('changesBehavior', () => {
   });
 
   test('behaviorIndexes keeps only changed lines', () => {
-    const hunk = parseDiff(file('src/a.ts', [' const a = 1;', '-const b = 2;', '+const b = 3;']))[0]!.hunks[0]!;
+    const [parsed] = parseDiff(file('src/a.ts', [' const a = 1;', '-const b = 2;', '+const b = 3;']));
+    const hunk = parsed.hunks[0];
     expect([...behaviorIndexes(hunk)]).toEqual([1, 2]);
   });
 });

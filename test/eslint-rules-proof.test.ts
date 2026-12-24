@@ -8,6 +8,7 @@ import local from '../eslint-rules/index.js';
 import { git, revisionExists } from '../scripts/git.js';
 import { commitAll } from './git-repo.js';
 import { sharedEslint } from './eslint-shared.js';
+import { defined } from './defined.js';
 
 // Every local rule must prove two things in CI: it catches the code that
 // motivated it (a `before` fixture from that commit), and the config enables
@@ -115,22 +116,21 @@ describe('every local rule is proven against the code that motivated it', () => 
 
   for (const rule of rules) {
     test(`${rule} has a describe and a before fixture from a real commit`, async () => {
-      const fixture = fixtures.get(rule);
-      expect(fixture).toBeDefined();
+      const fixture = defined(fixtures.get(rule), `the before fixture of ${rule}`);
       expect(hasDescribe(rule)).toBe(true);
-      expect(fixture!.origin).toMatch(/^[0-9a-f]{7,40}\^?$/);
-      expect(fixture!.note.trim()).not.toBe('');
-      expect(existsSync(join(ROOT, fixture!.source))).toBe(true);
-      await assertOriginCode(rule, fixture!);
+      expect(fixture.origin).toMatch(/^[0-9a-f]{7,40}\^?$/);
+      expect(fixture.note.trim()).not.toBe('');
+      expect(existsSync(join(ROOT, fixture.source))).toBe(true);
+      await assertOriginCode(rule, fixture);
 
       // A plain Linter keeps this check off the typed-project startup in
       // eslint-local-rules.test.ts; the scope is proven by calculateConfigForFile above.
-      const messages = linter.verify(fixture!.code, [{
+      const messages = linter.verify(fixture.code, [{
         files: ['**/*.ts'],
         plugins: { local },
         languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module' } },
         rules: { [`local/${rule}`]: 'error' },
-      }], { filename: fixture!.source });
+      }], { filename: fixture.source });
       expect(messages.filter((message) => message.ruleId === `local/${rule}`).length).toBeGreaterThan(0);
     });
   }

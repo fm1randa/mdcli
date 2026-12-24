@@ -6,6 +6,7 @@ import { git } from '../scripts/git.js';
 import { readCommits, replayGates, type Gate } from '../scripts/replay-gates.js';
 import { commitAll } from './git-repo.js';
 import { run } from './run.js';
+import { defined } from './defined.js';
 
 const script = join(import.meta.dir, '..', 'scripts', 'replay-gates.ts');
 
@@ -55,13 +56,16 @@ describe('replayGates', () => {
 
       const bySha = new Map(report.commits.map((replay) => [replay.sha, replay]));
       const verdicts = (sha: string): Record<string, boolean> =>
-        Object.fromEntries(bySha.get(sha)!.decisions.map((decision) => [decision.gate, decision.fired]));
+        Object.fromEntries(defined(bySha.get(sha), sha).decisions.map((decision) => [decision.gate, decision.fired]));
 
       expect(verdicts(shas.risky)).toEqual({ risk: true, 'fails-on-main': true, prova: true, docs: false });
       expect(verdicts(shas.comment)).toEqual({ risk: false, 'fails-on-main': false, prova: false, docs: false });
       expect(verdicts(shas.docs)).toEqual({ risk: false, 'fails-on-main': false, prova: false, docs: false });
 
-      const riskyDetail = bySha.get(shas.risky)!.decisions.find((decision) => decision.gate === 'risk')!.detail;
+      const riskyDetail = defined(
+        defined(bySha.get(shas.risky), 'the risky commit').decisions.find((decision) => decision.gate === 'risk'),
+        'the risk decision'
+      ).detail;
       expect(riskyDetail).toContain('src/lib/api.ts (write): data write behavior changed');
       expect(report.fired).toBe(3);
       expect(report.skipped).toBe(9);
@@ -79,7 +83,7 @@ describe('replayGates', () => {
 
     await withRepo(async (root, shas) => {
       const report = replayGates(await readCommits('HEAD', 2, root), [srcTouch]);
-      const comment = report.commits.find((replay) => replay.sha === shas.comment)!;
+      const comment = defined(report.commits.find((replay) => replay.sha === shas.comment), 'the comment commit');
       expect(comment.decisions).toEqual([{ gate: 'src-touch', fired: true, detail: 'touches src/' }]);
       expect(report.fired).toBe(1);
       expect(report.skipped).toBe(1);
@@ -112,9 +116,12 @@ describe('replayGates', () => {
       });
 
       const report = replayGates(await readCommits('HEAD', 3, root));
-      const decision = report.commits
-        .find((replay) => replay.sha === write)!
-        .decisions.find((candidate) => candidate.gate === 'risk')!;
+      const decision = defined(
+        defined(report.commits.find((replay) => replay.sha === write), 'the write commit').decisions.find(
+          (candidate) => candidate.gate === 'risk'
+        ),
+        'the risk decision'
+      );
       expect(decision.fired).toBe(true);
       expect(decision.detail).toContain('src/commands/budget-write.ts (write)');
     } finally {

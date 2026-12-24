@@ -111,6 +111,15 @@ describe('local/no-unchecked-parse', () => {
     )).toEqual([1, 2, 3, 4, 5]);
   });
 
+  test('covers scripts/, on the reads its gates and mock carried until #489', async () => {
+    const old = async (path: string) => lines(await git(['show', `6f79750:${path}`], ROOT), path);
+    expect(await old('scripts/check-private-messages.ts')).toEqual([58]);
+    expect(await old('scripts/bun-pin.ts')).toEqual([49]);
+    expect(await old('scripts/mock-entries.ts')).toEqual([28]);
+    // Response.json(body) builds an answer; only the body read on line 43 is unchecked.
+    expect(await old('scripts/mock-http.ts')).toEqual([43]);
+  });
+
   test('names the fix in its message', async () => {
     const [result] = await eslint.lintText('declare const raw: string;\nexport const a = JSON.parse(raw) as { id: number };\n', { filePath: PROBE_FILE });
     const message = result.messages.find((m) => m.ruleId === RULE)?.message;

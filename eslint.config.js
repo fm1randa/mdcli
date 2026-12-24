@@ -138,11 +138,9 @@ export default tseslint.config(
     // `unknown` binding or an `unknown` return (#362, #390), and a cast is
     // narrowed or declared instead, `as const` aside (#390). A cast with no
     // checked replacement (a brand constructor, the API client's endpoint
-    // type) keeps a described eslint-disable. scripts/ and test/ read their
-    // own tools' output.
+    // type) keeps a described eslint-disable. test/ reads its own tools' output.
     files: ["src/**/*.ts", "bin/**/*.ts"],
     rules: {
-      "local/no-unchecked-parse": "error",
       "local/no-type-assertion": "error",
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
     },
@@ -164,6 +162,7 @@ export default tseslint.config(
       "@typescript-eslint/no-unsafe-call": "error",
       "@typescript-eslint/no-unsafe-member-access": "error",
       "@typescript-eslint/no-unsafe-return": "error",
+      "local/no-unchecked-parse": "error",
     },
   },
   {
@@ -397,8 +396,8 @@ export default tseslint.config(
   },
   {
     // A non-null `!` hides an undefined the types allow; narrow it instead
-    // (#439). test/** asserts on values it just checked with expect().
-    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts"],
+    // (#439). In test/** `expect()` narrows nothing: use defined() (#489).
+    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
     rules: { "@typescript-eslint/no-non-null-assertion": "error" },
   },
   {

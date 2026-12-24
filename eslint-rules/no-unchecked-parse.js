@@ -41,7 +41,8 @@ function source(context, call) {
   if (callee.type !== "MemberExpression") return undefined;
   const method = name(callee.property);
   if (method === "get") return untypedGet(context, call) ? ".get(...)" : undefined;
-  if (method === "json") return ".json()";
+  // A body reader takes no argument; `Response.json(body)` builds an answer.
+  if (method === "json") return call.arguments.length === 0 ? ".json()" : undefined;
   if (method !== "parse") return undefined;
   const owner = callee.object.type === "MemberExpression" ? name(callee.object.property) : name(callee.object);
   return owner === "JSON" ? "JSON.parse(...)" : undefined;

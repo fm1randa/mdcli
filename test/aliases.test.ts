@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addAlias, getAliases, removeAlias, updateAlias } from '../src/lib/aliases.js';
+import { defined } from './defined.js';
 
-const configDir = process.env.MDCLI_CONFIG_DIR!;
+const configDir = defined(process.env.MDCLI_CONFIG_DIR, 'MDCLI_CONFIG_DIR');
 
 function writeConfig(config: object): void {
   mkdirSync(configDir, { recursive: true });
