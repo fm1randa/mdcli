@@ -21,7 +21,7 @@ export interface RiskReport {
 // request core there carries the auth headers and the 401 refresh, and every
 // module there sends its resource's writes.
 const AUTH_PATH =
-  /^src\/(?:commands\/auth\/|lib\/(?:api|api\/request|browser-auth|web-session|captcha|onepassword|config|sync-child)\.ts|lib\/browser-session\/[^/]+\.ts|types\/config\.ts)/;
+  /^src\/(?:commands\/auth\/|lib\/(?:api|api\/request|browser-auth|web-session|captcha|onepassword|config|child-process)\.ts|lib\/browser-session\/[^/]+\.ts|types\/config\.ts)/;
 const WRITE_PATH =
   /^src\/(?:lib\/api(?:\/[^/]+)?\.ts|commands\/(?:.*\/)?(?:create|update|delete)(?:-[^/]*)?\.ts|commands\/(?:categories|tags)\.ts|commands\/(?:entries\/import|sync)\/(?:run|commit)\.ts)$/;
 

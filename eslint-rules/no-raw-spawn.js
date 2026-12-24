@@ -11,12 +11,15 @@
 // non-spawner key. A computed key, a rest element or a hand-off fails, because
 // the rule can no longer see which key is read. AGENTS.md (Rule coverage) lists
 // the forms it does not see, which stay with review.
-// "self" (the default, scripts/) reports spawnSync too. "sync-rule" (test/)
+// "self" (the default, scripts/) reports spawnSync too. "sync-rule" (test/,
+// src/ and bin/, whose messages name the `owner` option)
 // leaves spawnSync, execSync and execFileSync to local/no-sync-spawn, so one
 // call is one local rule id (#301, #303).
 import { keyName } from "./static-member.js";
 
 const CHILD_PROCESS = new Set(["child_process", "node:child_process"]);
+// The async spawners of child_process; its sync names belong to no-sync-spawn.
+const CHILD_SPAWNERS = new Set(["spawn", "exec", "execFile", "fork"]);
 const GLOBAL_OBJECTS = ["globalThis", "global", "self", "window"];
 const TRANSPARENT = new Set(["TSAsExpression", "TSNonNullExpression", "TSTypeAssertion", "TSSatisfiesExpression", "ChainExpression"]);
 
@@ -24,7 +27,7 @@ const TRANSPARENT = new Set(["TSAsExpression", "TSNonNullExpression", "TSTypeAss
 export default {
   meta: {
     type: "problem",
-    docs: { description: "Spawn child processes through scripts/git.ts, or through test/run.ts in a test" },
+    docs: { description: "Spawn child processes through the owner of the area: scripts/git.ts, test/run.ts or src/lib/child-process.ts" },
     messages: {
       rawSpawn:
         "Spawn through scripts/git.ts (git, gitBytes, gitResult, gitQuiet, spawn) instead of Bun.{{name}}; it owns the error text, the path quoting and the oven-sh/bun#34069 workaround.",
@@ -32,16 +35,16 @@ export default {
       childProcess: "Spawn through scripts/git.ts instead of {{source}}; it owns child processes in scripts/.",
       opaqueBun:
         "Read Bun APIs only as Bun.<name> (or a destructured static name); the rule cannot tell whether this {{what}} reaches Bun.spawn, so spawn through scripts/git.ts.",
-      testSpawn: "Spawn a test child through test/run.ts (run, spawnIgnored, attachTerminal) instead of Bun.{{name}}.",
-      testShell: "Spawn a test child through test/run.ts (run, spawnIgnored, attachTerminal) instead of the Bun shell ($).",
-      testChild: "Spawn a test child through test/run.ts (run, spawnIgnored, attachTerminal) instead of {{source}}.",
-      testOpaque:
-        "Read Bun APIs only as Bun.<name> (or a destructured static name); the rule cannot tell whether this {{what}} reaches Bun.spawn, so spawn through test/run.ts (run, spawnIgnored, attachTerminal).",
+      ownedSpawn: "Spawn through {{owner}} instead of Bun.{{name}}.",
+      ownedShell: "Spawn through {{owner}} instead of the Bun shell ($).",
+      ownedChild: "Spawn through {{owner}} instead of {{source}}.",
+      ownedOpaque:
+        "Read Bun APIs only as Bun.<name> (or a destructured static name); the rule cannot tell whether this {{what}} reaches Bun.spawn, so spawn through {{owner}}.",
     },
     schema: [
       {
         type: "object",
-        properties: { syncNames: { enum: ["self", "sync-rule"] } },
+        properties: { syncNames: { enum: ["self", "sync-rule"] }, owner: { type: "string" } },
         additionalProperties: false,
       },
     ],
@@ -50,21 +53,28 @@ export default {
     const { sourceCode } = context;
     const seen = new Set();
     const mode = context.options[0]?.syncNames === "sync-rule" ? "sync-rule" : "self";
+    const owner = context.options[0]?.owner;
     const spawners = new Set(mode === "sync-rule" ? ["spawn", "$"] : ["spawn", "spawnSync", "$"]);
 
     const report = (node, name) => {
       if (mode === "sync-rule") {
-        if (name === "$") context.report({ node, messageId: "testShell" });
-        else context.report({ node, messageId: "testSpawn", data: { name } });
+        if (name === "$") context.report({ node, messageId: "ownedShell", data: { owner } });
+        else context.report({ node, messageId: "ownedSpawn", data: { name, owner } });
         return;
       }
       if (name === "$") context.report({ node, messageId: "bunShell" });
       else context.report({ node, messageId: "rawSpawn", data: { name } });
     };
+    const reportChild = (node, source) => context.report({ node, messageId: "ownedChild", data: { source, owner } });
+    const reportChildProperty = (property) => {
+      if (property.type !== "Property") return;
+      const name = keyName(property.key, property.computed);
+      if (CHILD_SPAWNERS.has(name)) reportChild(property, name);
+    };
     const opaque = (node, what) => context.report({
       node,
-      messageId: mode === "sync-rule" ? "testOpaque" : "opaqueBun",
-      data: { what },
+      messageId: mode === "sync-rule" ? "ownedOpaque" : "opaqueBun",
+      data: { what, owner },
     });
     const isChildProcess = (node) => node?.type === "Literal" && CHILD_PROCESS.has(node.value);
     const isBunSource = (node) => node?.type === "Literal" && node.value === "bun";
@@ -115,7 +125,7 @@ export default {
       if (parent.type === "MemberExpression" && parent.object === node) {
         const name = keyName(parent.property, parent.computed);
         if (kind === "child") {
-          if (name === "spawn") report(parent, "spawn");
+          if (CHILD_SPAWNERS.has(name)) reportChild(parent, name);
           return;
         }
         if (name === undefined) {
@@ -130,7 +140,7 @@ export default {
         if (kind === "child") {
           if (parent.id.type === "ObjectPattern") {
             for (const property of parent.id.properties) {
-              if (property.type === "Property" && keyName(property.key, property.computed) === "spawn") report(property, "spawn");
+              reportChildProperty(property);
             }
           } else if (parent.id.type === "Identifier") followVariable(variableOf(parent, parent.id), kind);
           return;
@@ -143,7 +153,7 @@ export default {
       if (parent.type === "AssignmentExpression" && parent.right === node && parent.left.type === "ObjectPattern") {
         if (kind === "child") {
           for (const property of parent.left.properties) {
-            if (property.type === "Property" && keyName(property.key, property.computed) === "spawn") report(property, "spawn");
+            reportChildProperty(property);
           }
           return;
         }
@@ -168,9 +178,8 @@ export default {
       if (node.type === "ImportDeclaration") {
         for (const specifier of node.specifiers) {
           if (specifier.type === "ImportSpecifier") {
-            if (importedName(specifier.imported) === "spawn") {
-              context.report({ node: specifier, messageId: "testChild", data: { source: "spawn" } });
-            }
+            const name = importedName(specifier.imported);
+            if (CHILD_SPAWNERS.has(name)) reportChild(specifier, name);
           } else {
             const variable = sourceCode.getDeclaredVariables(specifier)[0];
             if (variable) followVariable(variable, "child");
@@ -178,9 +187,8 @@ export default {
         }
       } else if (node.type === "ExportNamedDeclaration") {
         for (const specifier of node.specifiers) {
-          if (importedName(specifier.local) === "spawn") {
-            context.report({ node: specifier, messageId: "testChild", data: { source: "spawn" } });
-          }
+          const name = importedName(specifier.local);
+          if (CHILD_SPAWNERS.has(name)) reportChild(specifier, name);
         }
       }
       return true;

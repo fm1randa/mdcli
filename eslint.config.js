@@ -285,8 +285,7 @@ export default tseslint.config(
   },
   {
     // scripts/ spawns git, gh and bun only through scripts/git.ts (#260).
-    // src/** is exempt in eslint-rules/scope-exemptions.json. The default
-    // syncNames is "self", so spawnSync in a gate stays this rule.
+    // The default syncNames is "self", so spawnSync in a gate stays this rule.
     files: ["scripts/**/*.ts"],
     ignores: ["scripts/git.ts"],
     rules: { "local/no-raw-spawn": "error" },
@@ -296,7 +295,18 @@ export default tseslint.config(
     // no-sync-spawn, so one spawnSync is one local rule (#301, #303).
     files: ["test/**/*.ts"],
     ignores: ["test/run.ts"],
-    rules: { "local/no-raw-spawn": ["error", { syncNames: "sync-rule" }] },
+    rules: { "local/no-raw-spawn": ["error", { syncNames: "sync-rule", owner: "test/run.ts (run, spawnIgnored, attachTerminal)" }] },
+  },
+  {
+    // The CLI's own children start only in src/lib/child-process.ts (#486).
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    ignores: ["src/lib/child-process.ts"],
+    rules: {
+      "local/no-raw-spawn": [
+        "error",
+        { syncNames: "sync-rule", owner: "src/lib/child-process.ts (readProgramStdout, startDetached, runForeground)" },
+      ],
+    },
   },
   {
     // Sync spawn has one owner. That file may import the three names only from
@@ -305,7 +315,7 @@ export default tseslint.config(
     // contract probe name the raw calls on purpose. bin/ is included so a
     // named import in bin/cli.ts cannot skip the rule.
     files: ["src/**/*.ts", "test/**/*.ts", "bin/**/*.ts"],
-    ignores: ["test/sync-spawn-guard.ts", "test/probes/sync-spawn.ts", "test/probes/sync-child-contract.ts"],
+    ignores: ["test/sync-spawn-guard.ts", "test/probes/sync-spawn.ts", "test/probes/child-process-contract.ts"],
     rules: { "local/no-sync-spawn": "error" },
   },
   {

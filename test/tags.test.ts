@@ -71,6 +71,20 @@ describe('tags create', () => {
   });
 });
 
+describe('tags update', () => {
+  test('changes only what the flags name and keeps the rest', async () => {
+    api.on('PUT /v1/cadastros/tags/501', { id: 501, nome: 'Trabalho', status: false, cor: '00AAFF' });
+
+    const result = await runCli(['tags', 'update', '501', '--color', '#00AAFF', '--inactive'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Tag "Trabalho" updated successfully!');
+    expect(mutations(api).map((r) => [r.method, r.path, r.body])).toEqual([
+      ['PUT', '/v1/cadastros/tags/501', { nome: 'Trabalho', cor: '00AAFF', status: false }],
+    ]);
+  });
+});
+
 describe('tags delete', () => {
   test('answering no cancels with exit 0 and sends no DELETE', async () => {
     const result = await runCli(['tags', 'delete', '501'], { home, api, stdin: 'n\n' });

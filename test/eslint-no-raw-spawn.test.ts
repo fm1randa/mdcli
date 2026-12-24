@@ -150,7 +150,7 @@ describe('local/no-raw-spawn', () => {
         ids: [],
       },
       { file: 'test/sync-spawn-guard.ts', code: "Bun.spawnSync = (() => { throw new Error('no'); }) as typeof Bun.spawnSync;", ids: [] },
-      { file: 'src/lib/api.ts', code: "export const proc = Bun.spawn(['true']);", ids: [] },
+      { file: 'src/lib/api.ts', code: "export const proc = Bun.spawn(['true']);", ids: [RULE] },
     ];
     for (const row of reports) {
       expect(await localRules(row.code, row.file)).toEqual(row.ids);
@@ -162,5 +162,30 @@ describe('local/no-raw-spawn', () => {
     expect(await localRules("import cp from 'node:child_process';\nexport const run = cp.execFileSync;", 'test/helpers.ts')).toEqual(['local/no-sync-spawn']);
     expect(await localRules("import { spawnSync } from 'node:child_process';\nexport const run = spawnSync;", 'test/helpers.ts')).toEqual(['local/no-sync-spawn']);
     expect(await localRules("import { execSync } from 'node:child_process';\nexport const run = execSync;", 'test/helpers.ts')).toEqual(['local/no-sync-spawn']);
+  });
+
+  // #486: the copies main carried at 0a49801 in self-update, onepassword and auth doctor.
+  test('src/ and bin/ spawn only in src/lib/child-process.ts, which the message names', async () => {
+    const selfUpdate = "import { spawn } from 'node:child_process';\nexport const child = spawn('bun', ['install', '-g'], { detached: true, stdio: 'ignore' });";
+    const doctor = "import { $ } from 'bun';\nexport const out = await $`op --version`.quiet();";
+    expect(await localRules(selfUpdate, 'src/lib/self-update.ts')).toEqual([RULE]);
+    expect(await localRules(doctor, 'src/commands/auth/doctor.ts')).toEqual([RULE]);
+    expect(await localRules(doctor, 'bin/cli.ts')).toEqual([RULE]);
+    expect(await localRules(selfUpdate, 'src/lib/child-process.ts')).toEqual([]);
+    expect(await localRules(doctor, 'src/lib/child-process.ts')).toEqual([]);
+    const [linted] = await eslint.lintText(`${doctor}\n`, { filePath: 'src/commands/auth/doctor.ts' });
+    expect(linted.messages.find((message) => message.ruleId === RULE)?.message).toContain('src/lib/child-process.ts');
+  });
+
+  test('every async spawner of child_process counts, in each form that reaches it', async () => {
+    const file = 'src/lib/api.ts';
+    for (const name of ['spawn', 'exec', 'execFile', 'fork']) {
+      expect(await localRules(`import { ${name} as start } from 'node:child_process';\nexport { start };`, file)).toEqual([RULE]);
+    }
+    expect(await localRules("export { exec } from 'node:child_process';", file)).toEqual([RULE]);
+    expect(await localRules("import cp from 'node:child_process';\nexport const run = cp.execFile;", file)).toEqual([RULE]);
+    expect(await localRules("import cp from 'node:child_process';\nconst { fork } = cp;\nexport { fork };", file)).toEqual([RULE]);
+    expect(await localRules("import cp from 'node:child_process';\nlet start: unknown;\n({ exec: start } = cp);\nexport { start };", file)).toEqual([RULE]);
+    expect(await localRules("import { ChildProcess } from 'node:child_process';\nexport { ChildProcess };", file)).toEqual([]);
   });
 });

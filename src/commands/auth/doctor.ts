@@ -1,13 +1,13 @@
-import { $ } from 'bun';
 import { logger } from '../../utils/logger.js';
 import { t } from '../../lib/i18n/index.js';
 import { getAuthMethod, hasAuth, getCaptchaApiKey } from '../../lib/config.js';
 import { getChromeProfilePath, getEdgeProfilePath, getFirefoxProfilePath, checkChromeProfileReadable, checkEdgeProfileReadable } from '../../lib/browser-session/index.js';
+import { readProgramStdout } from '../../lib/child-process.js';
 import { formatAuthMethod } from './status.js';
 
 async function checkOnePasswordCli(): Promise<boolean> {
   try {
-    await $`op --version`.quiet();
+    await readProgramStdout(['op', '--version']);
     return true;
   } catch {
     return false;

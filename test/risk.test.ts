@@ -85,13 +85,13 @@ describe('classifyRisk', () => {
     expect(topics(report)).toContain('auth');
   });
 
-  test('flags a stdio or encoding change in sync-child.ts', () => {
-    expect(classifyRisk(diff('sync-child-stdio'))).toEqual({
+  test('flags a stdio or encoding change in child-process.ts', () => {
+    expect(classifyRisk(diff('child-process-stdio'))).toEqual({
       risky: true,
       reasons: [
         {
           topic: 'auth',
-          path: 'src/lib/sync-child.ts',
+          path: 'src/lib/child-process.ts',
           detail: 'unclassified change in a sensitive file',
         },
       ],

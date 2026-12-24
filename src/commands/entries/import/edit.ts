@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { t } from '../../../lib/i18n/index.js';
-import { runInheritedShell } from '../../../lib/sync-child.js';
+import { runInheritedShell } from '../../../lib/child-process.js';
 import type { Category } from '../../../types/index.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';

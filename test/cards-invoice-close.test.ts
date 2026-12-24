@@ -31,11 +31,11 @@ afterEach(() => {
   home.cleanup();
 });
 
-const cli = (args: string[], stdin?: string) => runCli(['--lang', 'en', 'cards', 'invoice', ...args], { home, api, stdin });
+const cli = (args: string[], stdin?: string) => runCli(['--lang', 'en', ...args], { home, api, stdin });
 
 describe('cards invoice close', () => {
   test('sends the web close: what is left to pay, from the card payment account, on the due date', async () => {
-    const result = await cli(['close', '-a', '202', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--dangerously-skip-confirmation']);
 
     expect(result.stderr).toBe('');
     expect(result.exitCode).toBe(0);
@@ -56,7 +56,7 @@ describe('cards invoice close', () => {
   });
 
   test('--from, --date and --no-payment change the paying account, the date and the amount', async () => {
-    const result = await cli(['close', '-a', '202', '--from', '204', '--date', '2026-01-20', '--no-payment', '--dangerously-skip-confirmation', '--json']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--from', '204', '--date', '2026-01-20', '--no-payment', '--dangerously-skip-confirmation', '--json']);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ closed: true, dueDate: '2026-01-16', response: { conta: 202 } });
@@ -70,14 +70,14 @@ describe('cards invoice close', () => {
       vencimento: '2026-01-16T00:00:00', fechamento: '2026-01-08T00:00:00', valor: -300, pagamentosAgendados: 300, lancamentos: [],
     });
 
-    const result = await cli(['close', '-a', '202', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--dangerously-skip-confirmation']);
 
     expect(result.exitCode).toBe(0);
     expect(mutations(api).map((r) => r.body)).toEqual([expect.objectContaining({ valor: 0 })]);
   });
 
   test('--dry-run prints the request and writes nothing', async () => {
-    const result = await cli(['close', '-a', '202', '--dry-run', '--json']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--dry-run', '--json']);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -88,7 +88,7 @@ describe('cards invoice close', () => {
   });
 
   test('a "no" at the prompt writes nothing', async () => {
-    const result = await cli(['close', '-a', '202'], 'n\n');
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202'], 'n\n');
 
     expect(result.exitCode).toBe(0);
     expect(result.output).toContain('Write cancelled.');
@@ -96,11 +96,11 @@ describe('cards invoice close', () => {
   });
 
   test.each([
-    [['close', '-a', '202', '--json'], '--json does not prompt'],
-    [['close', '-a', '202', '--month', '2026-02', '--dangerously-skip-confirmation'], 'drop --month'],
-    [['close', '-a', '202', '--from', '202', '--dangerously-skip-confirmation'], 'Account 202 is a credit card'],
-    [['close', '-a', '202', '--date', '2026-02-30', '--dangerously-skip-confirmation'], 'Invalid date'],
-    [['close', '-a', '201', '--dangerously-skip-confirmation'], 'Account 201 is not a credit card'],
+    [['cards', 'invoice', 'close', '-a', '202', '--json'], '--json does not prompt'],
+    [['cards', 'invoice', 'close', '-a', '202', '--month', '2026-02', '--dangerously-skip-confirmation'], 'drop --month'],
+    [['cards', 'invoice', 'close', '-a', '202', '--from', '202', '--dangerously-skip-confirmation'], 'Account 202 is a credit card'],
+    [['cards', 'invoice', 'close', '-a', '202', '--date', '2026-02-30', '--dangerously-skip-confirmation'], 'Invalid date'],
+    [['cards', 'invoice', 'close', '-a', '201', '--dangerously-skip-confirmation'], 'Account 201 is not a credit card'],
   ])('refuses %p without writing', async (args, message) => {
     const result = await cli(args);
 
@@ -114,7 +114,7 @@ describe('cards invoice close', () => {
       id: 56, vencimento: '2026-01-16T00:00:00', fechamento: '2026-01-08T00:00:00', valor: -300, lancamentos: [],
     });
 
-    const result = await cli(['close', '-a', '202', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--dangerously-skip-confirmation']);
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('The invoice of Cartão Teste due 2026-01-16 is already closed.');
@@ -124,7 +124,7 @@ describe('cards invoice close', () => {
   test('a card without a payment account needs --from', async () => {
     api.on('GET /v1/cadastros/contas', { ...ACCOUNTS_RESPONSE, items: [CHECKING_ACCOUNT, CREDIT_CARD_ACCOUNT] });
 
-    const result = await cli(['close', '-a', '202', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'close', '-a', '202', '--dangerously-skip-confirmation']);
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('Card 202 has no payment account');
@@ -134,7 +134,7 @@ describe('cards invoice close', () => {
 
 describe('cards invoice reopen', () => {
   test('reopens the last closed invoice with the vencimento the API gave it', async () => {
-    const result = await cli(['reopen', '-a', '202', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'reopen', '-a', '202', '--dangerously-skip-confirmation']);
 
     expect(result.stderr).toBe('');
     expect(result.exitCode).toBe(0);
@@ -145,7 +145,7 @@ describe('cards invoice reopen', () => {
   });
 
   test('refuses an invoice that is not closed', async () => {
-    const result = await cli(['reopen', '-a', '202', '--month', '2026-01', '--dangerously-skip-confirmation']);
+    const result = await cli(['cards', 'invoice', 'reopen', '-a', '202', '--month', '2026-01', '--dangerously-skip-confirmation']);
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('The invoice of Cartão Teste due 2026-01-16 is not closed.');
@@ -153,7 +153,7 @@ describe('cards invoice reopen', () => {
   });
 
   test('--dry-run writes nothing', async () => {
-    const result = await cli(['reopen', '-a', '202', '--dry-run']);
+    const result = await cli(['cards', 'invoice', 'reopen', '-a', '202', '--dry-run']);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Dry run, nothing written: Reopen the invoice of Cartão Teste (202) due 2025-12-16.');

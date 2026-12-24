@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.js';
-import { readCommandStdout } from '../sync-child.js';
+import { readCommandStdout } from '../child-process.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

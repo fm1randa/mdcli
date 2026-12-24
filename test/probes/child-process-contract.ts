@@ -2,7 +2,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readCommandStdout, runInheritedShell } from '../../src/lib/sync-child.js';
+import { readCommandStdout, runInheritedShell } from '../../src/lib/child-process.js';
 
 const MARKER = 'SYNC_CHILD_INHERIT_MARKER';
 

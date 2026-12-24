@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import type { Command as Commander } from 'commander';
 import { buildProgram } from '../src/program.js';
+import { leafCommands } from './command-tree.js';
 
 const ROOT = `${import.meta.dir}/..`;
 
@@ -11,24 +12,11 @@ const ROOT = `${import.meta.dir}/..`;
 // alias of `--pending`. Walks the real commander tree, so a new command or
 // option fails here until it is documented (entries import and sync shipped
 // without one).
-type Command = { path: string; options: string[] };
-
-function walk(command: Commander, prefix: string[]): Command[] {
-  return command.commands.flatMap((sub) => {
-    const path = [...prefix, sub.name()];
-    return sub.commands.length === 0
-      ? [{
-          path: path.join(' '),
-          options: sub.options.flatMap((option) =>
-            !option.hidden && typeof option.long === 'string' ? [option.long] : []
-          ),
-        }]
-      : walk(sub, path);
-  });
-}
-
 const PROGRAM = await buildProgram();
-const COMMANDS = walk(PROGRAM, ['mdcli']);
+const COMMANDS = leafCommands(PROGRAM).map(({ path, command }) => ({
+  path: ['mdcli', ...path].join(' '),
+  options: command.options.flatMap((option) => (!option.hidden && typeof option.long === 'string' ? [option.long] : [])),
+}));
 const PATHS = COMMANDS.map((command) => command.path);
 
 /** Every long option any command declares, hidden ones included. */
