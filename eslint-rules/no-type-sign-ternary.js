@@ -46,9 +46,10 @@ export default {
       const own = results(node);
       return own.includes('d') && own.includes(VALUE);
     }
-    /** Reports a default of 'd': `x ?? 'd'`, `x ??= 'd'`, `(x = 'd')`. */
+    /** Reports a default of 'd': `x ?? 'd'`, `x ??= 'd'`, a parameter `(x = 'd')`. A ternary that reports itself is left to it. */
     function checkDefault(node) {
-      if (results(node.right).includes('d')) context.report({ node, messageId: "typeDefault" });
+      const own = results(node.right);
+      if (own.includes('d') && !own.includes('r') && !own.includes(VALUE)) context.report({ node, messageId: "typeDefault" });
     }
     return {
       ConditionalExpression(node) {
