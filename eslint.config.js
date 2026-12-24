@@ -119,14 +119,15 @@ export default tseslint.config(
   {
     // Money is formatted and counted in cents in one place, signed by default.
     files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-    ignores: ["src/utils/currency.ts"],
+    // The typecheck file writes the copy tsc must refuse (#492).
+    ignores: ["src/utils/currency.ts", "test/money-text.typecheck.ts"],
     rules: { "local/no-raw-currency": "error", "local/no-raw-cents": "error" },
   },
   {
     // Strings become numbers only through the strict parse helpers. tsc refuses
     // most forms (src/types/loose-number.d.ts); the rule covers what it accepts.
     files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-    ignores: ["src/utils/parse.ts"],
+    ignores: ["src/utils/parse.ts", "test/loose-number.typecheck.ts"],
     rules: { "local/no-loose-number": "error" },
   },
   {

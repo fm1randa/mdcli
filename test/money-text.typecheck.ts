@@ -17,19 +17,19 @@ export function refusesMoneyFormattedElsewhere(): string[] {
   return [
     // @ts-expect-error the copy of the formatter, in the two headers cards.ts printed with it.
     t('cardsInvoiceHeader', 'Cartão Teste', '2026-12-10', 1, copiedFormatter(total)),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('cardsFutureHeader', 'Cartão Teste', 1, copiedFormatter(total)),
     // @ts-expect-error Intl.NumberFormat, a spelling local/no-raw-currency does not see.
     t('entriesListHeader', 1, new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('invoiceClosePlan', 'Cartão Teste', 1, '2026-12-10', `R$ ${total}`, 'Conta Teste', '2026-12-10'),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('confirmBudgetSet', 'Categoria Teste', 1, total.toFixed(2), '2026-12'),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('budgetDryRunSet', 'Categoria Teste', 1, total.toFixed(2), '2026-12'),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('budgetSetDone', 'Categoria Teste', 1, total.toFixed(2), '2026-12'),
-    // @ts-expect-error
+    // @ts-expect-error a string built outside src/utils/currency.ts.
     t('importStatementSummary', '2026-12-01', '2026-12-31', total.toFixed(2)),
   ];
 }
