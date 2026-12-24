@@ -2,7 +2,7 @@
 // /v2/lancamentos (the statement list) for scripts/mock-api.ts.
 import type { CreateEntryResponse } from '../src/types/index.js';
 import { parseId, parseInteger } from '../src/utils/parse.js';
-import { badRequest, json, notFound, readJsonBody } from './mock-http.js';
+import { badRequest, json, notFound, readJsonBody, requestedAccountIds } from './mock-http.js';
 import { checkCreatePayload, checkUpdateAccounts, createdEntry, mockEntryId, updatedEntry } from './mock-entry-payload.js';
 import { createCardPurchase } from './mock-card-purchases.js';
 import { IMPORT_CANDIDATES } from './mock-import.js';
@@ -25,7 +25,7 @@ function repetitionBit(entry: { parcela?: string | null }): number {
 
 /** GET /v2/lancamentos: the seeded entries of the requested accounts, dates and repetition. */
 export function entriesListRoute(url: URL, accountTipo: AccountTipo): Response {
-  const ids = (JSON.parse(url.searchParams.get('contas') ?? '{}') as { ids?: number[] }).ids ?? [];
+  const ids = requestedAccountIds(url);
   const from = url.searchParams.get('inicio') ?? '';
   const to = url.searchParams.get('fim') ?? '';
   const repetition = parseInteger(url.searchParams.get('tipoRepeticao') ?? '7');

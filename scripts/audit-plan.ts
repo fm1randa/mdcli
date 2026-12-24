@@ -19,7 +19,7 @@ export function auditPlanFindings(planText: string): string[] {
 function fixLine(fix: unknown): string {
   const fields = new Map<string, unknown>(typeof fix === 'object' && fix !== null ? Object.entries(fix) : []);
   const field = (key: string): string => {
-    const value = fields.get(key);
+    const value: unknown = fields.get(key);
     return typeof value === 'string' ? value : '?';
   };
   return `${field('name')} ${field('from')} -> ${field('to')}`;

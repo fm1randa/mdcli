@@ -7,6 +7,7 @@ import { git } from '../scripts/git.js';
 import { keyedTermHash, termHash } from '../scripts/private-terms.js';
 import { commitAll } from './git-repo.js';
 import { run } from './run.js';
+import { defined } from './defined.js';
 
 const fakeTerm = 'termo-sintetico-proibido';
 const fakeHashes = new Set([termHash(fakeTerm)]);
@@ -131,7 +132,7 @@ test('reports the PR body lines from PR_BODY and ignores an empty one', async ()
   const previous = process.env.PR_BODY;
   try {
     process.env.PR_BODY = `linha limpa\n${fakeTerm} aqui`;
-    expect(messageHits([(await pullRequestSource())!], fakeHashes)).toEqual([{ label: 'PR body', lines: [2] }]);
+    expect(messageHits([defined(await pullRequestSource(), 'the PR body')], fakeHashes)).toEqual([{ label: 'PR body', lines: [2] }]);
 
     process.env.PR_BODY = '';
     expect(await pullRequestSource()).toBeUndefined();

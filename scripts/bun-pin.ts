@@ -46,8 +46,9 @@ export function bunPinMain(argv: readonly string[]): number {
 }
 
 function readPackageManager(): string {
-  const parsed = JSON.parse(readFileSync(join(import.meta.dir, '..', 'package.json'), 'utf8')) as { packageManager?: unknown };
-  return typeof parsed.packageManager === 'string' ? parsed.packageManager : '';
+  const parsed: unknown = JSON.parse(readFileSync(join(import.meta.dir, '..', 'package.json'), 'utf8'));
+  const field = typeof parsed === 'object' && parsed !== null && 'packageManager' in parsed ? parsed.packageManager : undefined;
+  return typeof field === 'string' ? field : '';
 }
 
 if (import.meta.main) process.exit(bunPinMain(process.argv.slice(2)));
