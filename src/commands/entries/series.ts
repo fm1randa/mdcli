@@ -6,9 +6,20 @@ import type { Entry } from '../../types/index.js';
 
 export type SeriesScope = 'this' | 'following';
 
-/** Human-readable label for the API's `todos` flag. */
-export function describeScope(todos: boolean): string {
-  return todos ? t('scopeThisAndFollowing') : t('scopeThisOnly');
+/** The API's `todos` flag: true is the web's "Neste e em todos na sequência", false its "Apenas neste". */
+export function todosFlag(scope: SeriesScope | undefined): boolean | undefined {
+  return scope === undefined ? undefined : scope === 'following';
+}
+
+/** The scope line of an entry's printed details. */
+export function printScope(scope: SeriesScope): void {
+  const label = scope === 'following' ? t('scopeThisAndFollowing') : t('scopeThisOnly');
+  console.log(`  ${chalk.gray(`${t('labelScope')}:`)} ${label}`);
+}
+
+/** The scope key of the `--json` output; an entry outside a series has none. */
+export function scopeJson(scope: SeriesScope | undefined): { scope?: SeriesScope } {
+  return scope === undefined ? {} : { scope };
 }
 
 /** --scope for commands that act on one occurrence of a recurring series. */
@@ -34,17 +45,17 @@ interface ScopeMessages {
 }
 
 /**
- * Turns --scope into the API's `todos` flag (true = this and the following
- * occurrences). Returns undefined for an entry outside a series, where the
- * flag means nothing. Without --scope, a series occurrence gets "this only"
- * plus a warning on stderr, so --json output stays parseable.
+ * The scope a change to the entry applies to. Returns undefined for an entry
+ * outside a series, where a scope means nothing. Without --scope, a series
+ * occurrence gets "this only" plus a warning on stderr, so --json output stays
+ * parseable.
  */
 export function resolveSeriesScope(
   entryId: number,
   entry: Entry,
   scope: SeriesScope | undefined,
   messages: ScopeMessages
-): boolean | undefined {
+): SeriesScope | undefined {
   if (!isSeriesOccurrence(entry)) {
     if (scope === 'following') {
       if (entry.parcela) exitWithError(messages.detachedOccurrence);
@@ -54,6 +65,7 @@ export function resolveSeriesScope(
   }
   if (scope === undefined) {
     console.error(chalk.yellow('⚠'), messages.thisOnlyWarning);
+    return 'this';
   }
-  return scope === 'following';
+  return scope;
 }
