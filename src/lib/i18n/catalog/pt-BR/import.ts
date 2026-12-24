@@ -1,4 +1,5 @@
 /** Import, in Brazilian Portuguese. */
+import type { MoneyText } from '../../../../types/index.js';
 
 export const ptBRImport = {
   // --- Import --------------------------------------------------------------------
@@ -177,7 +178,7 @@ export const ptBRImport = {
     `Simulação de importação para ${name} (conta da conexão ${connectionAccount})`,
   importRunHeader: (name: string, connectionAccount: number) =>
     `Importação para ${name} (conta da conexão ${connectionAccount})`,
-  importStatementSummary: (start: string, end: string, balance: string) =>
+  importStatementSummary: (start: string, end: string, balance: MoneyText | '-') =>
     `Extrato de ${start} a ${end}, saldo ${balance}`,
   importCounts: (imported: number, conciliated: number, rejected: number, skipped: number) =>
     `Importar ${imported}, conciliar ${conciliated}, rejeitar ${rejected}, pular ${skipped}.`,

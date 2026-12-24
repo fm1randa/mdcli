@@ -4,7 +4,7 @@ import { captureAuthHeadless } from '../browser-auth.js';
 import { extractSessionFromBrowser } from '../browser-session/index.js';
 import { t } from '../i18n/index.js';
 import { ApiError, parseErrorBody } from '../api-error.js';
-import { DEFAULT_API_URL, WEB_ORIGIN, WEB_URL } from '../meu-dinheiro-host.js';
+import { DEFAULT_API_URL, WEB_ORIGIN, WEB_URL, type SiteOrigin, type SiteUrl } from '../meu-dinheiro-host.js';
 
 /** Read at call time, so a test or caller that sets MDCLI_API_URL after import still reaches it. */
 function apiBaseUrl(): string {
@@ -93,7 +93,10 @@ async function readResponse(response: Response, context: string): Promise<unknow
   }
 }
 
-function buildWriteHeaders(auth: AuthConfig): Record<string, string> {
+/** A write says it comes from the web app: both addresses are the host owner's. */
+type WriteHeaders = Record<string, string> & { Origin: SiteOrigin; Referer: SiteUrl };
+
+function buildWriteHeaders(auth: AuthConfig): WriteHeaders {
   return {
     ...buildHeaders(auth),
     'Content-Type': 'application/json;charset=UTF-8',

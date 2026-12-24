@@ -89,21 +89,16 @@ describe('local/no-loose-number', () => {
     expect(await localRules(NUMBER_CALL, ALIASES)).toEqual(['local/no-loose-number']);
   });
 
-  // Each one coerces loosely like Number(): '12abc' is 12, +'' is 0.
+  // Each one coerces loosely like Number(): '12abc' is 12, +'' is 0. The forms tsc refuses
+  // instead (.map(Number), .call, an alias) are in test/loose-number.typecheck.ts (#492).
   const coercions = {
     'Number.parseInt': "export const n = Number.parseInt('12abc', 10);",
     parseInt: "export const n = parseInt('12abc', 10);",
     'Number.parseFloat': "export const n = Number.parseFloat('1.5abc');",
     parseFloat: "export const n = parseFloat('1.5abc');",
     'unary +': "declare const s: string;\nexport const n = +s;",
-    'Number as a value': "export const n = ['1'].map(Number);",
-    'parseInt as a value': "export const n = ['1'].map(parseInt);",
-    'parseFloat as a value': "export const n = ['1.5'].map(parseFloat);",
-    'Number.parseInt as a value': "export const n = ['1'].map(Number.parseInt);",
     'new Number()': "export const n = new Number('1');",
-    'parseInt.call': "export const n = parseInt.call(null, '12abc', 10);",
-    'Number.call': "export const n = Number.call(null, '1e3');",
-    'parseFloat.bind': "export const f = parseFloat.bind(null);",
+    'Number in an unknown slot': "export const s = JSON.stringify({ id: Number('1e3') });",
   };
   for (const [form, code] of Object.entries(coercions)) {
     test(`fires on ${form} in src, not in src/utils/parse.ts`, async () => {
@@ -111,19 +106,6 @@ describe('local/no-loose-number', () => {
       expect(await localRules(code, PARSE)).toEqual([]);
     });
   }
-
-  // .call/.apply run the function once: the .map(...) "on each item" message would mislead.
-  test('reports .call on Number and the parsers as a call, .map as a value', async () => {
-    const messages = async (code: string) => {
-      const [result] = await eslint.lintText(`${code}\n`, { filePath: COMMAND });
-      return result.messages.filter((m) => m.ruleId === 'local/no-loose-number').map((m) => m.messageId);
-    };
-    expect(await messages("export const n = Number.call(null, '1e3');")).toEqual(['numberCall']);
-    expect(await messages("export const n = parseInt.call(null, '12abc', 10);")).toEqual(['parseCall']);
-    expect(await messages("export const n = Number.parseInt.apply(null, ['12abc', 10]);")).toEqual(['parseCall']);
-    expect(await messages("export const n = ['1'].map(Number);")).toEqual(['numberValue']);
-    expect(await messages("export const n = ['1'].map(Number.parseInt);")).toEqual(['parserValue']);
-  });
 
   test('does not fire in src/utils/parse.ts, on a numeric literal or on other Number members', async () => {
     expect(await localRules(NUMBER_CALL, PARSE)).toEqual([]);

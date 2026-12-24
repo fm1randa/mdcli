@@ -72,7 +72,7 @@ describe('Meu Dinheiro host', () => {
 describe('Meu Dinheiro host owner', () => {
   test('the browser opens, filters and reads cookies on the production host', async () => {
     const host = await import('../src/lib/meu-dinheiro-host.js');
-    expect({ ...host }).toEqual({
+    expect<Record<string, string>>({ ...host }).toEqual({
       WEB_ORIGIN: 'https://app.meudinheiroweb.com.br',
       WEB_URL: 'https://app.meudinheiroweb.com.br/',
       DEFAULT_API_URL: 'https://app.meudinheiroweb.com.br/api',

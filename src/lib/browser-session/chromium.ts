@@ -8,8 +8,9 @@ import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import { Database } from 'bun:sqlite';
 import { isMacOsSandboxError } from './profile-copy.js';
 import { asRecord } from '../payload.js';
+import type { CookieDomain } from '../meu-dinheiro-host.js';
 
-export function getChromeCookieValue(cookieName: string, domain: string): string | null {
+export function getChromeCookieValue(cookieName: string, domain: CookieDomain): string | null {
   if (process.platform !== 'darwin') {
     return null;
   }

@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import type { MoneyText } from '../types/index.js';
 
 // The only place that formats money: an ESLint rule bans
 // toLocaleString(..., { style: 'currency' }) elsewhere (Maintenance 2026-10-19).
@@ -23,12 +24,13 @@ function inCurrency(value: number, symbol: string): string {
   return text.replace(/R\$\s/u, () => (symbol === UNLISTED_SYMBOL ? '' : `${symbol}\u00a0`));
 }
 
-function colored(value: number, text: string): string {
-  return value >= 0 ? chalk.green(text) : chalk.red(text);
+function colored(value: number, text: string): MoneyText {
+  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: only this module formats money, and both exported formatters end here.
+  return (value >= 0 ? chalk.green(text) : chalk.red(text)) as MoneyText;
 }
 
 /** The currency `symbol` with its sign (-R$ 12,50), green when >= 0 and red otherwise. */
-export function formatCurrency(value: number, symbol: string): string {
+export function formatCurrency(value: number, symbol: string): MoneyText {
   return colored(value, inCurrency(value, symbol));
 }
 
@@ -36,7 +38,7 @@ export function formatCurrency(value: number, symbol: string): string {
  * The currency `symbol` without the sign, colored by it. Only where the magnitude is the point:
  * the Income and Expenses columns of entries summary.
  */
-export function formatMagnitude(value: number, symbol: string): string {
+export function formatMagnitude(value: number, symbol: string): MoneyText {
   return colored(value, inCurrency(Math.abs(value), symbol));
 }
 

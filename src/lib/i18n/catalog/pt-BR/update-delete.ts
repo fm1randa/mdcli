@@ -1,4 +1,6 @@
 /** Entries update and delete, in Brazilian Portuguese. */
+import type { MoneyText } from '../../../../types/index.js';
+
 export const ptBREntriesUpdateDelete = {
   entriesUpdateDescription: () =>
     'Atualizar um lançamento existente (atualização parcial: só envie os campos que deseja alterar)',
@@ -58,7 +60,7 @@ export const ptBREntriesUpdateDelete = {
   errorJsonOrCsv: () => 'Use --json ou --csv, mas não os dois.',
   warningInvoiceReadFailed: (cardName: string, cardId: number, dueDate: string, detail: string) =>
     `Fatura de ${cardName} (${cardId}) com vencimento ${dueDate} falhou: ${detail}`,
-  entriesListHeader: (count: number, total: string) => `Lançamentos (${count}) | Total: ${total}`,
+  entriesListHeader: (count: number, total: MoneyText) => `Lançamentos (${count}) | Total: ${total}`,
   errorAccrualViewOff: () =>
     'A visão da competência está desligada nesta conta. Ative-a nas configurações da web ou use --regime cash.',
   errorInvalidBy: (value: string) => `--by inválido "${value}". Use category, month ou account.`,
