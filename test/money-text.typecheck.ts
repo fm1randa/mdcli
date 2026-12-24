@@ -29,9 +29,11 @@ export function refusesMoneyFormattedElsewhere(): string[] {
     t('budgetDryRunSet', 'Categoria Teste', 1, total.toFixed(2), '2026-12'),
     // @ts-expect-error
     t('budgetSetDone', 'Categoria Teste', 1, total.toFixed(2), '2026-12'),
+    // @ts-expect-error
+    t('importStatementSummary', '2026-12-01', '2026-12-31', total.toFixed(2)),
   ];
 }
 
 export function acceptsTheOwner(): string[] {
-  return [t('entriesListHeader', 1, formatCurrency(total, BRL_SYMBOL)), t('entriesListHeader', 1, formatMagnitude(total, BRL_SYMBOL))];
+  return [t('importStatementSummary', '-', '-', '-'), t('entriesListHeader', 1, formatCurrency(total, BRL_SYMBOL)), t('entriesListHeader', 1, formatMagnitude(total, BRL_SYMBOL))];
 }
