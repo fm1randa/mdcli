@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { git } from '../scripts/git.js';
 import { classifyRisk, type RiskReport } from '../scripts/risk.js';
+import { withApiCheckout } from './api-checkout.js';
 import { commitAll } from './git-repo.js';
 import { run } from './run.js';
 
@@ -15,9 +16,15 @@ const root = join(import.meta.dir, '..');
 const fixtures = join(import.meta.dir, 'fixtures', 'risk');
 const riskScript = join(root, 'scripts', 'risk.ts');
 
-async function risk(args: string[], cwd = root): Promise<{ code: number; report: RiskReport }> {
+async function risk(args: string[], cwd: string): Promise<{ code: number; report: RiskReport }> {
   const result = await run(['bun', riskScript, ...args], { cwd });
   return { code: result.exitCode, report: JSON.parse(result.stdout) as RiskReport };
+}
+
+/** Classifies a fixture diff over the real API client and the real invoice command. */
+function invoiceRisk(name: string): Promise<{ code: number; report: RiskReport }> {
+  const diffFile = join(fixtures, `${name}.diff`);
+  return withApiCheckout(readFileSync(diffFile, 'utf8'), (cwd) => risk(['--diff', diffFile], cwd));
 }
 
 function writeFiles(repo: string, files: Record<string, string>): void {
@@ -164,7 +171,7 @@ function commandFile(imports: string, call: string): string {
 
 describe('risk write surface', () => {
   test('flags a changed closeCardInvoice target as a data write (#348)', async () => {
-    const { code, report } = await risk(['--diff', join(fixtures, 'invoice-close-target.diff')]);
+    const { code, report } = await invoiceRisk('invoice-close-target');
     expect(code).toBe(2);
     expect(report.reasons).toEqual([
       { topic: 'write', path: 'src/commands/cards-invoice-write.ts', detail: 'data write behavior changed' },
@@ -172,7 +179,7 @@ describe('risk write surface', () => {
   });
 
   test('treats a module that calls an API writer as a write module', async () => {
-    const { code, report } = await risk(['--diff', join(fixtures, 'invoice-write-payload.diff')]);
+    const { code, report } = await invoiceRisk('invoice-write-payload');
     expect(code).toBe(2);
     expect(report.reasons).toEqual([
       { topic: 'write', path: 'src/commands/cards-invoice-write.ts', detail: 'unclassified change in a sensitive file' },

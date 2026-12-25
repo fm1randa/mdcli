@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 
 async function localRules(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(`${code}\n`, { filePath });
@@ -202,17 +202,17 @@ describe('local/no-loose-deadline', () => {
     expect(await localRules("const timeoutLabel = 'x' + name;", 'src/lib/browser-auth.ts')).toEqual([]);
   });
 
-  test(`catches the waits main still carried in src/ at ${LATER}, and the branch carries none`, async () => {
-    for (const [file, lines] of Object.entries(LATER_COPIES)) {
+  for (const [file, lines] of Object.entries(LATER_COPIES)) {
+    test(`catches the waits main still carried at ${LATER} in ${file}, and the branch carries none`, async () => {
       expect(await hits(await git(['show', `${LATER}:${file}`], ROOT), file)).toEqual(lines);
       expect(await hits(readFileSync(join(ROOT, file), 'utf8'), file)).toEqual([]);
-    }
-  });
+    });
+  }
 
-  test(`catches every wait main carried in src/ at ${BEFORE}, and the branch carries none`, async () => {
-    for (const [file, lines] of Object.entries(COPIES)) {
+  for (const [file, lines] of Object.entries(COPIES)) {
+    test(`catches every wait main carried at ${BEFORE} in ${file}, and the branch carries none`, async () => {
       expect(await hits(await git(['show', `${BEFORE}:${file}`], ROOT), file)).toEqual(lines);
       expect(await hits(readFileSync(join(ROOT, file), 'utf8'), file)).toEqual([]);
-    }
-  });
+    });
+  }
 });

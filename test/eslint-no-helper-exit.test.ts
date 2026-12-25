@@ -4,9 +4,9 @@ import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import local from '../eslint-rules/index.js';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const ROOT = join(import.meta.dir, '..');
 const RULE = 'local/no-helper-exit';
 const COMMAND = 'src/commands/rules-update.ts';
