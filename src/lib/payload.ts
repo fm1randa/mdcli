@@ -42,6 +42,8 @@ export interface ConnectionHealth {
   executionStatus: string | null;
   statusDescription: string | null;
   lastUpdatedAt: string | null;
+  /** `nextUpdateAt`, only when the connector syncs by itself (`auto`), as the web shows it. */
+  nextAutoUpdateAt: string | null;
   /** The connection account's `canLoadTransactions`; false is the web's "Sincronização suspensa". */
   canLoadTransactions: boolean | null;
 }
@@ -61,6 +63,7 @@ export function readConnectionHealth(
     executionStatus: textOrNull(connection.executionStatus),
     statusDescription: textOrNull(connection.statusDescription),
     lastUpdatedAt: textOrNull(connection.lastUpdatedAt),
+    nextAutoUpdateAt: asRecord(connection.connector)?.auto === true ? textOrNull(connection.nextUpdateAt) : null,
     canLoadTransactions: canLoadTransactions(account),
   };
 }
