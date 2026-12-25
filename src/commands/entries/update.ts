@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { updateEntry, fetchEntry } from '../../lib/api.js';
+import { updateEntry, fetchEntryToUpdate } from '../../lib/api.js';
 import { resolveReferenceListOrThrow, resolveReferenceOrThrow } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, findCategory, resolveEntryCategory } from './category.js';
 import type { Category, CreateEntryResponse, UpdateEntryPayload } from '../../types/index.js';
@@ -199,7 +199,7 @@ export async function updateAction(id: string, options: UpdateOptions): Promise<
   }
 
   // Fetch existing entry
-  const existing = await fetchEntry(entryId);
+  const existing = await fetchEntryToUpdate(entryId);
   // The web app disables the account selectors of an entry on a closed
   // invoice (editarLancamento.html, ng-disabled=!!vm.l.fatura).
   if ((accountId !== undefined || toAccountId !== undefined) && existing.fatura) {

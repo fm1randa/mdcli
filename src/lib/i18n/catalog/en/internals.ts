@@ -14,6 +14,19 @@ export const enInternals: typeof SectionType = {
     `API returned invalid JSON (${context}): ${reason}`,
   errorApiUnexpectedBody: (context) =>
     `API returned a response in an unexpected shape (${context}).`,
+  errorContract: (context, fields) =>
+    `The API sent an unexpected format (${context}); the command stopped and nothing was saved.\n${fields}`,
+  warningContract: (context, fields) =>
+    `The API sent an unexpected format (${context}); the field shows as unknown.\n${fields}`,
+  contractMismatch: (field, expected, received) =>
+    `${field}: expected ${expected}, received ${received}`,
+  contractNumber: () => 'a number',
+  contractText: () => 'text',
+  contractDate: () => 'a YYYY-MM-DD date',
+  contractList: () => 'a list',
+  contractObject: () => 'an object',
+  contractOneOf: (values) => `one of: ${values}`,
+  contractReceivedNothing: () => 'nothing (missing field)',
   errorFirstInvoiceNoDueDate: (cardId) =>
     `The API did not send the due date of card ${cardId}'s first invoice (primeiraFatura without vencimento).`,
   errorNotAuthenticated: () => 'Not authenticated. Run "mdcli auth login" first.',

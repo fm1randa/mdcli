@@ -1,5 +1,6 @@
 import { parseInteger } from '../utils/parse.js';
 import { typeOrExpense } from './entry-type.js';
+import { UNKNOWN, UnknownValue, whenKnown, type Decoded } from './unknown-value.js';
 import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, ListedEntry, EntryRepetition, EntryStatus, CardInvoiceEntry, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
@@ -92,14 +93,15 @@ function mapEntryStatus(status: string | undefined): EntryStatus {
   return known ?? 'unknown';
 }
 
-function mapEntryType(entry: ListedEntry): NormalizedEntry['type'] {
+function mapEntryType({ projecaoFatura, tipo }: Decoded<ListedEntry>): Decoded<NormalizedEntry>['type'] {
+  if (projecaoFatura instanceof UnknownValue || tipo instanceof UnknownValue) return UNKNOWN;
   // Invoice projections (faturas: true) have no tipo; treating them as expense
   // double-counts when the card is also in the filter. Flag them explicitly.
-  if (entry.projecaoFatura != null) return 'invoice';
+  if (projecaoFatura != null) return 'invoice';
   // Card invoice payment (moves money from the checking account to the card).
   // Not income/expense: it has contaT/transferencia like a transfer.
-  if (entry.tipo === 'p') return 'payment';
-  return mapCategoryType(typeOrExpense(entry.tipo));
+  if (tipo === 'p') return 'payment';
+  return mapCategoryType(typeOrExpense(tipo));
 }
 
 /** The web app's Repetição: no parcela = única, "fixa" = fixa, "2/6" = parcelada. */
@@ -115,40 +117,47 @@ function mapRepetition(parcela: string | null | undefined): EntryRepetition {
  * comes last: the GET of a withdrawal's destination half may carry only
  * metaEconomiaOrigem.
  */
-function savingsGoalOf(entry: ListedEntry): number | null {
-  const outgoing = entry.valor < 0;
-  const own = outgoing ? entry.metaEconomiaOrigem : entry.metaEconomiaDestino;
-  const other = outgoing ? entry.metaEconomiaDestino : entry.metaEconomiaOrigem;
-  return own || entry.metaEconomia || other || null;
+function savingsGoalOf({ valor, metaEconomia, metaEconomiaOrigem, metaEconomiaDestino }: Decoded<ListedEntry>): number | null | UnknownValue {
+  // Without the value the side is unknown; an unknown goal field is truthy and is answered in its turn.
+  if (valor instanceof UnknownValue) return UNKNOWN;
+  const outgoing = valor < 0;
+  const own = outgoing ? metaEconomiaOrigem : metaEconomiaDestino;
+  const other = outgoing ? metaEconomiaDestino : metaEconomiaOrigem;
+  return own || metaEconomia || other || null;
 }
 
-export function normalizeEntry(entry: ListedEntry): NormalizedEntry {
+const dayOrNull = (date: string | null | undefined): string | null => date?.slice(0, 10) ?? null;
+
+/** A field the API sent in an unexpected format stays unknown; a known entry has none. */
+export function normalizeEntry(entry: ListedEntry): NormalizedEntry;
+export function normalizeEntry(entry: Decoded<ListedEntry>): Decoded<NormalizedEntry>;
+export function normalizeEntry(entry: Decoded<ListedEntry>): Decoded<NormalizedEntry> {
   return {
-    id: entry.id != null && entry.id !== '' ? entry.id : `invoice:${entry.projecaoFatura}`,
+    id: entry.id != null && entry.id !== '' ? entry.id : `invoice:${String(entry.projecaoFatura)}`,
     description: entry.descricao,
     // The planned date is what the list's date range filters on (and what
     // the web app shows); data can differ, e.g. on card purchases.
-    date: (entry.dataPrevista ?? entry.data).slice(0, 10),
+    date: whenKnown(entry.dataPrevista ?? entry.data, (date) => date.slice(0, 10)),
     value: entry.valor,
     type: mapEntryType(entry),
-    status: mapEntryStatus(entry.status),
+    status: whenKnown(entry.status, mapEntryStatus),
     accountId: entry.conta,
     categoryId: entry.categoria ?? null,
     installment: entry.parcela ?? null,
-    repetition: mapRepetition(entry.parcela),
+    repetition: whenKnown(entry.parcela, mapRepetition),
     seriesId: entry.agendaId ?? null,
-    effectiveDate: entry.dataEfetiva?.slice(0, 10) ?? null,
-    competenceDate: entry.dataCompetencia?.slice(0, 10) ?? null,
+    effectiveDate: whenKnown(entry.dataEfetiva, dayOrNull),
+    competenceDate: whenKnown(entry.dataCompetencia, dayOrNull),
     transferAccountId: entry.contaT ?? null,
     savingsGoalId: savingsGoalOf(entry),
     tagIds: entry.tags ?? [],
     notes: entry.observacoes ?? '',
-    documentNumber: entry.ndocumento || null,
+    documentNumber: whenKnown(entry.ndocumento, (text) => text || null),
   };
 }
 
 export function normalizeEntries(entries: ListedEntry[]): NormalizedEntry[] {
-  return entries.map(normalizeEntry);
+  return entries.map((entry) => normalizeEntry(entry));
 }
 
 /**

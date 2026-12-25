@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { exitWithError } from '../utils/action.js';
-import { fetchPlastics, fetchRules, updateRule } from '../lib/api.js';
+import { fetchPlastics, fetchRuleToUpdate, updateRule } from '../lib/api.js';
 import { describeRule, hasHiddenKeyword, keywordsNome, moveRule } from '../lib/rules.js';
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
@@ -47,7 +47,7 @@ export async function updateRuleAction(id: string, options: UpdateRuleOptions): 
   if (options.active && options.inactive) exitWithError(t('errorActiveInactiveTogether'));
   const nome = options.keyword === undefined ? undefined : keywordsNome(options.keyword);
 
-  const existing = (await fetchRules()).find((rule) => rule.id === ruleId);
+  const existing = await fetchRuleToUpdate(ruleId);
   if (!existing) exitWithError(t('errorRuleNotFound', ruleId));
 
   const moved = options.account === undefined ? existing : await ruleOnAccount(existing, options.account);
