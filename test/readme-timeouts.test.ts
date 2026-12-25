@@ -1,12 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  BACKGROUND_UPDATE_TIMEOUT_MS,
-  DEFAULT_SYNC_TIMEOUT_SECONDS,
-  MS_PER_SECOND,
-  UPDATE_CHECK_INTERVAL_MS,
-} from '../src/lib/timeouts.js';
+// A namespace import, so on a base without one of them this file fails by assertion (fails-on-main), not at load.
+import * as timeouts from '../src/lib/timeouts.js';
 
 // JAR-033: the READMEs repeat waits src/lib/timeouts.ts owns. Each file must
 // state exactly these, in this order, so a changed constant, a changed text
@@ -17,12 +13,15 @@ function durations(text: string): string[] {
   return text.match(DURATION) ?? [];
 }
 
+const { BACKGROUND_UPDATE_TIMEOUT_MS, DEFAULT_SYNC_TIMEOUT_SECONDS, MS_PER_SECOND, STUCK_SYNC_AGE_MS, UPDATE_CHECK_INTERVAL_MS } = timeouts;
+
 const checkHours = UPDATE_CHECK_INTERVAL_MS / (60 * 60 * MS_PER_SECOND);
+const stuckHours = STUCK_SYNC_AGE_MS / (60 * 60 * MS_PER_SECOND);
 const releaseSeconds = BACKGROUND_UPDATE_TIMEOUT_MS / MS_PER_SECOND;
 
 const EXPECTED = {
-  'README.md': [`${checkHours} horas`, `${releaseSeconds.toLocaleString('pt-BR')} s`, `${DEFAULT_SYNC_TIMEOUT_SECONDS}s`],
-  'README.en.md': [`${checkHours} hours`, `${releaseSeconds.toLocaleString('en-US')} s`, `${DEFAULT_SYNC_TIMEOUT_SECONDS}s`],
+  'README.md': [`${checkHours} horas`, `${releaseSeconds.toLocaleString('pt-BR')} s`, `${stuckHours} horas`, `${DEFAULT_SYNC_TIMEOUT_SECONDS}s`],
+  'README.en.md': [`${checkHours} hours`, `${releaseSeconds.toLocaleString('en-US')} s`, `${stuckHours} hours`, `${DEFAULT_SYNC_TIMEOUT_SECONDS}s`],
 };
 
 describe('README durations', () => {

@@ -81,7 +81,7 @@ export const ACCOUNTS_WITH_ALL = {
 export interface SyncRun {
   api: MockApi;
   home: TestHome;
-  /** First read, then the reads that follow the PUT in order; the last one repeats. */
+  /** The reads before a PUT, then the ones that follow the last PUT in order; the last one repeats. Clearing `api.requests` starts over. */
   connections: (before: ConnectionsResponse, ...after: ConnectionsResponse[]) => void;
 }
 
@@ -97,11 +97,11 @@ export function openSyncRun(): SyncRun {
     api,
     home,
     connections(before, ...after) {
-      let reads = 0;
       api.on('GET /v1/integracao/connections', () => {
-        reads += 1;
-        if (reads === 1) return before;
-        return after[Math.min(reads - 2, after.length - 1)];
+        const lastPut = api.requests.findLastIndex((request) => request.method === 'PUT');
+        if (lastPut === -1) return before;
+        const reads = api.requests.slice(lastPut).filter((request) => request.path === '/v1/integracao/connections').length;
+        return after[Math.min(reads - 1, after.length - 1)];
       });
     },
   };

@@ -543,7 +543,9 @@ mdcli entries import run --account principal --edit
 # (PARTIAL_SUCCESS)) e a última atualização. Uma conta cujas transações o banco
 # não deixa carregar aparece como "Sincronização suspensa". O --json traz também
 # executionStatus, statusDescription, lastUpdatedAt, nextUpdateAt, o conector e,
-# por conta, canLoadTransactions
+# por conta, canLoadTransactions. Uma conexão UPDATING cuja última sincronização
+# terminou há 36 horas ou mais ganha um aviso de que parece presa, com a próxima
+# tentativa automática, se houver; enquanto ela sincroniza não há ação disponível
 mdcli sync list
 
 # Pede a atualização (sync) da conexão de uma conta, ou de todas. Cada conector
@@ -551,7 +553,9 @@ mdcli sync list
 # final (padrão: 120s, --timeout <segundos>) mostrando o progresso, termina com
 # o status final e sai com código 1 se ainda estiver UPDATING no limite. Um
 # status final cuja execução não foi SUCCESS avisa que terminou com problemas.
-# --timeout 0 só pede a sincronização e imprime o estado atual.
+# --timeout 0 só pede a sincronização e imprime o estado atual. Uma conexão que
+# já está UPDATING não recebe outro pedido, como no app web: com "all" ela fica
+# de fora, com um aviso; se não sobrar nenhuma, o comando sai com código 1.
 mdcli sync run principal
 mdcli sync run all --yes --timeout 300
 mdcli sync run principal --timeout 0

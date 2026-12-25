@@ -1,6 +1,6 @@
 import chalk from 'chalk';
 import { fetchAccounts, fetchConnections, requestSync } from '../../lib/api.js';
-import { integerOrNull, numberOrNull, textOrNull } from '../../lib/payload.js';
+import { integerOrNull, numberOrNull, readConnectionHealth, textOrNull, type ConnectionHealth } from '../../lib/payload.js';
 import { parseInteger } from '../../utils/parse.js';
 import { exitAfterFlush, exitWithError } from '../../utils/action.js';
 import { logger } from '../../utils/logger.js';
@@ -10,7 +10,7 @@ import { resolveReferenceOrThrow } from '../../lib/reference.js';
 import { accountConnection, connectionList } from '../connection.js';
 import { printSyncList, toSyncList, type SyncListConnection } from './list.js';
 import type { SyncRequestResponse } from '../../types/index.js';
-import { executionIssue } from '../connection-health.js';
+import { executionIssue, stuckSyncWarning } from '../connection-health.js';
 import { DEFAULT_STATUS_CHECK_WINDOW_SECONDS, MS_PER_SECOND } from '../../lib/timeouts.js';
 
 interface RunOptions {
@@ -25,20 +25,32 @@ interface WaitResult {
   waited: boolean;
 }
 
-/** Every Connection id from the payload, once, in first-seen order. Not an Account lookup. */
-function everyConnectionId(payload: unknown): number[] {
-  const ids: number[] = [];
+/** Connection id to its health before the Sync. */
+type SyncTargets = Map<number, ConnectionHealth>;
+
+/** Every Connection from the payload, once, in first-seen order. Not an Account lookup. */
+function everyConnection(payload: unknown): SyncTargets {
+  const targets: SyncTargets = new Map();
   for (const connection of connectionList(payload)) {
     const id = integerOrNull(connection.id);
-    if (id !== null && !ids.includes(id)) ids.push(id);
+    if (id !== null) targets.set(id, readConnectionHealth(connection, null));
   }
-  return ids;
+  return targets;
 }
 
-async function accountConnectionIds(target: string): Promise<number[]> {
+async function accountTarget(target: string): Promise<SyncTargets> {
   const accountId = (await resolveReferenceOrThrow('accounts', target, 'read')).id;
-  const { connectionId } = await accountConnection(accountId);
-  return [connectionId];
+  const { connectionId, health } = await accountConnection(accountId);
+  return new Map([[connectionId, health]]);
+}
+
+/** Why no Sync is requested for the connections already UPDATING, for which the web offers no Sync. Null when there is none. */
+function alreadyUpdating(targets: SyncTargets): { ids: number[]; message: string } | null {
+  const updating = [...targets].filter(([, health]) => health.status === 'UPDATING');
+  if (updating.length === 0) return null;
+  const ids = updating.map(([id]) => id);
+  const stuck = updating.map(([id, health]) => stuckSyncWarning(id, health)).filter((warning) => warning !== null);
+  return { ids, message: [t('syncAlreadyUpdating', ids.join(', ')), ...stuck].join(' ') };
 }
 
 function confirmation(ids: number[]): string {
@@ -203,14 +215,21 @@ export async function runAction(target: string, options: RunOptions): Promise<vo
   const timeoutSeconds = parseTimeout(options.timeout);
 
   // "all" is the set of Connection ids. It is not an Account name or alias.
-  const ids = target === 'all' ? everyConnectionId(await fetchConnections()) : await accountConnectionIds(target);
-  if (ids.length === 0) {
+  const targets = target === 'all' ? everyConnection(await fetchConnections()) : await accountTarget(target);
+  if (targets.size === 0) {
     if (options.json) {
       console.log(JSON.stringify({ requested: true, timedOut: false, connections: [] }, null, 2));
     } else {
       logger.info(t('syncNoConnections'));
     }
     return;
+  }
+
+  const skipped = alreadyUpdating(targets);
+  const ids = [...targets.keys()].filter((id) => !skipped?.ids.includes(id));
+  if (skipped !== null) {
+    if (ids.length === 0) exitWithError(skipped.message);
+    reportWarning(skipped.message, options.json === true);
   }
 
   if (!options.yes) {
