@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints src/commands/auth/methods.ts with the repo's real eslint.config.js: a
 // fallback login choice added to the list without a case in the switch must
 // fail the lint instead of falling through to the cancel path.
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 
 const FILE = 'src/commands/auth/methods.ts';
 const SWITCH_RULE = '@typescript-eslint/switch-exhaustiveness-check';

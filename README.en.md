@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 42d17b1 (base: 42d17b1cc6c242c21df57bd0aac527520b41dad5; readme-blob: b3e2d57414bd47908a3e3553e88e565aeabd6aab); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ dc5a4e8 (base: dc5a4e81826dc6585210c07c6d0c7083f740e170; readme-blob: 6c60111cbe3e68417a0396cdec603dc17d700d84); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -554,7 +554,10 @@ mdcli entries import run --account principal --edit
 # UPDATED (PARTIAL_SUCCESS)) and the last update. An account whose transactions
 # the bank does not let load shows as "Sync suspended" ("Sincronização suspensa").
 # --json also carries executionStatus, statusDescription, lastUpdatedAt,
-# nextUpdateAt, the connector and, per account, canLoadTransactions
+# nextUpdateAt, the connector and, per account, canLoadTransactions. An UPDATING
+# connection whose last Sync finished 36 hours ago or more gets a warning that it
+# seems stuck, with the next automatic attempt, if any; no action is available
+# while it syncs
 mdcli sync list
 
 # Requests an update (sync) of an account's connection, or of all of them. Each
@@ -563,6 +566,8 @@ mdcli sync list
 # ends with the final status and exits 1 when the connection is still UPDATING
 # at the limit. A final status whose run was not SUCCESS warns that it finished
 # with problems. --timeout 0 only requests the Sync and prints the current status.
+# A connection that is already UPDATING gets no other request, as in the web app:
+# "all" leaves it out with a warning; when none is left, the command exits 1.
 mdcli sync run principal
 mdcli sync run all --yes --timeout 300
 mdcli sync run principal --timeout 0

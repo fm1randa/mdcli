@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Typed rules must read src/ and bin/ with the options of tsconfig.src.json,
 // where an indexed read is `T | undefined`. Under the root tsconfig.json it is
 // `T`, and a rule passes a switch that forgets the absent item (#474).
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const ROOT = `${import.meta.dir}/..`;
 const RULE = '@typescript-eslint/switch-exhaustiveness-check';
 

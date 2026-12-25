@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const RULE = 'local/no-raw-error-message';
 const AREAS = ['src/lib/normalize.ts', 'bin/cli.ts'];
 

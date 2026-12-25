@@ -4,7 +4,7 @@ import { cell } from '../../utils/text.js';
 import { fetchAccounts, fetchConnections } from '../../lib/api.js';
 import { asRecord, booleanOrNull, canLoadTransactions, integerOrNull, readConnectionHealth, textOrNull } from '../../lib/payload.js';
 import { connectionList } from '../connection.js';
-import { localTimestamp, statusLabel } from '../connection-health.js';
+import { localTimestamp, statusLabel, stuckSyncWarning } from '../connection-health.js';
 import type { Account } from '../../types/index.js';
 import { newTable } from '../../utils/table.js';
 
@@ -75,6 +75,11 @@ export async function listAction(options: { json?: boolean }): Promise<void> {
   }
 
   printSyncList(connections);
+  for (const connection of connectionList(payload)) {
+    const id = integerOrNull(connection.id);
+    const stuck = id === null ? null : stuckSyncWarning(id, readConnectionHealth(connection, null));
+    if (stuck !== null) logger.warning(stuck);
+  }
 }
 
 /** Same table as `sync list`: one row per connection account, or one for a connection with none. */

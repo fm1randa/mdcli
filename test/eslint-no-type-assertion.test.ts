@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
 // TS project, since lintText lints the given text in place of the file.
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const RULE = 'local/no-type-assertion';
 const AREAS = ['src/lib/normalize.ts', 'bin/cli.ts'];
-for (const area of AREAS) await eslint.lintText('export const answer = 42;\n', { filePath: area });
 
 async function lines(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(code, { filePath });
@@ -27,15 +26,18 @@ async function probe(code: string[], filePath = AREAS[0]): Promise<number[]> {
 const BEFORE = '23c5a0c';
 
 describe('local/no-type-assertion', () => {
-  test(`fails lint on the avoidable casts src/ carried at ${BEFORE}`, async () => {
-    const old = async (path: string) => lines(await git(['show', `${BEFORE}:${path}`], ROOT), path);
-    expect(await old('src/lib/budget-write.ts')).toEqual([134]);
-    expect(await old('src/commands/categories.ts')).toEqual([26]);
-    expect(await old('src/commands/entries/import/commit.ts')).toEqual([80]);
-    expect(await old('src/commands/entries/import/plan-file.ts')).toEqual([237]);
-    expect(await old('src/lib/captcha.ts')).toEqual([32, 60]);
-    expect(await old('src/lib/api/request.ts')).toEqual([85, 88]);
-  });
+  for (const [path, expected] of [
+    ['src/lib/budget-write.ts', [134]],
+    ['src/commands/categories.ts', [26]],
+    ['src/commands/entries/import/commit.ts', [80]],
+    ['src/commands/entries/import/plan-file.ts', [237]],
+    ['src/lib/captcha.ts', [32, 60]],
+    ['src/lib/api/request.ts', [85, 88]],
+  ] as const) {
+    test(`fails lint on the avoidable casts ${path} carried at ${BEFORE}`, async () => {
+      expect(await lines(await git(['show', `${BEFORE}:${path}`], ROOT), path)).toEqual([...expected]);
+    });
+  }
 
   // `raw as Cfg` is a cast one step after the parse: no-unchecked-parse, which
   // listed casts over the call, let it through (#390).
