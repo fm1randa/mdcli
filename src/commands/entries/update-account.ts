@@ -144,7 +144,7 @@ async function moveToCard(
  * it (mdwSelect, f), as for a purchase that left this card and comes back
  * with its plastic echoed; else the first one matching tipo T.
  */
-async function cardPlastic(cardId: number, current: number | undefined): Promise<number | null> {
+async function cardPlastic(cardId: number, current: number | null | undefined): Promise<number | null> {
   const plastics = await fetchPlastics();
   // The field lists the card's active, visible plastics by name (mdwSelect, S).
   const listed = plastics

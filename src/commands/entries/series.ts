@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { Option } from 'commander';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import type { Entry } from '../../types/index.js';
+import type { SeriesLink } from '../../lib/api/entry-contract.js';
 
 export type SeriesScope = 'this' | 'following';
 
@@ -28,7 +28,7 @@ export function scopeOption(verb: string): Option {
 }
 
 /** The web app asks "Apenas neste / Neste e em todos na sequência" only for these. */
-function isSeriesOccurrence(entry: Entry): boolean {
+function isSeriesOccurrence(entry: SeriesLink): boolean {
   return Boolean(entry.agendaId) && Boolean(entry.parcela);
 }
 
@@ -52,7 +52,7 @@ interface ScopeMessages {
  */
 export function resolveSeriesScope(
   entryId: number,
-  entry: Entry,
+  entry: SeriesLink,
   scope: SeriesScope | undefined,
   messages: ScopeMessages
 ): SeriesScope | undefined {
