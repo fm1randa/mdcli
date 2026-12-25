@@ -2,6 +2,7 @@ import { afterAll, setDefaultTimeout } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { TEST_TIMEOUT_MS } from './timeouts.js';
 
 // One typed ESLint for every test/eslint-*.test.ts (#401). `bun run test:rules`
@@ -12,7 +13,7 @@ import { TEST_TIMEOUT_MS } from './timeouts.js';
 // The shared program keeps the text of the last lintText for each path. A test
 // that lints a snippet over a real file (src/types/index.ts, say) would change
 // the types every later file sees, and a "does not fire" test could then pass
-// for free. Each file therefore calls warmEslint(), whose afterAll lints every
+// for free. Each file therefore calls warmEslint(), whose afterAll parses every
 // path the file changed back to its text on disk: the next file starts from the
 // same state a fresh `new ESLint` of its own would give it.
 //
@@ -30,16 +31,23 @@ function onDisk(path: string): string | undefined {
 
 export type SharedEslint = Pick<ESLint, 'lintText' | 'calculateConfigForFile'>;
 
-/** The paths a test changed that the next restoreFromDisk lints back, so a later file can see none is left. */
+/** The paths a test changed that the next restoreFromDisk puts back, so a later file can see none is left. */
 export function pendingRestores(): string[] {
   return [...dirty];
 }
 
-/** Lints every path a test changed back to its text on disk. */
+/**
+ * Gives the programs back the text on disk of every path a test changed. The
+ * parser alone updates them: a full lint of each path ran every typed rule in
+ * the hook and broke its deadline on a loaded machine (#498).
+ */
 export async function restoreFromDisk(): Promise<void> {
   for (const path of [...dirty]) {
     const text = onDisk(path);
-    if (text !== undefined) await real.lintText(text, { filePath: path });
+    const config = text === undefined ? undefined : await real.calculateConfigForFile(path);
+    if (text !== undefined && config !== undefined) {
+      tseslint.parser.parseForESLint(text, { ...config.languageOptions.parserOptions, filePath: path });
+    }
     dirty.delete(path);
   }
 }

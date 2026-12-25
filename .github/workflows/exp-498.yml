@@ -10,7 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         tree: [before, after]
-        quota: ['10%', '15%', '20%']
+        quota: ['7%']
+        round: [1, 2, 3]
         suite: [rules, gates]
     steps:
       - uses: actions/checkout@v7
@@ -22,5 +23,5 @@ jobs:
           if [ "${{ matrix.tree }}" = before ]; then git checkout -q origin/main; cp /tmp/td.ts scripts/test-deadlines.ts; fi
           bun install --frozen-lockfile
           lscpu | grep 'Model name'
-          if [ "${{ matrix.suite }}" = rules ]; then set -- --no-isolate ./test/eslint-usage-settings.test.ts ./test/eslint-no-loose-deadline.test.ts; else set -- ./test/private-terms.test.ts ./test/prova.test.ts ./test/risk.test.ts ./test/risk-label.test.ts ./test/risk-write-surface.test.ts; fi
+          if [ "${{ matrix.suite }}" = rules ]; then set -- --no-isolate ./test/eslint-usage-settings.test.ts ./test/eslint-no-loose-deadline.test.ts; else set -- ./test/private-terms.test.ts ./test/prova.test.ts ./test/risk-label.test.ts; fi
           time sudo systemd-run --scope -q -p CPUQuota=${{ matrix.quota }} sudo -u "$USER" env PATH="$PATH" MDCLI_REQUIRE_PRIVATE_TERMS_KEY=0 bun scripts/test-deadlines.ts bun test --parallel=1 "$@"

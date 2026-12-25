@@ -25,7 +25,7 @@ async function bunTestShared(...files: string[]): Promise<RunResult & { output: 
 }
 
 describe('the shared ESLint of the rule tests', () => {
-  test('lints a file a test changed back to its text on disk, so the next file sees the real types', async () => {
+  test('puts a file a test changed back to its text on disk, so the next file sees the real types', async () => {
     expect(await probe()).toEqual([]);
     await eslint.lintText("export * from './api.js';\n", { filePath: 'src/types/index.ts' });
     // Positive control: the changed text leaks into the types other files see.
