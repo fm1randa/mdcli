@@ -26,15 +26,18 @@ async function probe(code: string[], filePath = AREAS[0]): Promise<number[]> {
 const BEFORE = '23c5a0c';
 
 describe('local/no-type-assertion', () => {
-  test(`fails lint on the avoidable casts src/ carried at ${BEFORE}`, async () => {
-    const old = async (path: string) => lines(await git(['show', `${BEFORE}:${path}`], ROOT), path);
-    expect(await old('src/lib/budget-write.ts')).toEqual([134]);
-    expect(await old('src/commands/categories.ts')).toEqual([26]);
-    expect(await old('src/commands/entries/import/commit.ts')).toEqual([80]);
-    expect(await old('src/commands/entries/import/plan-file.ts')).toEqual([237]);
-    expect(await old('src/lib/captcha.ts')).toEqual([32, 60]);
-    expect(await old('src/lib/api/request.ts')).toEqual([85, 88]);
-  });
+  for (const [path, expected] of [
+    ['src/lib/budget-write.ts', [134]],
+    ['src/commands/categories.ts', [26]],
+    ['src/commands/entries/import/commit.ts', [80]],
+    ['src/commands/entries/import/plan-file.ts', [237]],
+    ['src/lib/captcha.ts', [32, 60]],
+    ['src/lib/api/request.ts', [85, 88]],
+  ] as const) {
+    test(`fails lint on the avoidable casts ${path} carried at ${BEFORE}`, async () => {
+      expect(await lines(await git(['show', `${BEFORE}:${path}`], ROOT), path)).toEqual([...expected]);
+    });
+  }
 
   // `raw as Cfg` is a cast one step after the parse: no-unchecked-parse, which
   // listed casts over the call, let it through (#390).

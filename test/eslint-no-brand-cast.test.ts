@@ -109,10 +109,10 @@ describe('local/no-brand-cast', () => {
     expect(await hits('type Plain = { id: number };\nexport const v = {} as Plain;', AREAS[0])).toEqual([]);
   });
 
-  test(`catches every cast main carried at ${BEFORE}, and the branch carries none`, async () => {
-    for (const [file, lines] of Object.entries(CASTS)) {
+  for (const [file, lines] of Object.entries(CASTS)) {
+    test(`catches every cast main carried at ${BEFORE} in ${file}, and the branch carries none`, async () => {
       expect(await hits(await git(['show', `${BEFORE}:${file}`], ROOT), file)).toEqual(lines);
       expect(await hits(readFileSync(`${ROOT}/${file}`, 'utf8'), file)).toEqual([]);
-    }
-  });
+    });
+  }
 });

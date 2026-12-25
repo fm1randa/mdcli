@@ -27,7 +27,8 @@ interface TestTime {
 /** Every test of bun's JUnit report, slowest first. */
 function testTimes(xml: string): TestTime[] {
   const times = [...xml.matchAll(/<testcase name="([^"]*)"[^>]*? time="([^"]*)" file="([^"]*)"/g)].map(([, name, time, file]) => {
-    const seconds = parseAmount(time);
+    // bun writes a test under a microsecond as "0.".
+    const seconds = parseAmount(time.replace(/\.$/, ''));
     if (seconds === undefined) throw new Error(`cannot read the time "${time}" of ${file} > ${name}`);
     return { name: `${file} > ${name}`, ms: Math.round(seconds * MS_PER_SECOND) };
   });

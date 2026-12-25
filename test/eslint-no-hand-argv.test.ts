@@ -107,10 +107,10 @@ describe('local/no-hand-argv', () => {
     expect(message).toContain("parseValueFlag(argv, '--flag', 'a value') from scripts/git.ts");
   });
 
-  test(`catches every copy main carried at ${BEFORE}, and the branch carries none`, async () => {
-    for (const [file, lines] of Object.entries(COPIES)) {
+  for (const [file, lines] of Object.entries(COPIES)) {
+    test(`catches every copy main carried at ${BEFORE} in ${file}, and the branch carries none`, async () => {
       expect(await hits(await git(['show', `${BEFORE}:${file}`], ROOT), file)).toEqual(lines);
       expect(await hits(readFileSync(`${ROOT}/${file}`, 'utf8'), file)).toEqual([]);
-    }
-  });
+    });
+  }
 });

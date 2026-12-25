@@ -1,7 +1,7 @@
 name: exp-498
 on:
   push:
-    branches: [chef/jar-011-flakes]
+    branches-ignore: [main]
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -10,8 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         tree: [before, after]
-        suite: [rules, unit]
-        quota: ['50%', '100%']
+        quota: ['10%', '15%', '20%']
+        suite: [rules, gates]
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
@@ -21,5 +21,6 @@ jobs:
           cp scripts/test-deadlines.ts /tmp/td.ts
           if [ "${{ matrix.tree }}" = before ]; then git checkout -q origin/main; cp /tmp/td.ts scripts/test-deadlines.ts; fi
           bun install --frozen-lockfile
-          nproc; lscpu | grep 'Model name'
-          time sudo systemd-run --scope -q -p CPUQuota=${{ matrix.quota }} sudo -u "$USER" env PATH="$PATH" MDCLI_REQUIRE_PRIVATE_TERMS_KEY=0 bun scripts/test-deadlines.ts bun run test:${{ matrix.suite }}
+          lscpu | grep 'Model name'
+          if [ "${{ matrix.suite }}" = rules ]; then set -- --no-isolate ./test/eslint-usage-settings.test.ts ./test/eslint-no-loose-deadline.test.ts; else set -- ./test/private-terms.test.ts ./test/prova.test.ts ./test/risk.test.ts ./test/risk-label.test.ts ./test/risk-write-surface.test.ts; fi
+          time sudo systemd-run --scope -q -p CPUQuota=${{ matrix.quota }} sudo -u "$USER" env PATH="$PATH" MDCLI_REQUIRE_PRIVATE_TERMS_KEY=0 bun scripts/test-deadlines.ts bun test --parallel=1 "$@"
