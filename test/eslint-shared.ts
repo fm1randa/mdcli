@@ -1,7 +1,7 @@
 import { afterAll, setDefaultTimeout } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ESLint } from 'eslint';
+import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { TEST_TIMEOUT_MS } from './timeouts.js';
 
@@ -23,6 +23,7 @@ import { TEST_TIMEOUT_MS } from './timeouts.js';
 process.env.TSESTREE_SINGLE_RUN = 'false';
 const ROOT = join(import.meta.dir, '..');
 const real = new ESLint({ cwd: ROOT });
+const parser: Linter.Parser = tseslint.parser;
 const dirty = new Set<string>();
 
 function onDisk(path: string): string | undefined {
@@ -44,9 +45,9 @@ export function pendingRestores(): string[] {
 export async function restoreFromDisk(): Promise<void> {
   for (const path of [...dirty]) {
     const text = onDisk(path);
-    const config = text === undefined ? undefined : await real.calculateConfigForFile(path);
-    if (text !== undefined && config !== undefined) {
-      tseslint.parser.parseForESLint(text, { ...config.languageOptions.parserOptions, filePath: path });
+    const config = await real.calculateConfigForFile(path);
+    if (text !== undefined && config !== undefined && 'parseForESLint' in parser) {
+      parser.parseForESLint(text, Object.assign({ filePath: path }, config.languageOptions?.parserOptions));
     }
     dirty.delete(path);
   }
