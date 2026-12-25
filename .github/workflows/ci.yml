@@ -46,3 +46,39 @@ jobs:
           # cannot read the secret, so it keeps the warn-and-skip path.
           MDCLI_REQUIRE_PRIVATE_TERMS_KEY: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
         run: scripts/verify.sh
+
+  # The tests that used the most CPU overran the 20 s deadline on a loaded
+  # machine and passed everywhere else (#498). 7% of a runner's core is about
+  # what one of them gets there. Too slow for the whole suite, so this runs the
+  # heaviest files, beside `verify`, and fails on a test past the deadline.
+  cpu-limited:
+    name: cpu-limited (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Any rule test file pays for the typed programs when it runs first;
+          # no-loose-deadline changes the most files, which its hook puts back.
+          - suite: rules
+            tests: --no-isolate ./test/eslint-usage-settings.test.ts ./test/eslint-no-loose-deadline.test.ts
+          - suite: gates
+            tests: ./test/private-terms.test.ts ./test/prova.test.ts ./test/risk-label.test.ts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: The heaviest tests keep their deadline on 7% of a CPU
+        run: >-
+          sudo systemd-run --scope --quiet -p CPUQuota=7% sudo -u "$USER" env PATH="$PATH"
+          bun scripts/test-deadlines.ts bun test --parallel=1 ${{ matrix.tests }}
