@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { action } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
 import { listAction } from './list.js';
+import { planHelp } from './plan-help.js';
 import { runAction } from './run.js';
 
 export const importCommand = new Command('import')
@@ -50,5 +51,5 @@ importCommand
   .option('--dry-run', t('importDryRunOption'))
   .option('--yes', t('importYesOption'))
   .option('--json', t('importJsonOption'))
-  .addHelpText('after', t('importNotes'))
+  .addHelpText('after', () => `${t('importNotes')}\n${planHelp()}`)
   .action(action(runAction));

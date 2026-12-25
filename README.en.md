@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 48eaacb (base: 48eaacb702e127e31309e5fccb490ab657200c57; readme-blob: 1150ddcfe11b09399c3fc5a91b47e70173add32f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 42d17b1 (base: 42d17b1cc6c242c21df57bd0aac527520b41dad5; readme-blob: b3e2d57414bd47908a3e3553e88e565aeabd6aab); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -490,6 +490,10 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --au
 # with the "since" of the listing that showed the transactions and candidates:
 # {"since": "2026-10-01", "transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
 mdcli entries import run --account principal --plan plan.json --yes
+# Besides "id" and "action", each action uses these keys (the run's --help has
+# the same list): import: category (required), value, description,
+# transferAccount, notes, tags; conciliate: entry or entries, notes; skip and
+# reject: none
 # Warning: without "since" in the plan and without --since on the run, the run
 # reloads the default statement, which may not be the one of the listing that
 # produced the candidates; the search window gets narrower and an entry the

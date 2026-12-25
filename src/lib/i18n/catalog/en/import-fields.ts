@@ -1,7 +1,17 @@
 import type { ptBRImportFields } from '../pt-BR/import-fields.js';
 
-/** Messages for the fields `--plan` and `--edit` write on a row besides its action: notes and tags. */
+/** The `--plan` format in the help, and messages for the fields `--plan` and `--edit` write besides the action. */
 export const enImportFields: typeof ptBRImportFields = {
+  importPlanRequiredKey: (key: string) => `${key} (required)`,
+  importPlanNotes: (example: string, keys: string) =>
+    `\nThe --plan file is JSON with a "transactions" list:\n  ${example}\n` +
+    'Each item has "id" (the prefix entries import list shows) and "action". The other keys, by action:\n' +
+    `${keys}\n` +
+    '"entry" links one entry and "entries" two or more, never both; without them, conciliate uses the automatically\n' +
+    'linked entry. "notes" on a conciliate needs the notes preference or --notes-from-description.\n' +
+    'The output of entries import list --json is already a plan: edit the actions and pass the file to --plan (an\n' +
+    'import row without a category makes the whole plan be refused). It carries the listing\'s "since" and "search"; in\n' +
+    'a hand-written plan, put "since" beside "transactions" or pass --since to load the same statement.',
   importEditNotesCommand: () =>
     '#   notes: <text>   (below import or conciliate) replaces the row\'s notes; empty clears them',
   importEditTagsCommand: () =>

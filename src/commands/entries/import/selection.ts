@@ -4,7 +4,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger, parseId } from '../../../utils/parse.js';
 import { categoryCatalog, checkEntryCategory, type CategoryCatalog } from '../category.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';
-import type { ImportDocument, BankTransactionRow, EntryGroup, ImportSelectionItem } from './document.js';
+import { takesKey, type ImportDocument, type BankTransactionRow, type EntryGroup, type ImportSelectionItem } from './document.js';
 import {
   checkWrittenValue,
   formatIds,
@@ -121,11 +121,11 @@ interface ItemContext extends SelectionOptions {
 
 function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: ItemContext, run: RunDocument): string | null {
   const notes = item.notes ?? undefined;
-  if (notes !== undefined && item.action !== 'import' && item.action !== 'conciliate') {
+  if (notes !== undefined && !takesKey(item.action, 'notes')) {
     return t('errorNotesOnlyImportOrConciliate');
   }
   // On a link the web sends the bank row's own tags (`g()`, mdb.js 21118), never the edited ones.
-  if (item.tags !== null && item.action !== 'import') return t('errorTagsOnlyImport');
+  if (item.tags !== null && !takesKey(item.action, 'tags')) return t('errorTagsOnlyImport');
   switch (item.action) {
     case 'skip':
       run.skipped.push({ ...reference(row), reason: 'plan' });
