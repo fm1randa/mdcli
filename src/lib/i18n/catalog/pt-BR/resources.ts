@@ -181,6 +181,10 @@ export const ptBRResources = {
     `A conexão ${id} sincronizou por último com ${execution}; o extrato pode estar incompleto.`,
   importWarnCannotLoadTransactions: (id: number) =>
     `A conexão ${id} não pode carregar as transações desta conta (sincronização suspensa); o extrato pode estar incompleto.`,
+  syncSeemsStuck: (id: number, since: string, next: string | null) =>
+    `A conexão ${id} parece presa em UPDATING: nenhuma sincronização terminou desde ${since}, e não há ação disponível enquanto ela sincroniza${next === null ? '' : `; próxima tentativa automática: ${next}`}.`,
+  syncAlreadyUpdating: (ids: string) =>
+    `Nenhuma sincronização solicitada para conexão que já está UPDATING: ${ids}. Execute sync list para acompanhar.`,
   syncNoAccount: () => 'Sem conta',
   syncConnectionsHeader: (count: number) => `Conexões (${count})`,
   syncConfirmationOne: (id: number) =>

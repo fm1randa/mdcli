@@ -176,6 +176,10 @@ export const enResources: typeof SectionType = {
     `Connection ${id} last synced with ${execution}; the statement may be incomplete.`,
   importWarnCannotLoadTransactions: (id) =>
     `Connection ${id} cannot load transactions for this account (sync suspended); the statement may be incomplete.`,
+  syncSeemsStuck: (id, since, next) =>
+    `Connection ${id} seems stuck in UPDATING: no Sync has finished since ${since}, and no action is available while it syncs${next === null ? '' : `; next automatic attempt: ${next}`}.`,
+  syncAlreadyUpdating: (ids) =>
+    `No Sync requested for a connection that is already UPDATING: ${ids}. Run sync list to follow it.`,
   syncNoAccount: () => 'No account',
   syncConnectionsHeader: (count) => `Connections (${count})`,
   syncConfirmationOne: (id) =>

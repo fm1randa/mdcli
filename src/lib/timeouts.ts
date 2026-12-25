@@ -60,5 +60,11 @@ export const PROFILE_REMOVE_RETRY_STEP_MS = 250;
 /** The web's statusCheckWindow when no sync response carries one, in seconds. */
 export const DEFAULT_STATUS_CHECK_WINDOW_SECONDS = 5;
 
+/**
+ * How old the last finished Sync of an UPDATING connection is when the CLI says it seems stuck: the
+ * day between two automatic Syncs, whose next one starts from an update 24 hours old, plus half a day.
+ */
+export const STUCK_SYNC_AGE_MS = 36 * 60 * 60 * 1000;
+
 /** How long a background self-update check is skipped after the last one. */
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
