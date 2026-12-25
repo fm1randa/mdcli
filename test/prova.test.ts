@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { git } from '../scripts/git.js';
-import { checkProva, hasBlastRadius, parseProva, requiresProva } from '../scripts/prova.js';
+import { dirname, join } from 'node:path';
+import { diffAgainst, git } from '../scripts/git.js';
+import { unlistedMutants } from '../scripts/mutators.js';
+import { checkProva, hasBlastRadius, parseProva, requiresProva, unlistedAccepted } from '../scripts/prova.js';
 import { withApiCheckout } from './api-checkout.js';
+import { commitAll } from './git-repo.js';
 import { run } from './run.js';
 
 const BEFORE = ['### Antes (main)', '', '```sh', '$ mdcli entries import run -a 201 --dry-run', 'Dry run: 1 entry', '```'].join(
@@ -183,8 +185,10 @@ describe('hasBlastRadius (#481)', () => {
   test('accepts a heading that names it with text under it, sub-headings included', () => {
     expect(hasBlastRadius('## Raio de impacto\n\nSó o gate.')).toBe(true);
     expect(hasBlastRadius('### Blast radius (PR `risco`)\n- só o gate')).toBe(true);
-    expect(hasBlastRadius('## Risco (`/blast-radius`)\n### Escrita\nnenhuma')).toBe(true);
-    expect(hasBlastRadius('## Raio de impacto\n```\n$ rg gate\n```')).toBe(true);
+    expect(hasBlastRadius('## Risco (`/blast-radius`)\n### Escrita\nnenhuma escrita nova')).toBe(true);
+    expect(hasBlastRadius('## Raio de impacto\n```\n$ rg gate scripts\n```')).toBe(true);
+    expect(hasBlastRadius('## Raio de impacto\n~~~\n## Prova\n$ rg gate\n~~~')).toBe(true);
+    expect(hasBlastRadius('## Raio de impacto\nTodo PUT muda.\n- TODO: medir o tempo')).toBe(true);
   });
 
   test('refuses an absent, empty, hidden or quoted section', () => {
@@ -192,20 +196,48 @@ describe('hasBlastRadius (#481)', () => {
       '',
       'Raio de impacto: nenhum',
       '## Raio de impacto\n\n## Prova\ntexto',
-      '### Raio de impacto\n## Prova\ntexto',
+      '### Raio de impacto\n## Prova\ntexto de outra seção',
       '## Raio de impacto\n### Escrita\n\n## Prova\ntexto',
       '## Raio de impacto\n<!-- preencha\naqui -->\n',
       '<!--\n## Raio de impacto\ntexto\n-->',
-      '```\n## Raio de impacto\ntexto\n```',
+      '```\n## Raio de impacto\nSó o gate.\n```',
+      '~~~\n## Raio de impacto\nSó o gate.\n~~~',
+      '````\n```\n## Raio de impacto\nSó o gate.\n````',
+      '```\n~~~\n## Raio de impacto\nSó o gate.\n```',
+      '```\n```sh\n## Raio de impacto\nSó o gate.\n```',
     ]) {
       expect(hasBlastRadius(body)).toBe(false);
     }
   });
 
+  // JAR-049: each of these passed the gate of #483.
+  test.each(['TODO', '- TODO: descrever o alcance da mudança', '-', '&nbsp;', '</details>', '<details open class="a b c">\n</details>', 'nenhum', '---\n***'])(
+    'refuses a section filled only with %j',
+    (filler) => {
+      expect(hasBlastRadius(`## Raio de impacto\n\n${filler}\n\n## Prova\n\ntexto de outra seção`)).toBe(false);
+    }
+  );
+
   test('the untouched pull request template is not a filled section', () => {
     const template = readFileSync(join(import.meta.dir, '..', '.github', 'pull_request_template.md'), 'utf8');
     expect(template).toContain('## Raio de impacto');
     expect(hasBlastRadius(template)).toBe(false);
+  });
+});
+
+describe('unlistedMutants (JAR-050)', () => {
+  const ENTRY = 'src/a.ts:2 [boundary] a > b → a >= b (same max)';
+
+  test('reads the visible lines, whatever the line number a merge of main left', () => {
+    expect(unlistedMutants(`- ${ENTRY.replace(':2', ':12')}\r\n`, [ENTRY])).toEqual([]);
+    expect(unlistedMutants(`<!-- ${ENTRY} -->`, [ENTRY])).toEqual([ENTRY]);
+    expect(unlistedMutants(`- ${ENTRY.replace('same max', 'other')}`, [ENTRY])).toEqual([ENTRY]);
+  });
+
+  test('needs one line for each mutant, even when two read the same', () => {
+    const twin = ENTRY.replace(':2', ':4');
+    expect(unlistedMutants(ENTRY, [ENTRY, twin])).toEqual([twin]);
+    expect(unlistedMutants(`${ENTRY}\n${twin}`, [ENTRY, twin])).toEqual([]);
   });
 });
 
@@ -261,6 +293,40 @@ describe('prova CLI', () => {
     expect(failed.err).toContain('"## Raio de impacto"');
     expect(failed.err).toContain(reason);
     expect(passed).toMatchObject({ code: 0, err: '' });
+  });
+
+  // JAR-050: nothing in the PR showed that a mutant was silenced (#495).
+  test('fails until the body lists each mutant the branch accepts as equivalent', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mdcli-prova-mutants-'));
+    try {
+      const write = (path: string, text: string): void => {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), text);
+      };
+      const old = '// equivalent-mutant boundary -- accepted before\nexport const old = (a) => a > 1;\n';
+      // The risk gate derives the write functions from the API client (#348).
+      write('src/lib/api.ts', 'export const value = 1;\n');
+      write('eslint-rules/old.js', old);
+      write('eslint-rules/gone.js', old);
+      await git(['init', '-q', '-b', 'main'], root);
+      await commitAll(root, 'base');
+      rmSync(join(root, 'eslint-rules/gone.js'));
+      write('eslint-rules/old.js', `${old}// the end\n`);
+      const accepted = (name: string): string =>
+        `// equivalent-mutant boundary -- both sides give the same max\nexport const ${name} = (a, b) => (a > b ? a : b);\n`;
+      write('eslint-rules/new.js', accepted('one') + accepted('two'));
+      await commitAll(root, 'head');
+      const missing = await run(['bun', script, '--base', 'HEAD~1'], { cwd: root, env: { ...process.env, PR_BODY: BLAST } });
+      expect(missing.exitCode).toBe(1);
+      const [first, second] = [2, 4].map((line) => `eslint-rules/new.js:${line} [boundary] a > b → a >= b (both sides give the same max)`);
+      expect(missing.stderr.trim().split('\n').slice(1)).toEqual([`prova: ${first}`, `prova: ${second}`]);
+
+      // In-process: a second child would break the deadline on the CPU of the cpu-limited job.
+      const diff = await diffAgainst('HEAD~1', { cwd: root });
+      expect(await unlistedAccepted(`- ${first}\n- ${second}`, diff, 'HEAD', root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('names the new read whose source the proof does not cite', async () => {

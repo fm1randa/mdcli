@@ -1,0 +1,7 @@
+{
+  "rule": "no-inactive-test",
+  "origin": "013176c",
+  "source": "test/config-permissions.test.ts",
+  "note": "JAR-049: the subcommand coverage guard counted a CLI call inside a test that never runs. main has no plain test.skip; this describe.if (#57) is a conditional block it carried, which runs no test on Windows.",
+  "code": "describe.if(posix)"
+}

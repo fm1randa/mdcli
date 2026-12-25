@@ -4,22 +4,20 @@ import { parseInteger } from '../src/utils/parse.js';
 import { parseDiff } from './behavior-change.js';
 import { diffAgainst, git, parseBase, parseValueFlag, repoRoot, WORKING_TREE } from './git.js';
 import { runMutants } from './mutant-runner.js';
-import { findMutants, readAccepted, type Mutant } from './mutators.js';
+import { mutantsOfDiff, show, type ChangedMutants } from './mutators.js';
 
 // Mutation testing over the diff (#493). Surviving mutants only showed up in
 // manual sweeps after the merge (#399, #413, #430). This mutates the lines the
 // branch adds or changes in src/ and eslint-rules/ and fails when every test
 // that reaches one still passes. An equivalent mutant is accepted next to the
-// code: `// equivalent-mutant <mutator> -- <why>` on the line above it.
+// code, `// equivalent-mutant <mutator> -- <why>` on the line above it, and
+// listed in the PR body, which scripts/prova.ts checks (JAR-050).
 //
 // Usage: bun scripts/mutants.ts [--base <rev>] [--budget <seconds>]
 
-const MUTATED = /^(?:src\/.+(?<!\.d)\.ts|eslint-rules\/.+\.js)$/;
 const TEST_FILE = /^test\/.+\.test\.ts$/;
 /** Past this the run stops and names what it did not evaluate, without failing for it. */
 const DEFAULT_BUDGET_SECONDS = 480;
-
-const show = (mutant: Mutant): string => `${mutant.path}:${mutant.line} [${mutant.mutator}] ${mutant.change}`;
 
 function parseOptions(argv: string[]): { base: string; budget: number } {
   const { base, rest } = parseBase(argv);
@@ -31,29 +29,11 @@ function parseOptions(argv: string[]): { base: string; budget: number } {
   return { base, budget };
 }
 
-interface Selection {
-  mutants: Mutant[];
-  changedTests: Set<string>;
-  problems: string[];
-}
-
-/** The mutants on the lines the diff adds, minus the accepted ones. */
-async function select(root: string, base: string): Promise<Selection> {
+/** The mutants on the lines the diff adds, and the test files it touches. */
+async function select(root: string, base: string): Promise<ChangedMutants & { changedTests: Set<string> }> {
   const files = parseDiff(await diffAgainst(base, { head: WORKING_TREE, flags: ['--unified=0', '--diff-filter=AM'], cwd: root }));
-  const selection: Selection = { mutants: [], changedTests: new Set(), problems: [] };
-  for (const { path, hunks } of files) {
-    if (TEST_FILE.test(path)) selection.changedTests.add(path);
-    if (!MUTATED.test(path)) continue;
-    const added = new Set(hunks.flat().flatMap(({ kind, line }) => (kind === 'add' ? [line] : [])));
-    const text = readFileSync(join(root, path), 'utf8');
-    const { open, accepted, problems } = readAccepted(text, findMutants(path, text));
-    selection.problems.push(...problems.map((problem) => `${path} ${problem}`));
-    selection.mutants.push(...open.filter((mutant) => added.has(mutant.line)));
-    for (const { mutant, reason } of accepted) {
-      if (added.has(mutant.line)) console.log(`mutants: accepted as equivalent: ${show(mutant)} (${reason})`);
-    }
-  }
-  return selection;
+  const changed = await mutantsOfDiff(files, (path) => readFileSync(join(root, path), 'utf8'));
+  return { ...changed, changedTests: new Set(files.map(({ path }) => path).filter((path) => TEST_FILE.test(path))) };
 }
 
 function interruptSignal(): AbortSignal {
@@ -66,7 +46,9 @@ async function main(): Promise<void> {
   try {
     const { base, budget } = parseOptions(process.argv.slice(2));
     const root = await repoRoot();
-    const { mutants, changedTests, problems } = await select(root, base);
+    const { open: mutants, accepted, changedTests, problems } = await select(root, base);
+    for (const entry of accepted) console.log(`mutants: accepted as equivalent: ${entry}`);
+    if (accepted.length > 0) console.log('mutants: copy each accepted line above into the PR body; the prova check requires it.');
     for (const problem of problems) console.error(`mutants: ${problem}`);
     if (problems.length > 0) process.exitCode = 1;
     if (mutants.length === 0) {

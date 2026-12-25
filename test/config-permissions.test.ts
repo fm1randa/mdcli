@@ -24,6 +24,7 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+// eslint-disable-next-line local/no-inactive-test -- Windows has no POSIX file modes to assert
 describe.if(posix)('config permissions', () => {
   test('setAuth creates a private dir (0700) and file (0600)', () => {
     setAuth({ apiKey: 'k', uid: 'u' }, 'manual');

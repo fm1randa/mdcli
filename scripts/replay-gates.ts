@@ -2,7 +2,7 @@ import { parseInteger } from '../src/utils/parse.js';
 import { diffAgainst, git, gitQuiet, parseValueFlag, parseValueFlags, repoRoot, resolveBase, revisionExists } from './git.js';
 import { decideGate } from './fails-on-main-exemption.js';
 import { changesProduct } from './new-tests-fail-on-main.js';
-import { checkProva, hasBlastRadius } from './prova.js';
+import { checkProva, hasBlastRadius, unlistedAccepted } from './prova.js';
 import { decideDocs, describeDocs } from './docs-gate.js';
 import { classifyRisk, type RiskReason, type RiskReport } from './risk.js';
 import { mergeSurfaces, writeSurface, writeSurfaceAt, type WriteSurface } from './write-surface.js';
@@ -14,6 +14,8 @@ export interface CommitInput {
   diff: string;
   nameStatus: string;
   writeSurface: WriteSurface;
+  /** The equivalent mutants the diff accepts and the body does not list (JAR-050). */
+  unlistedMutants: string[];
 }
 
 interface GateDecision {
@@ -110,11 +112,12 @@ const PROVA_GATE: Gate = {
   decide(commit) {
     const check = checkProva(commit.body, commit.diff);
     const { risky } = classifyCommit(commit);
-    if (!check.required && !risky) {
+    if (!check.required && !risky && commit.unlistedMutants.length === 0) {
       return { gate: 'prova', fired: false, detail: 'not required: no src/ behavior change and no risk' };
     }
     const missing = check.required && !check.ok ? missingProva(check) : [];
     if (risky && !hasBlastRadius(commit.body)) missing.push('a filled "Raio de impacto" section (risky)');
+    for (const entry of commit.unlistedMutants) missing.push(`the accepted mutant ${entry}`);
     if (missing.length > 0) {
       return { gate: 'prova', fired: true, detail: `required and missing ${missing.join(', ')}` };
     }
@@ -166,11 +169,14 @@ export async function readCommits(rev: string, count: number, root: string): Pro
     const parent = await gitQuiet(['rev-parse', '--verify', '--quiet', `${sha}^`], root);
     if (parent === undefined) continue;
     const surface = mergeSurfaces(currentSurface, await writeSurfaceAt(parent, root));
+    const body = await git(['log', '-1', '--format=%b', sha], root);
+    const diff = await diffAgainst(parent, { head: sha, cwd: root });
     commits.push({
       sha,
       subject: (await git(['log', '-1', '--format=%s', sha], root)).trim(),
-      body: await git(['log', '-1', '--format=%b', sha], root),
-      diff: await diffAgainst(parent, { head: sha, cwd: root }),
+      body,
+      diff,
+      unlistedMutants: await unlistedAccepted(body, diff, sha, root),
       nameStatus: await diffAgainst(parent, { head: sha, flags: ['--name-status'], cwd: root }),
       writeSurface: surface,
     });

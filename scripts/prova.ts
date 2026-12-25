@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { changesBehavior, parseDiff } from './behavior-change.js';
-import { DEFAULT_BASE, diffAgainst, parseRevisionFlag, parseValueFlag, repoRoot } from './git.js';
+import { DEFAULT_BASE, diffAgainst, git, gitResult, parseRevisionFlag, parseValueFlag, repoRoot } from './git.js';
+import { mutantsOfDiff, unlistedMutants } from './mutators.js';
 import { classifyCheckout } from './risk.js';
 
 export interface ProvaStatus {
@@ -25,7 +26,21 @@ const BEFORE_HEADING = /^###\s+Antes\s*\(main\)\s*$/i;
 const AFTER_HEADING = /^###\s+Depois\s*\(branch\)\s*$/i;
 const WEB_LINE = /^\s*Web:\s*\S/;
 const NO_WEB_LINE = /^\s*sem equivalente na web\s*$/i;
-const FENCE = /^\s*```/;
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
+
+/** The lines without the code fences, each with whether it is in a code block, as GitHub renders them. */
+function markdownLines(lines: string[]): { text: string; inFence: boolean }[] {
+  const out: { text: string; inFence: boolean }[] = [];
+  let open: string | undefined;
+  for (const text of lines) {
+    const [, marks, info] = FENCE.exec(text) ?? [];
+    if (open === undefined && marks !== undefined && !(marks.startsWith('`') && info.includes('`'))) open = marks;
+    // Only the same character, at least as long and alone on the line, closes the block.
+    else if (open !== undefined && marks?.startsWith(open) && info.trim() === '') open = undefined;
+    else out.push({ text, inFence: open !== undefined });
+  }
+  return out;
+}
 
 function sectionAfter(lines: string[], heading: RegExp): string[] | undefined {
   const start = lines.findIndex((line) => heading.test(line));
@@ -54,15 +69,7 @@ function subSection(lines: string[], heading: RegExp): string[] | undefined {
 }
 
 function hasFilledFence(lines: string[]): boolean {
-  let inFence = false;
-  for (const line of lines) {
-    if (FENCE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence && line.trim() !== '') return true;
-  }
-  return false;
+  return markdownLines(lines).some(({ text, inFence }) => inFence && text.trim() !== '');
 }
 
 function hasWebReference(lines: string[]): boolean {
@@ -147,29 +154,53 @@ const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const HEADING = /^(#{2,6})\s+(.*)$/;
 const BLAST_RADIUS = /\b(?:raio de impacto|blast[ -]radius)\b/i;
 
+/** What GitHub does not show as text: an HTML tag or an entity such as `&nbsp;`. */
+const MARKUP = /<\/?[a-z][^>]*>|&(?:#x?[\da-f]+|[a-z][\da-z]*);/gi;
+/** Upper case only: `Todo` also starts a sentence in Portuguese. */
+const PLACEHOLDER_LINE = /^[^\p{L}\p{N}]*(?:TODO|TBD|FIXME|WIP)\b/u;
+const WORD = /[\p{L}\p{N}]+/gu;
+/** The shortest analysis that says something, as in `Só o gate`. */
+const MIN_BLAST_RADIUS_WORDS = 3;
+
 /**
  * Whether the body has a heading that names the blast radius (`Raio de impacto` or `Blast radius`)
- * with visible text under it, before the next heading of the same or a higher level (#481). A
- * heading in a code block or an HTML comment is not a section.
+ * with at least three visible words under it, before the next heading of the same or a higher
+ * level (#481, JAR-049). A heading in a code block or an HTML comment is not a section, and a
+ * line that starts with TODO, a tag and an entity are not words.
  */
 export function hasBlastRadius(body: string): boolean {
-  let inFence = false;
+  let words = 0;
   let sectionLevel: number | undefined;
-  for (const line of body.replace(HTML_COMMENT, '').split('\n')) {
-    if (FENCE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    const heading = inFence ? null : HEADING.exec(line);
+  for (const { text, inFence } of markdownLines(body.replace(HTML_COMMENT, '').split('\n'))) {
+    const heading = inFence ? null : HEADING.exec(text);
     if (heading) {
       const level = heading[1].length;
       if (BLAST_RADIUS.test(heading[2])) sectionLevel = level;
       else if (sectionLevel !== undefined && level <= sectionLevel) sectionLevel = undefined;
-    } else if (sectionLevel !== undefined && line.trim() !== '') {
-      return true;
+    } else if (sectionLevel !== undefined && !PLACEHOLDER_LINE.test(text)) {
+      words += text.replace(MARKUP, ' ').match(WORD)?.length ?? 0;
     }
   }
-  return false;
+  return words >= MIN_BLAST_RADIUS_WORDS;
+}
+
+/** The src/ and eslint-rules/ files at `head` that accept a mutant, as `<head>:<path>`; without a match git grep exits 1. */
+async function filesWithAccepted(head: string, root: string): Promise<Set<string>> {
+  const found = await gitResult(['grep', '-lF', 'equivalent-mutant', head, '--', 'src', 'eslint-rules'], root);
+  if (found.exitCode > 1) throw new Error(`cannot search the accepted mutants of ${head}: ${found.stderr.toString().trim()}`);
+  return new Set(found.stdout.toString().split('\n'));
+}
+
+/** The accepted equivalent mutants of the diff that the body does not list; `head` is where the files are read. */
+export async function unlistedAccepted(body: string, diff: string, head: string, root: string): Promise<string[]> {
+  let marked: Promise<Set<string>> | undefined;
+  const { accepted } = await mutantsOfDiff(parseDiff(diff), async (path) => {
+    // One search instead of parsing every changed file: most accept nothing, and the cpu-limited job pays for each.
+    marked ??= filesWithAccepted(head, root);
+    const file = `${head}:${path}`;
+    return (await marked).has(file) ? git(['show', file], root) : undefined;
+  });
+  return unlistedMutants(body, accepted);
 }
 
 interface Options {
@@ -193,12 +224,20 @@ async function main(): Promise<void> {
     const options = parseOptions(process.argv.slice(2));
     const body = options.bodyFile ? readFileSync(options.bodyFile, 'utf8') : (process.env.PR_BODY ?? '');
     const diff = options.diff ? readFileSync(options.diff, 'utf8') : await diffAgainst(options.base);
+    const root = await repoRoot();
+    const unlisted = await unlistedAccepted(body, diff, 'HEAD', root);
+    if (unlisted.length > 0) {
+      console.error('prova: the PR body must list each mutant the diff accepts as equivalent (JAR-050); copy these lines into it:');
+      for (const entry of unlisted) console.error(`prova: ${entry}`);
+      process.exitCode = 1;
+    }
     // The classification type-checks src/ at the head and the base, so ask only when the answer matters.
     const risk = hasBlastRadius(body)
       ? undefined
-      : await classifyCheckout(diff, await repoRoot(), options.base, options.explicitBase);
+      : await classifyCheckout(diff, root, options.base, options.explicitBase);
     if (risk?.risky) {
       console.error('prova: this PR is risky and needs a filled "## Raio de impacto" (or "## Blast radius") section in the body.');
+      console.error(`prova: filled means at least ${MIN_BLAST_RADIUS_WORDS} words the reader sees; TODO, HTML tags and entities do not count.`);
       for (const reason of risk.reasons) console.error(`prova: risky because of ${reason.path} (${reason.topic}): ${reason.detail}`);
       process.exitCode = 1;
     }
