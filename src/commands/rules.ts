@@ -16,6 +16,7 @@ const COL_WIDTHS = [6, DESCRIPTION_WIDTH, 15, 22, 22, 32, 14, 8];
 
 /** A registry name, or its ID when the name is unknown (e.g. a deleted account). */
 function named(id: number | null | UnknownValue, name: string | null | UnknownValue): string | null {
+  // equivalent-mutant logical -- a rule's name is unknown exactly when its id is (nameOf, src/lib/rules.ts)
   if (id instanceof UnknownValue || name instanceof UnknownValue) return t('statusUnknown');
   return id === null ? null : name ?? String(id);
 }

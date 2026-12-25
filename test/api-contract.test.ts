@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { CONTRACT_INSTALLMENT, CONTRACT_RULE, CONTRACT_TRANSFER } from './contract-fixtures.js';
 import { entryAnswer } from './entry-routes.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CHECKING_ACCOUNT, CREDIT_CARD_ACCOUNT, SAVINGS_ACCOUNT, TAGS_RESPONSE } from './fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CHECKING_ACCOUNT, CREDIT_CARD_ACCOUNT, entriesPage, SAVINGS_ACCOUNT, SAVINGS_GOALS, TAGS_RESPONSE } from './fixtures.js';
 import { createHome, MANUAL_AUTH, mutations, offContract, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
 
 // #497: the format of an API answer is checked where it enters. A write built from a field in another
@@ -51,6 +51,8 @@ describe('a write built from an answer in another format', () => {
 
   test.each([
     [{ status: 'arquivado' }, 'status: expected one of: conciliado, confirmado, nconciliado, pendente, agendado, received "arquivado"'],
+    // 60 characters with the quotes: the longest value shown whole.
+    [{ status: 'x'.repeat(58) }, 'received "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"'],
     [{ valor: '-250' }, 'valor: expected a number, received "-250"'],
     [{ dataPrevista: '10/01/2026' }, 'dataPrevista: expected a YYYY-MM-DD date, received "10/01/2026"'],
     [{ dataPrevista: undefined }, 'dataPrevista: expected a YYYY-MM-DD date, received nothing (missing field)'],
@@ -200,6 +202,51 @@ describe('a read of an answer in another format', () => {
     for (const label of ['Value', 'Account', 'Type', 'Status']) expect(table.stdout).toMatch(new RegExp(`^ +${label}: Unknown$`, 'm'));
     expect(table.stdout).toContain('Repetition: Installment (2/6)');
     expect(JSON.parse(raw.stdout)).toEqual(sent);
+  });
+
+  test.each(['metaEconomia', 'metaEconomiaOrigem', 'metaEconomiaDestino'])('entries show answers an unknown goal when only %s is in another format', async (field) => {
+    api.on('GET /v1/lancamentos/50', offContract({ ...CONTRACT_TRANSFER, [field]: '7' }));
+
+    const result = await cli('entries', 'show', '50', '--json');
+
+    expect(JSON.parse(result.stdout)).toMatchObject({ value: -300, savingsGoalId: 'unknown', savingsGoalName: 'unknown' });
+    expect(result.stderr).toContain(`${field}: expected a number, received "7"`);
+  });
+
+  test('entries show names a goal that is gone by its ID, and reads a zero transfer as an incoming one', async () => {
+    api.on('GET /v1/metas/economia', SAVINGS_GOALS);
+    api.on('GET /v1/lancamentos/50', { ...CONTRACT_TRANSFER, valor: 0, metaEconomiaOrigem: 8, metaEconomiaDestino: 999 });
+
+    const json = await cli('entries', 'show', '50', '--json');
+    const table = await cli('entries', 'show', '50');
+
+    expect(JSON.parse(json.stdout)).toMatchObject({ savingsGoalId: 999, savingsGoalName: null });
+    expect(table.stdout).toMatch(/^ +Savings goal: 999$/m);
+  });
+
+  test('entries list dates an entry without dataPrevista by its data', async () => {
+    api.on('GET /v2/lancamentos', offContract({ ...entriesPage([]), list: [{ ...CONTRACT_INSTALLMENT, dataPrevista: null }] }));
+
+    const result = await cli('entries', 'list', '--json');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('"date": "2026-01-10"');
+  });
+
+  test('the tags are read only for an entry or a rule that has one, and a tag that is gone shows its ID', async () => {
+    const tagReads = () => api.requests.filter((request) => request.path === '/v1/cadastros/tags').length;
+    api.on('GET /v1/lancamentos/50', CONTRACT_TRANSFER);
+    api.on('GET /v1/regras', [{ ...CONTRACT_RULE, tags: [], status: false }]);
+    expect((await cli('entries', 'show', '50')).exitCode).toBe(0);
+    const inactive = await cli('rules', 'list');
+    expect(inactive.stdout).toContain('✗');
+    expect(inactive.stdout).not.toContain('✓');
+    expect(tagReads()).toBe(0);
+
+    api.on('GET /v1/regras', [{ ...CONTRACT_RULE, tags: [501, 999] }]);
+    const rules = JSON.parse((await cli('rules', 'list', '--json')).stdout);
+    expect(rules[0].tagNames).toEqual([TAGS_RESPONSE[0]?.nome, '999']);
+    expect(tagReads()).toBe(1);
   });
 
   test('rules list keeps every rule and marks what it cannot read', async () => {
