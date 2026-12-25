@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 
 async function hits(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(code, { filePath });

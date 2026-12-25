@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { git } from '../scripts/git.js';
 import { checkProva, hasBlastRadius, parseProva, requiresProva } from '../scripts/prova.js';
+import { withApiCheckout } from './api-checkout.js';
 import { run } from './run.js';
 
 const BEFORE = ['### Antes (main)', '', '```sh', '$ mdcli entries import run -a 201 --dry-run', 'Dry run: 1 entry', '```'].join(
@@ -211,7 +212,7 @@ describe('hasBlastRadius (#481)', () => {
 describe('prova CLI', () => {
   const script = join(import.meta.dir, '..', 'scripts', 'prova.ts');
 
-  // A filled section skips the risk classification, which type-checks src/ twice.
+  // A filled section skips the risk classification, which type-checks the checkout's src/ twice.
   const BLAST = '## Raio de impacto\n\nSó o que o diff toca.\n\n';
 
   async function runProva(body: string, diff: string): Promise<{ code: number; out: string; err: string }> {
@@ -221,8 +222,10 @@ describe('prova CLI', () => {
       const diffFile = join(dir, 'change.diff');
       writeFileSync(bodyFile, body);
       writeFileSync(diffFile, diff);
-      const result = await run(['bun', script, '--body-file', bodyFile, '--diff', diffFile]);
-      return { code: result.exitCode, out: result.stdout, err: result.stderr };
+      return await withApiCheckout(diff, async (cwd) => {
+        const result = await run(['bun', script, '--body-file', bodyFile, '--diff', diffFile], { cwd });
+        return { code: result.exitCode, out: result.stdout, err: result.stderr };
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints snippets with the repo's real eslint.config.js, as eslint-local-rules.test.ts
 // does; this rule has its own file to keep both under the max-lines limit.
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 
 async function localRules(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(`${code}\n`, { filePath });
