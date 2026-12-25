@@ -48,6 +48,7 @@ async function hasHistory(): Promise<boolean> {
   return true;
 }
 
+// eslint-disable-next-line local/no-inactive-test -- a shallow clone has no #177 commits to replay; CI fetches the whole history
 const replay = (await hasHistory()) ? test : test.skip;
 
 test('reports a removed value until the guard has its hash', async () => {

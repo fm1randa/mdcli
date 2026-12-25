@@ -213,10 +213,12 @@ describe('security surfaces', () => {
       'scripts/new-tests-fail-on-main.ts',
       'scripts/fails-on-main-exemption.ts',
       'scripts/prova.ts',
+      'scripts/mutators.ts',
       '.github/workflows/risco.yml',
       '.github/workflows/fails-on-main.yml',
     ]);
     expect(topics(report)).toEqual([
+      'security',
       'security',
       'security',
       'security',

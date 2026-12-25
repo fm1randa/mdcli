@@ -12,6 +12,7 @@ import noGitCopy from "./no-git-copy.js";
 import noHandArgv from "./no-hand-argv.js";
 import noHelperExit from "./no-helper-exit.js";
 import noHostLiteral from "./no-host-literal.js";
+import noInactiveTest from "./no-inactive-test.js";
 import noLiteralSince from "./no-literal-since.js";
 import noLooseDeadline from "./no-loose-deadline.js";
 import noLooseNumber from "./no-loose-number.js";
@@ -43,6 +44,7 @@ export default {
     "no-hand-argv": noHandArgv,
     "no-helper-exit": noHelperExit,
     "no-host-literal": noHostLiteral,
+    "no-inactive-test": noInactiveTest,
     "no-literal-since": noLiteralSince,
     "no-loose-deadline": noLooseDeadline,
     "no-loose-number": noLooseNumber,

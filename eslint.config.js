@@ -242,9 +242,10 @@ export default tseslint.config(
   {
     // A test that compares a literal to itself, or asserts the text of a
     // src/ or bin/ file, cannot fail when the behavior breaks (issue #186).
-    // Probes are bun:test files too (#303).
+    // Probes are bun:test files too (#303). A skipped test cannot fail either,
+    // and still reads as coverage (JAR-049).
     files: ["test/**/*.ts"],
-    rules: { "local/no-tautological-expect": "error" },
+    rules: { "local/no-tautological-expect": "error", "local/no-inactive-test": "error" },
   },
   {
     // Suite deadlines live in test/timeouts.ts. A literal, or one local bound
