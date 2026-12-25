@@ -6,7 +6,7 @@ import { formatCurrency, roundToCents } from '../utils/currency.js';
 import { loadCurrencySymbol } from '../lib/currencies.js';
 import { t } from '../lib/i18n/index.js';
 import { calendarDay, dueDateInMonth, isCalendarDate, parseInvoiceMonth, shiftDueDate } from '../lib/dates.js';
-import { closeCardInvoice, fetchCardInvoice, isCreditCard, reopenCardInvoice } from '../lib/api.js';
+import { closeCardInvoice, fetchInvoiceToClose, fetchInvoiceToReopen, isCreditCard, reopenCardInvoice } from '../lib/api.js';
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { resolveCardOrExit } from './card-account.js';
 import { cardDueAnchor, ownDueDate } from './entries/card-invoice.js';
@@ -33,7 +33,7 @@ interface CloseFlags extends WriteFlags {
  * payments already scheduled, and 0 when that leaves nothing to pay. It never schedules a second
  * payment for what is already scheduled.
  */
-function amountToSchedule(invoice: CardInvoiceResponse): number {
+function amountToSchedule(invoice: Pick<CardInvoiceResponse, 'valor' | 'pagamentosAgendados'>): number {
   const left = roundToCents(invoice.valor + (invoice.pagamentosAgendados ?? 0));
   return left < 0 ? left : 0;
 }
@@ -58,7 +58,7 @@ export async function closeInvoiceAction(_options: CloseFlags, command: Command)
   // No primeiraFatura fallback: the web closes the proximoVencimento invoice, which a card without one lacks.
   const dueDate = ownDueDate(card);
   if (dueDate === null) exitWithError(t('errorCardNoDueDate', card.id));
-  const invoice = await fetchCardInvoice(card.id, dueDate);
+  const invoice = await fetchInvoiceToClose(card.id, dueDate);
   if (invoice.id !== undefined) exitWithError(t('errorInvoiceAlreadyClosed', card.nome, dueDate));
 
   const body: CloseInvoiceRequest = {
@@ -89,7 +89,7 @@ export async function reopenInvoiceAction(_options: WriteFlags, command: Command
   const anchor = await cardDueAnchor(card);
   // Default: the last closed invoice, the one before the card's current (open) invoice.
   const dueDate = options.month !== undefined ? dueDateInMonth(options.month, anchor) : shiftDueDate(anchor, -1);
-  const invoice = await fetchCardInvoice(card.id, dueDate);
+  const invoice = await fetchInvoiceToReopen(card.id, dueDate);
   if (invoice.id === undefined) exitWithError(t('errorInvoiceNotClosed', card.nome, dueDate));
 
   // The web sends the invoice's own vencimento (mdb.js, FaturaController.reabrirFatura).

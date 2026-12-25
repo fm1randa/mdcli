@@ -1,11 +1,34 @@
 import type { EntriesResponse, EntriesParams, CreateEntryPayload, CreateEntryResponse, UpdateEntryPayload, UpdateTransferPayload, Entry, ListedEntry } from '../../types/index.js';
 import { setEntriesPreferences } from '../entries-preferences.js';
 import { t } from '../i18n/index.js';
+import type { Decoded } from '../unknown-value.js';
+import { decodeToShow, decodeOrFail } from './contract.js';
+import { ENTRY_CONTRACT, SERIES_LINK_CONTRACT, type SeriesLink } from './entry-contract.js';
 import { request } from './request.js';
 import { loadSessionPreferences } from './session.js';
 
-export async function fetchEntry(id: number): Promise<Entry> {
-  return request<Entry>('GET', `/v1/lancamentos/${id}`);
+/** GET /v1/lancamentos/:id as the API sent it, unchecked (`entries show --raw`). */
+export async function fetchRawEntry(id: number): Promise<unknown> {
+  return request<unknown>('GET', `/v1/lancamentos/${id}`);
+}
+
+const entryContext = (id: number): string => `GET /v1/lancamentos/${id}`;
+
+/** An entry to show: a field in an unexpected format is unknown. */
+export async function fetchEntry(id: number): Promise<Decoded<Entry>> {
+  return decodeToShow(ENTRY_CONTRACT, await fetchRawEntry(id), entryContext(id));
+}
+
+/** An entry to save again. The update echoes it, so every field has to be in the expected format. */
+export async function fetchEntryToUpdate(id: number): Promise<Entry> {
+  return decodeOrFail(ENTRY_CONTRACT, await fetchRawEntry(id), entryContext(id));
+}
+
+/** An entry to delete: only the fields that decide the scope of the delete stop it; the others are shown. */
+export async function fetchEntryToDelete(id: number): Promise<Decoded<Entry> & SeriesLink> {
+  const body = await fetchRawEntry(id);
+  const link = decodeOrFail(SERIES_LINK_CONTRACT, body, entryContext(id));
+  return { ...decodeToShow(ENTRY_CONTRACT, body, entryContext(id)), agendaId: link.agendaId, parcela: link.parcela };
 }
 
 const ENTRIES_PAGE_SIZE = 200;

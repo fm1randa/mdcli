@@ -12,6 +12,19 @@ export const ptBRInternals = {
     `A API retornou um JSON inválido (${context}): ${reason}`,
   errorApiUnexpectedBody: (context: string) =>
     `A API retornou uma resposta em formato inesperado (${context}).`,
+  errorContract: (context: string, fields: string) =>
+    `A API mandou um formato inesperado (${context}); o comando parou e nada foi gravado.\n${fields}`,
+  warningContract: (context: string, fields: string) =>
+    `A API mandou um formato inesperado (${context}); o campo aparece como desconhecido.\n${fields}`,
+  contractMismatch: (field: string, expected: string, received: string) =>
+    `${field}: esperado ${expected}, recebido ${received}`,
+  contractNumber: () => 'número',
+  contractText: () => 'texto',
+  contractDate: () => 'data AAAA-MM-DD',
+  contractList: () => 'lista',
+  contractObject: () => 'objeto',
+  contractOneOf: (values: string) => `um de: ${values}`,
+  contractReceivedNothing: () => 'nada (campo ausente)',
   errorFirstInvoiceNoDueDate: (cardId: number) =>
     `A API não informou o vencimento da primeira fatura do cartão ${cardId} (primeiraFatura sem vencimento).`,
   errorNotAuthenticated: () => 'Não autenticado. Execute "mdcli auth login" primeiro.',

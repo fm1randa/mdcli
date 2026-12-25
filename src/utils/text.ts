@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import { UnknownValue, whenKnown } from '../lib/unknown-value.js';
 
 // Room "..." takes at the end of a cut cell.
 const ELLIPSIS = '...';
@@ -15,16 +16,17 @@ export function truncate(text: string, colWidth: number): string {
 
 /**
  * A table cell: the value (through `format` when given), or a gray dash when
- * there is none. The only place that writes the dash (local/no-raw-dash).
+ * there is none, or "unknown" when the API sent it in a format the CLI does not know. The only place that writes the dash (local/no-raw-dash).
  */
-export function cell(value: string | number | null | undefined): string;
-export function cell<T>(value: T | null | undefined, format: (value: T) => string): string;
-export function cell<T>(value: T | null | undefined, format?: (value: T) => string): string {
+export function cell(value: string | number | UnknownValue | null | undefined): string;
+export function cell<T>(value: T | UnknownValue | null | undefined, format: (value: T) => string): string;
+export function cell<T>(value: T | UnknownValue | null | undefined, format?: (value: T) => string): string {
   if (value === null || value === undefined) return chalk.gray('-');
+  if (value instanceof UnknownValue) return chalk.gray(String(value));
   return format ? format(value) : String(value);
 }
 
 /** A table cell listing the items (through `format`) separated by commas, or the dash when empty. */
-export function listCell<T>(items: readonly T[], format: (item: T) => string = String): string {
-  return cell(items.length === 0 ? null : items.map((item) => format(item)).join(', '));
+export function listCell<T>(items: readonly T[] | UnknownValue, format: (item: T) => string = String): string {
+  return cell(whenKnown(items, (known) => (known.length === 0 ? null : known.map((item) => format(item)).join(', '))));
 }

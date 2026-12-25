@@ -1,6 +1,9 @@
 import { fetchAccounts, fetchCategories, fetchTags } from '../../lib/api.js';
 import type { Account, NormalizedEntry } from '../../types/index.js';
 import { loadGoalNames } from '../../lib/savings-goals.js';
+import { loadAccountSymbol } from '../../lib/currencies.js';
+import { UnknownValue, type Decoded } from '../../lib/unknown-value.js';
+import { UNLISTED_SYMBOL } from '../../utils/currency.js';
 
 export interface Names {
   accounts: Map<number, string>;
@@ -32,12 +35,17 @@ export function tagNames(names: Names, ids: number[]): string[] {
 }
 
 /** The savings goal names, read only when some entry carries a goal. */
-export async function loadGoalNamesFor(entries: readonly NormalizedEntry[]): Promise<Map<number, string>> {
-  return entries.some((entry) => entry.savingsGoalId != null) ? loadGoalNames() : new Map();
+export async function loadGoalNamesFor(entries: readonly Pick<Decoded<NormalizedEntry>, 'savingsGoalId'>[]): Promise<Map<number, string>> {
+  return entries.some((entry) => typeof entry.savingsGoalId === 'number') ? loadGoalNames() : new Map();
 }
 
 /** The entry with `savingsGoalName`: its goal's name, null without a goal or when the goal is gone. */
 export function withGoalName<E extends NormalizedEntry>(entry: E, goals: Map<number, string>): E & { savingsGoalName: string | null } {
   const id = entry.savingsGoalId;
   return { ...entry, savingsGoalName: id == null ? null : goals.get(id) ?? null };
+}
+
+/** The currency symbol of an entry's account; without a known account the value shows alone. */
+export async function entrySymbol(accountId: number | UnknownValue, accounts?: Account[]): Promise<string> {
+  return accountId instanceof UnknownValue ? UNLISTED_SYMBOL : loadAccountSymbol(accountId, accounts);
 }
