@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
 // TS project, since lintText lints the given text in place of the file.
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
-await eslint.lintText('export const answer = 42;\n', { filePath: 'src/lib/normalize.ts' });
+const eslint = await warmEslint();
 
 const RULE = 'local/no-unchecked-parse';
 const PROBE_FILE = 'src/lib/normalize.ts';
@@ -39,15 +38,18 @@ async function probe(...code: string[]): Promise<number[]> {
 const BEFORE = 'da780e1';
 
 describe('local/no-unchecked-parse', () => {
-  test(`fails lint on the boundary reads src/ carried at ${BEFORE}`, async () => {
-    const old = async (path: string) => lines(await git(['show', `${BEFORE}:${path}`], ROOT), path);
-    expect(await old('src/lib/config.ts')).toEqual([56]);
-    expect(await old('src/lib/self-update.ts')).toEqual([41, 77, 92, 107]);
-    expect(await old('src/lib/account-balances.ts')).toEqual([62]);
-    expect(await old('src/lib/onepassword.ts')).toEqual([23]);
-    expect(await old('src/lib/browser-session/jwt.ts')).toEqual([10]);
-    expect(await old('src/lib/browser-session/chromium.ts')).toEqual([30]);
-  });
+  for (const [path, expected] of [
+    ['src/lib/config.ts', [56]],
+    ['src/lib/self-update.ts', [41, 77, 92, 107]],
+    ['src/lib/account-balances.ts', [62]],
+    ['src/lib/onepassword.ts', [23]],
+    ['src/lib/browser-session/jwt.ts', [10]],
+    ['src/lib/browser-session/chromium.ts', [30]],
+  ] as const) {
+    test(`fails lint on the boundary reads ${path} carried at ${BEFORE}`, async () => {
+      expect(await lines(await git(['show', `${BEFORE}:${path}`], ROOT), path)).toEqual([...expected]);
+    });
+  }
 
   test('fails the probe and every way of writing the same cast', async () => {
     expect(await probe(

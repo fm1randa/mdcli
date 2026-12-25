@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // A guard the types call impossible is dead, or the type hides what the API
 // really sends (JAR-002, #480): the lint names it in src/ and bin/.
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const ROOT = `${import.meta.dir}/..`;
 const RULE = '@typescript-eslint/no-unnecessary-condition';
 

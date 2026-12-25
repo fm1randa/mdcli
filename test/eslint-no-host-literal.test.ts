@@ -1,17 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const RULE = 'local/no-host-literal';
 const OWNER = 'src/lib/meu-dinheiro-host.ts';
 const AREAS = ['src/lib/normalize.ts', 'scripts/risk.ts', 'bin/cli.ts'];
-
-// Typed linting builds each area's program on its first lintText call, which
-// takes longer than a test's timeout: build them before the tests run.
-for (const area of AREAS) await eslint.lintText('export const answer = 42;\n', { filePath: area });
 
 async function hits(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(`${code}\n`, { filePath });
@@ -52,10 +48,10 @@ describe('local/no-host-literal', () => {
     expect(await hits("export const u = 'https://example.test/api';", AREAS[0])).toEqual([]);
   });
 
-  test(`catches every copy main carried at ${BEFORE}, and the branch carries none`, async () => {
-    for (const [file, lines] of Object.entries(COPIES)) {
+  for (const [file, lines] of Object.entries(COPIES)) {
+    test(`catches every copy main carried at ${BEFORE} in ${file}, and the branch carries none`, async () => {
       expect(await hits(await git(['show', `${BEFORE}:${file}`], ROOT), file)).toEqual(lines);
       expect(await hits(readFileSync(`${ROOT}/${file}`, 'utf8'), file)).toEqual([]);
-    }
-  });
+    });
+  }
 });

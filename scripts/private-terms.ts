@@ -1,4 +1,4 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac, hash as digest } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,14 +47,12 @@ export function normalizeTerm(text: string): string {
     .trim();
 }
 
-const NORMALIZED_HASH_CACHE = new Map<string, string>();
-
+/**
+ * One-shot and uncached: the whole-tree scan hashes over a million n-grams, and
+ * a Hash object per n-gram, or a cache of them all, cost more than hashing (#498).
+ */
 function hashNormalized(normalized: string): string {
-  const cached = NORMALIZED_HASH_CACHE.get(normalized);
-  if (cached !== undefined) return cached;
-  const hash = createHash('sha256').update(normalized).digest('hex');
-  NORMALIZED_HASH_CACHE.set(normalized, hash);
-  return hash;
+  return digest('sha256', normalized, 'hex');
 }
 
 export function termHash(term: string): string {
@@ -165,16 +163,18 @@ export function findPrivateTerms(
     return false;
   };
   for (let i = 0; i < tokens.length; i++) {
-    const max = Math.min(MAX_WORDS, tokens.length - i);
-    for (let n = 1; n <= max; n++) {
-      const joined = tokens.slice(i, i + n).join(' ');
+    let joined = '';
+    let end = i;
+    for (const token of tokens.slice(i, i + MAX_WORDS)) {
+      joined = end === i ? token : `${joined} ${token}`;
+      end += 1;
       const hash = hashNormalized(joined);
       if (terms.has(hash)) {
-        if (!insideAllowed(i, i + n)) hits.add(hash);
+        if (!insideAllowed(i, end)) hits.add(hash);
         continue;
       }
       const keyedHash = keyedHit(joined);
-      if (keyedHash !== undefined && !insideAllowed(i, i + n)) hits.add(keyedHash);
+      if (keyedHash !== undefined && !insideAllowed(i, end)) hits.add(keyedHash);
     }
   }
   return [...hits];

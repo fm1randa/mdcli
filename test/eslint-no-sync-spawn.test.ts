@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 
 async function localRules(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(`${code}\n`, { filePath });
