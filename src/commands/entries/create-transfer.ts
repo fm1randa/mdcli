@@ -94,11 +94,35 @@ export function checkCardPaymentCategory(category: Category): void {
   }
 }
 
-/** What the web's form adds to a transfer to a card (`tt` and `ut`, mdb.js 46109-46118, 46380-46385). */
-export async function cardPaymentFields(
-  card: Account,
-  date: string,
-  agenda: CreateEntryAgenda | undefined,
-): Promise<Pick<CreateEntryPayload, 'dataCompetencia' | 'dataPrevistaDestino'>> {
-  return { dataCompetencia: date, dataPrevistaDestino: await formCardDueDate(card, date, agenda) };
+interface NewTransfer {
+  origin: Account;
+  destination: Account;
+  /** The value of the whole transfer; the destination half of a same-currency transfer mirrors it. */
+  total: number;
+  /** Confirmado is on: the transfer has an effective value. */
+  effective: boolean;
+  date: string;
+  agenda: CreateEntryAgenda | undefined;
+}
+
+/**
+ * The fields only a new transfer carries: both accounts and no `conta`, as the web app sends it. To a
+ * card, which pays its invoice, the form adds the last two (`tt` and `ut`, mdb.js 46109-46118, 46380-46385).
+ */
+export async function transferFields({ origin, destination, total, effective, date, agenda }: NewTransfer): Promise<
+  Pick<CreateEntryPayload, 'contaOrigem' | 'contaDestino' | 'transferencia' | 'valorT' | 'valorPrevistoT' | 'valorEfetivoT' | 'dataCompetencia' | 'dataPrevistaDestino'>
+> {
+  const mirrored = Math.abs(total);
+  return {
+    contaOrigem: origin.id,
+    contaDestino: destination.id,
+    transferencia: true,
+    valorT: mirrored,
+    valorPrevistoT: mirrored,
+    valorEfetivoT: effective ? mirrored : null,
+    ...(isCreditCard(destination) && {
+      dataCompetencia: date,
+      dataPrevistaDestino: await formCardDueDate(destination, date, agenda),
+    }),
+  };
 }

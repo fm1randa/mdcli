@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { git } from '../scripts/git.js';
 import { warmEslint } from './eslint-shared.js';
 
@@ -61,6 +62,23 @@ describe('local/no-type-assertion', () => {
       'const value: unknown = JSON.parse(raw);',
       "export const d = typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;",
     ])).toEqual([]);
+  });
+
+  // The rule accepts a described disable, so a cast tsc could check comes back with a good excuse: the
+  // i18n lookup and the page globals had one each (#503). A new file here is a decision, not a copy.
+  test('only the files with no checked replacement carry an exception', async () => {
+    const files = (await git(['ls-files', 'src/*.ts', 'bin/*.ts'], ROOT)).split('\n').filter((file) => file !== '');
+    const excepted = files.filter((file) => /eslint-disable.*local\/no-type-assertion/.test(readFileSync(`${ROOT}/${file}`, 'utf8')));
+    expect(excepted).toEqual([
+      'src/commands/entries/card-entries.ts',
+      'src/lib/api/contract.ts',
+      'src/lib/api/request.ts',
+      'src/lib/dates.ts',
+      'src/lib/entry-id-brands.ts',
+      'src/lib/meu-dinheiro-host.ts',
+      'src/lib/payload.ts',
+      'src/utils/currency.ts',
+    ]);
   });
 
   test('names the fix in its message', async () => {

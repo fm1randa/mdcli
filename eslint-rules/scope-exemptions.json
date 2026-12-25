@@ -40,6 +40,10 @@
     "test/**": "Tests throw to fail a probe or a helper with a message only the developer reads; nothing a test throws reaches a CLI user.",
     "scripts/**": "The gates and the mock report to the developer and to CI, in the language of their own logs; the CLI user never runs them."
   },
+  "no-raw-transfer-payload": {
+    "test/**": "Fixtures and assertions write the transfer the API answers and the body the CLI must send; the expected fields stay literal.",
+    "scripts/**": "The mock stores and answers transfers as the API does; only the CLI assembles the body of one."
+  },
   "no-raw-writer-import": {
     "test/**": "Tests reach the API only through the CLI against the mock, and test/api-routes.ts names the routes, not the client's writers.",
     "scripts/**": "The gates and the mock never import the CLI's API client; the mock answers the writes the client sends."

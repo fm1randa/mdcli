@@ -49,6 +49,7 @@ describe('session auth capture (setupAuthCapture)', () => {
     setupAuthCapture(context, (headers) => {
       if (apiHeadersRef.captured) return;
       apiHeadersRef.captured = headers;
+    // eslint-disable-next-line local/no-brand-cast -- the test serves the API on a local port, which no constant of the host owner names.
     }, `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
 
     const first = await context.newPage();

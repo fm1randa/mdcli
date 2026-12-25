@@ -155,8 +155,6 @@ function message<K extends MessageKey>(
   key: K,
   ...args: MessageArgs<K>
 ): string {
-  // eslint-disable-next-line local/no-type-assertion -- tsc cannot correlate a generic key with its message signature; Catalog maps each key to the MessageArgs<K> function.
-  const entry = catalog(language)[key] as (...params: MessageArgs<K>) => string;
-  return entry(...args);
+  return catalog(language)[key](...args);
 }
 

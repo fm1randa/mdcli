@@ -23,7 +23,7 @@ function importFrom(area: string, module: string, names: string, type = true): s
   return `import ${type ? 'type ' : ''}{ ${names} } from '${path.startsWith('.') ? path : `./${path}`}';\n`;
 }
 
-const TYPES = "import type { EntryId, EntryIdText, OccurrenceId } from '../src/types/index.js';\n";
+const typesAt = (area: string): string => importFrom(area, 'src/types/index.ts', 'EntryId, EntryIdText, OccurrenceId, MoneyText, RecordName');
 
 const FORMS: Record<string, string> = {
   'as EntryId': 'export const v = 1 as EntryId;',
@@ -34,19 +34,41 @@ const FORMS: Record<string, string> = {
   'brand inside an array': 'export const v = [1] as EntryId[];',
   'brand inside a generic': "export const v = ['x'] as Array<OccurrenceId>;",
   'brand inside an object type': 'export const v = { id: 1 } as { id: EntryId };',
-  'qualified name': "import type * as T from '../src/types/index.js';\nexport const v = 1 as T.EntryId;",
-  'renamed import': "import type { EntryId as Id } from '../src/types/index.js';\nexport const v = 1 as Id;",
+  'a money brand (#492)': "export const v = 'R$ 1,00' as MoneyText;",
   'type predicate': 'export const isId = (v: number): v is EntryId => v > 0;',
   'local type alias': 'type Id = EntryId;\ntype Ids = Id[];\nexport const v = [1] as Ids;',
   'local interface': 'interface Created { id: OccurrenceId }\nexport const v = { id: 1 } as Created;',
+  'asserts predicate': "export function check(v: string): asserts v is MoneyText { if (v === '') throw new Error(v); }",
+  'method predicate': "export class Reader { isMoney(v: string): v is MoneyText { return v !== ''; } }",
+  'predicate on this': "export class Id { check(): this is this & { id: EntryId } { return true; } }",
   'type declared after the cast': 'export const v = 1 as Later;\ntype Later = EntryIdText | null;',
 };
 
 const CAST_LINE: Record<string, number> = { 'type declared after the cast': 2 };
 
+// tsc accepts each of these with no cast at all (JAR-047). The report is on the overload.
+const OVERLOADS: Record<string, string> = {
+  'a function': 'export function brand(v: number): EntryId;\nexport function brand(v: number): number { return v; }',
+  'an anonymous default function': 'export default function (v: number): EntryId;\nexport default function (v: number): number { return v; }',
+  'a method': 'export class Maker {\n  brand(v: string): MoneyText;\n  brand(v: string): string { return v; }\n}',
+};
+
 // Spellings that resolve to a brand without naming it (#290): only the type
 // checker sees them, so each probe imports from its own area.
 const RESOLVED_FORMS: Record<string, (area: string) => string> = {
+  'a qualified name': (area) =>
+    `${importFrom(area, 'src/types/index.ts', 'EntryId').replace('{ EntryId }', '* as T')}export const v = 1 as T.EntryId;`,
+  'a renamed import': (area) => `${importFrom(area, 'src/types/index.ts', 'EntryId as Id')}export const v = 1 as Id;`,
+  'the site address (#492)': (area) =>
+    `${importFrom(area, 'src/lib/meu-dinheiro-host.ts', 'SiteUrl')}export const v = 'https://example.com/' as SiteUrl;`,
+  'a mark of the same symbol for another use': (area) =>
+    `${importFrom(area, 'src/lib/meu-dinheiro-host.ts', 'SiteOrigin, SiteUrl')}export const isUrl = (v: SiteOrigin | SiteUrl): v is SiteUrl => v !== '';\nexport const isOther = (v: SiteOrigin): v is SiteOrigin & SiteUrl => v !== '';`,
+  'a date range': (area) =>
+    `${importFrom(area, 'src/lib/dates.ts', 'DateRange')}export const v = { start: '2026-12-31', end: '2026-01-01' } as DateRange;`,
+  'a mark declared in the same file': () =>
+    `declare const checked: unique symbol;\ntype Checked = string & { readonly [checked]: true };\nexport const v = 'x' as Checked;`,
+  'a mark reached through an alias': () =>
+    `declare namespace Marks { const checked: unique symbol; }\nimport checked = Marks.checked;\ntype Checked = string & { readonly [checked]: true };\nexport const v = 'x' as Checked;`,
   'typeof a branded value': (area) =>
     `${importFrom(area, 'src/types/index.ts', 'EntryId')}declare const ref: EntryId;\nexport const v = 5 as typeof ref;`,
   'a type computed from a constructor': (area) =>
@@ -70,9 +92,10 @@ const CASTS: Record<string, number[]> = {
 describe('local/no-brand-cast', () => {
   for (const [form, code] of Object.entries(FORMS)) {
     test(`fires on ${form} in src, test and scripts`, async () => {
-      const source = code.startsWith('import') ? code : `${TYPES}${code}`;
-      const line = CAST_LINE[form] ?? source.split('\n').length;
-      for (const area of AREAS) expect(await hits(source, area)).toEqual([line]);
+      for (const area of AREAS) {
+        const source = `${typesAt(area)}${code}`;
+        expect(await hits(source, area)).toEqual([CAST_LINE[form] ?? source.split('\n').length]);
+      }
     });
   }
 
@@ -84,6 +107,35 @@ describe('local/no-brand-cast', () => {
       }
     });
   }
+
+  for (const [form, code] of Object.entries(OVERLOADS)) {
+    test(`fires on an overload of ${form} whose implementation returns no brand`, async () => {
+      const line = code.startsWith('export class') ? 3 : 2;
+      for (const area of AREAS) expect(await hits(`${typesAt(area)}${code}`, area)).toEqual([line]);
+    });
+  }
+
+  test('does not fire on an overload the implementation backs, a narrowing predicate, an optional mark or a library symbol', async () => {
+    const allowed = [
+      'export function keep(v: EntryId): EntryId;',
+      'export function keep(v: EntryId | null): EntryId | null { return v; }',
+      'export function one(v: number): number;',
+      'export function one(v: number | string): number | string { return v; }',
+      'export declare function ambient(v: number): EntryId;',
+      'export const present = (v: EntryId | undefined): v is EntryId => v !== undefined;',
+      "export function truthy(v: unknown): asserts v { if (!v) throw new Error('x'); }",
+      "export const name = 'Conta Teste' as RecordName;",
+      'export const list = {} as Iterable<string>;',
+    ].join('\n');
+    for (const area of AREAS) expect(await hits(`${typesAt(area)}${allowed}`, area)).toEqual([]);
+  });
+
+  test('names the mark, its file and the constructors in the message', async () => {
+    const [result] = await eslint.lintText(`${typesAt(AREAS[0])}${FORMS['a money brand (#492)']}\n`, { filePath: AREAS[0] });
+    const message = result.messages.find((m) => m.ruleId === RULE)?.message ?? '';
+    expect(message).toContain('the moneyText mark (src/types/money-text.ts)');
+    expect(message).toContain('formatCurrency or formatMagnitude (src/utils/currency.ts)');
+  });
 
   test('does not fire on a cast whose operand already carries the brand, or on the raw API answer', async () => {
     for (const area of AREAS) {
@@ -102,8 +154,8 @@ describe('local/no-brand-cast', () => {
   });
 
   test('does not fire in the constructors module or on casts to other types', async () => {
-    expect(await hits(`${TYPES}${FORMS['as EntryId']}`, OWNER)).toEqual([]);
-    expect(await hits(`${TYPES}${FORMS['type predicate']}`, OWNER)).toEqual([]);
+    expect(await hits(`${typesAt(OWNER)}${FORMS['as EntryId']}`, OWNER)).toEqual([]);
+    expect(await hits(`${typesAt(OWNER)}${FORMS['type predicate']}`, OWNER)).toEqual([]);
     expect(await hits("type EntryIdRead = { entry: number };\nexport const v = {} as EntryIdRead;", AREAS[0])).toEqual([]);
     expect(await hits('export const v = 1 as number;', AREAS[0])).toEqual([]);
     expect(await hits('type Plain = { id: number };\nexport const v = {} as Plain;', AREAS[0])).toEqual([]);

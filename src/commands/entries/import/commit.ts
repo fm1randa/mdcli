@@ -8,6 +8,7 @@ import { t } from '../../../lib/i18n/index.js';
 import { typeForSign } from '../type.js';
 import type { ImportDocument } from './document.js';
 import type { RunDocument } from './run-document.js';
+import { asTransfer } from './transfer.js';
 import { asRecord, nonEmptyTextOrNull, textOrNull } from '../../../lib/payload.js';
 
 /** The web app's source label for an automatic bank import. */
@@ -236,27 +237,6 @@ function bankNotes(raw: Record<string, unknown> | null, on: boolean): string | n
  */
 function linkedNotes(notes: string, on: boolean): string | null {
   return on && notes !== '' ? notes : null;
-}
-
-/**
- * The web's transfer (`v()`, mdb.js 21039-21086): tipo `t` is sent as `transferencia: true`, and
- * `contaT` names the other Account. A positive value comes in from it (`conta` is the destination)
- * and carries `valorT`; a negative one goes out to it, without `valorT`, as the web leaves it unset.
- */
-function asTransfer(entry: Record<string, unknown>, value: number, transferAccountId: number): void {
-  delete entry.tipo;
-  entry.transferencia = true;
-  entry.contaT = transferAccountId;
-  if (value > 0) {
-    entry.contaDestino = entry.conta;
-    entry.contaOrigem = transferAccountId;
-    entry.valorT = value;
-    entry.valorPrevistoT = value;
-    if (entry.confirmado === true) entry.valorEfetivoT = value;
-  } else {
-    entry.contaDestino = transferAccountId;
-    entry.contaOrigem = entry.conta;
-  }
 }
 
 function payloads(page: readonly CommitItem[], action: CommitItem['action']): Record<string, unknown>[] {

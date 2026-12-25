@@ -3,7 +3,7 @@
 // (#492). The literals are the copies main carried at f41a669 (#279).
 import { setupAuthCapture } from '../src/lib/browser-auth.js';
 import { getChromeCookieValue } from '../src/lib/browser-session/chromium.js';
-import { API_URL_PATTERN, COOKIE_DOMAIN, WEB_ORIGIN, WEB_URL, type SiteOrigin } from '../src/lib/meu-dinheiro-host.js';
+import { API_URL_PATTERN, COOKIE_DOMAIN, WEB_ORIGIN, WEB_URL, type SiteOrigin, type SiteUrl } from '../src/lib/meu-dinheiro-host.js';
 import type { SiteContext } from '../src/lib/site-context.js';
 
 declare const context: SiteContext;
@@ -39,4 +39,12 @@ export function refusesACopiedOrigin(): SiteOrigin[] {
   // @ts-expect-error src/lib/api.ts:103.
   const copied: SiteOrigin = 'https://app.meudinheiroweb.com.br';
   return [copied, WEB_ORIGIN];
+}
+
+// tsc takes a predicate at its word, so the lint is the check here: the disable is reported as unused,
+// and fails, the day local/no-brand-cast stops seeing it (JAR-047).
+export function forgesAddress(text: string): SiteUrl | null {
+  // eslint-disable-next-line local/no-brand-cast -- the forged predicate the rule must refuse.
+  const isAddress = (value: string): value is SiteUrl => value !== '';
+  return isAddress(text) ? text : null;
 }
