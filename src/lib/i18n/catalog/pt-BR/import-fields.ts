@@ -1,5 +1,15 @@
-/** Messages for the fields `--plan` and `--edit` write on a row besides its action: notes and tags. */
+/** The `--plan` format in the help, and messages for the fields `--plan` and `--edit` write besides the action. */
 export const ptBRImportFields = {
+  importPlanRequiredKey: (key: string) => `${key} (obrigatória)`,
+  importPlanNotes: (example: string, keys: string) =>
+    `\nO arquivo de --plan é um JSON com uma lista "transactions":\n  ${example}\n` +
+    'Cada item leva "id" (o prefixo que entries import list mostra) e "action". As outras chaves, por ação:\n' +
+    `${keys}\n` +
+    '"entry" vincula um lançamento e "entries" dois ou mais, nunca as duas; sem elas, conciliate usa o lançamento\n' +
+    'vinculado automaticamente. "notes" num conciliate exige a preferência de observações ou --notes-from-description.\n' +
+    'A saída de entries import list --json já é um plano: edite as ações e passe o arquivo para --plan (uma linha\n' +
+    'import sem categoria recusa o plano inteiro). Ela leva o "since" e o "search" da listagem; num plano escrito à\n' +
+    'mão, inclua "since" ao lado de "transactions" ou passe --since para carregar o mesmo extrato.',
   importEditNotesCommand: () =>
     '#   notes: <texto>   (abaixo de import ou conciliate) troca as observações da linha; vazio as apaga',
   importEditTagsCommand: () =>

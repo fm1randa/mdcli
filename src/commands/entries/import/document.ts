@@ -81,6 +81,28 @@ export interface ImportPlanItem extends Omit<ImportSelectionItem, 'entry'> {
   tags: string[] | null;
 }
 
+/** A key a plan item may carry besides `id` and `action`. */
+type PlanKey = Exclude<keyof ImportSelectionItem, 'id' | 'action'> | 'entries' | 'notes' | 'tags';
+
+/**
+ * The keys each action uses besides `id` and `action`: the run refuses an `import` without its required
+ * key, and `entry`, `entries`, `notes` and `tags` on an action that does not list them. `category`,
+ * `value`, `description` and `transferAccount` are on every row `import list --json` writes, so an
+ * action that does not list them accepts them. `entries import run --help` prints this table.
+ */
+export const PLAN_ACTION_KEYS: Record<SelectionAction, { required: readonly PlanKey[]; optional: readonly PlanKey[] }> = {
+  import: { required: ['category'], optional: ['value', 'description', 'transferAccount', 'notes', 'tags'] },
+  skip: { required: [], optional: [] },
+  reject: { required: [], optional: [] },
+  conciliate: { required: [], optional: ['entry', 'entries', 'notes'] },
+};
+
+/** Whether `action` uses `key`. */
+export function takesKey(action: SelectionAction, key: PlanKey): boolean {
+  const { required, optional } = PLAN_ACTION_KEYS[action];
+  return required.includes(key) || optional.includes(key);
+}
+
 /** The transactions contract `import list --json` writes and `import run --plan` reads. */
 interface ImportSelectionDocument {
   transactions: ImportSelectionItem[];

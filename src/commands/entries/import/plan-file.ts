@@ -4,9 +4,11 @@ import { asRecord } from '../../../lib/payload.js';
 import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger } from '../../../utils/parse.js';
 import {
+  PLAN_ACTION_KEYS,
   SELECTION_ACTIONS,
   checkSearchWindow,
   entryGroup,
+  takesKey,
   type EntryGroup,
   type ImportPlanItem,
   type PlanLink,
@@ -43,7 +45,11 @@ function present<T>(input: unknown, read: (input: Present, report: (problem: str
  * hand-written plan carries); the diagnostic keys come from `import list --json`, so its output is already a valid
  * `--plan` file. Anything else fails.
  */
-const SELECTION_KEYS = new Set(['id', 'action', 'category', 'value', 'description', 'entry', 'transferAccount', 'notes', 'tags', 'entries']);
+const SELECTION_KEYS = new Set<string>([
+  'id',
+  'action',
+  ...Object.values(PLAN_ACTION_KEYS).flatMap(({ required, optional }) => [...required, ...optional]),
+]);
 const DIAGNOSTIC_KEYS = new Set([
   'integrationId',
   'date',
@@ -175,9 +181,9 @@ function readItem(input: unknown, report: (problem: string) => void): ImportPlan
   const tags = present(row.tags, readTags, counted);
   const entries = present(row.entries, readEntries, counted);
   if (entries !== null && entry !== null) counted(t('errorPlanEntryAndEntries'));
-  if (entries !== null && action !== 'conciliate') counted(t('errorPlanEntriesOnlyConciliate'));
-  if (action !== 'conciliate' && entry !== null) counted(t('errorPlanEntryOnlyConciliate'));
-  if (action === 'import' && category === null) counted(t('errorPlanCategoryRequired'));
+  if (entries !== null && !takesKey(action, 'entries')) counted(t('errorPlanEntriesOnlyConciliate'));
+  if (entry !== null && !takesKey(action, 'entry')) counted(t('errorPlanEntryOnlyConciliate'));
+  if (category === null && PLAN_ACTION_KEYS[action].required.includes('category')) counted(t('errorPlanCategoryRequired'));
   if (problems.length > 0) return null;
   return {
     id: typeof id === 'string' ? id.trim() : null,

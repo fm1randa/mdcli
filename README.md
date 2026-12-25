@@ -491,6 +491,10 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --au
 # com o "since" da listagem que mostrou as transações e os candidatos:
 # {"since": "2026-10-01", "transactions": [{"id": "1a2b3c4d", "action": "conciliate", "entry": 12345}]}
 mdcli entries import run --account principal --plan plan.json --yes
+# Além de "id" e "action", cada ação usa estas chaves (o --help do run traz a
+# mesma lista): import: category (obrigatória), value, description,
+# transferAccount, notes, tags; conciliate: entry ou entries, notes; skip e
+# reject: nenhuma
 # Atenção: sem "since" no plano e sem --since no run, o run recarrega o extrato
 # padrão, que pode não ser o da listagem que produziu os candidatos; a janela de
 # busca fica mais estreita e um lançamento que a listagem sugeriu deixa de ser
