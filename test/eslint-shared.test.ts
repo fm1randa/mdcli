@@ -34,7 +34,21 @@ describe('the shared ESLint of the rule tests', () => {
     expect(await probe()).toEqual([]);
   });
 
-  // #413: the test above restores by hand. These run two files in one worker without isolation, as
+  // test/ and scripts/ live in the other program, the project service's.
+  test('puts back a changed test/ file too, so the next file sees the real types', async () => {
+    const floating = async (): Promise<string[]> => {
+      const [result] = await eslint.lintText("import { waitFor } from './timeouts.js';\nwaitFor(() => null);\n", { filePath: 'test/helpers.ts' });
+      return result.messages.map((m) => `${m.ruleId}:${m.line}`);
+    };
+    const real = ['@typescript-eslint/no-floating-promises:2'];
+    expect(await floating()).toEqual(real);
+    await eslint.lintText('export const waitFor = (probe: () => null): null => probe();\n', { filePath: 'test/timeouts.ts' });
+    expect(await floating()).toEqual([]);
+    await restoreFromDisk();
+    expect(await floating()).toEqual(real);
+  });
+
+  // #413: the tests above restore by hand. These run two files in one worker without isolation, as
   // test:rules does, and the second file sees what the first file's sharedEslint() left it.
   test('restores in the afterAll it registers, so a later file starts with nothing changed', async () => {
     const result = await bunTestShared('./test/probes/eslint-shared-dirty.ts', './test/probes/eslint-shared-clean.ts');

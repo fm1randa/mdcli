@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { git } from '../scripts/git.js';
@@ -23,7 +23,8 @@ async function risk(args: string[], cwd: string): Promise<{ code: number; report
 
 /** Classifies a fixture diff over the real API client and the real invoice command. */
 function invoiceRisk(name: string): Promise<{ code: number; report: RiskReport }> {
-  return withApiCheckout(['src/commands/cards-invoice-write.ts'], (cwd) => risk(['--diff', join(fixtures, `${name}.diff`)], cwd));
+  const diffFile = join(fixtures, `${name}.diff`);
+  return withApiCheckout(readFileSync(diffFile, 'utf8'), (cwd) => risk(['--diff', diffFile], cwd));
 }
 
 function writeFiles(repo: string, files: Record<string, string>): void {

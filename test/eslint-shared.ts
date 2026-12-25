@@ -46,7 +46,8 @@ export async function restoreFromDisk(): Promise<void> {
   for (const path of [...dirty]) {
     const text = onDisk(path);
     const config = await real.calculateConfigForFile(path);
-    if (text !== undefined && config !== undefined && 'parseForESLint' in parser) {
+    if (text !== undefined && config !== undefined) {
+      if (!('parseForESLint' in parser)) throw new Error('typescript-eslint has no parseForESLint; restoreFromDisk cannot reset its programs');
       parser.parseForESLint(text, Object.assign({ filePath: path }, config.languageOptions?.parserOptions));
     }
     dirty.delete(path);

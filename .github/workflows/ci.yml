@@ -48,9 +48,10 @@ jobs:
         run: scripts/verify.sh
 
   # The tests that used the most CPU overran the 20 s deadline on a loaded
-  # machine and passed everywhere else (#498). 7% of a runner's core is about
-  # what one of them gets there. Too slow for the whole suite, so this runs the
-  # heaviest files, beside `verify`, and fails on a test past the deadline.
+  # machine and passed everywhere else (#498). The quota is a share of one core
+  # at which the code before #498 failed in every measured run. Too slow for the
+  # whole suite, so this runs the heaviest files, beside `verify`, and fails on
+  # a test past the deadline.
   cpu-limited:
     name: cpu-limited (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -62,8 +63,10 @@ jobs:
           # Any rule test file pays for the typed programs when it runs first;
           # no-loose-deadline changes the most files, which its hook puts back.
           - suite: rules
+            quota: 10%
             tests: --no-isolate ./test/eslint-usage-settings.test.ts ./test/eslint-no-loose-deadline.test.ts
           - suite: gates
+            quota: 7%
             tests: ./test/private-terms.test.ts ./test/prova.test.ts ./test/risk-label.test.ts
     steps:
       - uses: actions/checkout@v7
@@ -78,7 +81,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: The heaviest tests keep their deadline on 7% of a CPU
+      - name: The heaviest tests keep their deadline on ${{ matrix.quota }} of a CPU
         run: >-
-          sudo systemd-run --scope --quiet -p CPUQuota=7% sudo -u "$USER" env PATH="$PATH"
+          sudo systemd-run --scope --quiet -p CPUQuota=${{ matrix.quota }} sudo -u "$USER" env PATH="$PATH"
           bun scripts/test-deadlines.ts bun test --parallel=1 ${{ matrix.tests }}

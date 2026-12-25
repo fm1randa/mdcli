@@ -222,7 +222,7 @@ describe('prova CLI', () => {
       const diffFile = join(dir, 'change.diff');
       writeFileSync(bodyFile, body);
       writeFileSync(diffFile, diff);
-      return await withApiCheckout(['src/commands/entries/update.ts'], async (cwd) => {
+      return await withApiCheckout(diff, async (cwd) => {
         const result = await run(['bun', script, '--body-file', bodyFile, '--diff', diffFile], { cwd });
         return { code: result.exitCode, out: result.stdout, err: result.stderr };
       });

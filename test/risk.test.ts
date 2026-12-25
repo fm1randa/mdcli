@@ -41,7 +41,7 @@ function topics(report: RiskReport): string[] {
 }
 
 async function runRisk(name: string): Promise<{ code: number; report: RiskReport }> {
-  return withApiCheckout(['src/commands/budget-write.ts'], async (cwd) => {
+  return withApiCheckout(diff(name), async (cwd) => {
     const result = await run(['bun', riskScript, '--diff', join(fixtures, `${name}.diff`)], { cwd });
     return { code: result.exitCode, report: JSON.parse(result.stdout) };
   });
@@ -287,7 +287,7 @@ describe('risk CLI', () => {
   });
 
   test('fails instead of reporting safe when the base does not resolve', async () => {
-    await withApiCheckout([], async (cwd) => {
+    await withApiCheckout(diff('budget-write-behavior'), async (cwd) => {
       const result = await run(['bun', riskScript, '--base', 'mian', '--diff', join(fixtures, 'budget-write-behavior.diff')], { cwd });
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain('mian');
