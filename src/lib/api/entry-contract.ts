@@ -9,7 +9,10 @@ export const SERIES_LINK_CONTRACT: Contract<SeriesLink> = {
   parcela: optional(nullable(text)),
 };
 
-/** GET /v1/lancamentos/:id. */
+/**
+ * GET /v1/lancamentos/:id. null is accepted where the CLI itself saves null (plastico, the effective
+ * date and values, categoria, metaEconomia): the entry comes back with what was saved.
+ */
 export const ENTRY_CONTRACT: Contract<Entry> = {
   ...SERIES_LINK_CONTRACT,
   id: either(text, number),
@@ -35,7 +38,7 @@ export const ENTRY_CONTRACT: Contract<Entry> = {
   conta: number,
   categoria: optional(nullable(number)),
   categoriaPai: optional(number),
-  plastico: optional(number),
+  plastico: optional(nullable(number)),
   observacoes: optional(text),
   ndocumento: optional(text),
   lembrete: optional(number),
@@ -51,7 +54,7 @@ export const ENTRY_CONTRACT: Contract<Entry> = {
   })),
   valorT: optional(number),
   valorPrevistoT: optional(number),
-  valorEfetivoT: optional(number),
+  valorEfetivoT: optional(nullable(number)),
   plasticoT: optional(number),
   contaT: optional(number),
   transferencia: optional(number),

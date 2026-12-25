@@ -84,6 +84,12 @@ describe('a write built from an answer in another format', () => {
     expect(first).toMatchObject({ centro: 9, observacoes: 'nova nota', valor: -250, agenda: CONTRACT_INSTALLMENT.agenda, detalhes: CONTRACT_INSTALLMENT.detalhes });
     expect(second).toMatchObject({ contaOrigem: 201, contaDestino: 204, transferencia: true });
 
+    // The nulls an update saves do not lock the entry: no plastic, nothing effective.
+    api.on('GET /v1/lancamentos/60', { ...CONTRACT_INSTALLMENT, plastico: null, valorEfetivo: null, dataEfetiva: null, metaEconomia: null, categoria: null });
+    api.on('GET /v1/lancamentos/50', { ...CONTRACT_TRANSFER, status: 'pendente', conciliado: false, valorEfetivo: null, valorEfetivoT: null, dataEfetiva: null });
+    expect((await cli('entries', 'update', '60', '-n', 'x', '--scope', 'this')).exitCode).toBe(0);
+    expect((await cli('entries', 'update', '50', '-n', 'x')).exitCode).toBe(0);
+
     // The same entry with the one field no contract names in another format still passes; a named one does not.
     api.on('GET /v1/lancamentos/60', offContract({ ...CONTRACT_INSTALLMENT, centro: '9' }));
     expect((await cli('entries', 'update', '60', '-n', 'x', '--scope', 'this')).exitCode).toBe(0);

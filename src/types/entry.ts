@@ -68,7 +68,8 @@ export interface Entry {
   conta: number;
   categoria?: number | null;
   categoriaPai?: number;
-  plastico?: number;
+  /** null: on a card without a holder plastic, as update --account saves it. */
+  plastico?: number | null;
   observacoes?: string;
   ndocumento?: string;
   lembrete?: number;
@@ -81,7 +82,8 @@ export interface Entry {
   agenda?: EntryAgenda;
   valorT?: number;
   valorPrevistoT?: number;
-  valorEfetivoT?: number;
+  /** null: a transfer with Confirmado off, as valorEfetivo. */
+  valorEfetivoT?: number | null;
   plasticoT?: number;
   contaT?: number;
   /** Other side's id on a transfer or an invoice payment. An expense or income omits the key. */
