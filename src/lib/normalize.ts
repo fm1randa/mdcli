@@ -118,10 +118,8 @@ function mapRepetition(parcela: string | null | undefined): EntryRepetition {
  * metaEconomiaOrigem.
  */
 function savingsGoalOf({ valor, metaEconomia, metaEconomiaOrigem, metaEconomiaDestino }: Decoded<ListedEntry>): number | null | UnknownValue {
-  if (
-    valor instanceof UnknownValue || metaEconomia instanceof UnknownValue ||
-    metaEconomiaOrigem instanceof UnknownValue || metaEconomiaDestino instanceof UnknownValue
-  ) return UNKNOWN;
+  // Without the value the side is unknown; an unknown goal field is truthy and is answered in its turn.
+  if (valor instanceof UnknownValue) return UNKNOWN;
   const outgoing = valor < 0;
   const own = outgoing ? metaEconomiaOrigem : metaEconomiaDestino;
   const other = outgoing ? metaEconomiaDestino : metaEconomiaOrigem;

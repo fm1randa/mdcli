@@ -51,8 +51,6 @@ describe('a write built from an answer in another format', () => {
 
   test.each([
     [{ status: 'arquivado' }, 'status: expected one of: conciliado, confirmado, nconciliado, pendente, agendado, received "arquivado"'],
-    // 60 characters with the quotes: the longest value shown whole.
-    [{ status: 'x'.repeat(58) }, 'received "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"'],
     [{ valor: '-250' }, 'valor: expected a number, received "-250"'],
     [{ dataPrevista: '10/01/2026' }, 'dataPrevista: expected a YYYY-MM-DD date, received "10/01/2026"'],
     [{ dataPrevista: undefined }, 'dataPrevista: expected a YYYY-MM-DD date, received nothing (missing field)'],
@@ -71,6 +69,16 @@ describe('a write built from an answer in another format', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain(message);
     expect(writes()).toEqual([]);
+  });
+
+  test('a received value of 60 characters, quotes included, shows whole', async () => {
+    api.on('GET /v1/lancamentos/60', offContract({ ...CONTRACT_INSTALLMENT, status: 'x'.repeat(58) }));
+
+    const result = await cli('entries', 'update', '60', '-n', 'nota', '--scope', 'this');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toMatch(/received "x{58}"/);
+    expect(result.stderr).not.toContain('...');
   });
 
   test('the whole contract passes, and a field the CLI does not model goes back untouched', async () => {
@@ -211,6 +219,16 @@ describe('a read of an answer in another format', () => {
 
     expect(JSON.parse(result.stdout)).toMatchObject({ value: -300, savingsGoalId: 'unknown', savingsGoalName: 'unknown' });
     expect(result.stderr).toContain(`${field}: expected a number, received "7"`);
+  });
+
+  test('entries show keeps the goal of its own side when only the other side is in another format', async () => {
+    api.on('GET /v1/metas/economia', SAVINGS_GOALS);
+    api.on('GET /v1/lancamentos/50', offContract({ ...CONTRACT_TRANSFER, metaEconomiaOrigem: 8, metaEconomiaDestino: '7' }));
+
+    const result = await cli('entries', 'show', '50', '--json');
+
+    expect(JSON.parse(result.stdout)).toMatchObject({ savingsGoalId: 8, savingsGoalName: 'Meta Teste' });
+    expect(result.stderr).toContain('metaEconomiaDestino: expected a number, received "7"');
   });
 
   test('entries show names a goal that is gone by its ID, and reads a zero transfer as an incoming one', async () => {
