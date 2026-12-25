@@ -92,6 +92,7 @@ describe('mutants', () => {
     );
     const result = await mutants(root);
     expect(result.stdout).toContain('accepted as equivalent: src/window.ts:3 [boundary] from > to → from >= to (the caller never sends one day)');
+    expect(result.stdout).toContain('copy each accepted line above into the PR body');
     expect(result.exitCode).toBe(0);
   });
 

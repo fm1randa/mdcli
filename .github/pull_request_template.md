@@ -34,8 +34,13 @@ Closes #n
 <!-- Obrigatório quando `bun scripts/risk.ts` classifica o PR como de risco
      (label `risco`): o que a mudança alcança, o que pode quebrar e o teste ou
      passo do `verify.sh` que prova o fato de segurança (`/blast-radius`). O
-     check `prova` reprova o PR de risco sem texto aqui. Apague a seção se o PR
-     não é de risco. -->
+     check `prova` reprova o PR de risco sem texto aqui (pelo menos três
+     palavras visíveis; `TODO` não conta). Apague a seção se o PR não é de
+     risco. -->
+
+<!-- Se o diff aceita um mutante com `// equivalent-mutant`, cole aqui cada linha
+     `accepted as equivalent` que o passo `mutants` do `verify.sh` imprime. O
+     check `prova` reprova o PR sem elas. -->
 
 ## Prova
 

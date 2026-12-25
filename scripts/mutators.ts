@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import type { DiffFile } from './behavior-change.js';
 
 // The mutations scripts/mutants.ts applies, and the text edits that carry them
 // (#493). Each one is a form a manual sweep already found alive on main (#399,
@@ -181,7 +182,7 @@ const DIRECTIVE = /^\s*\/\/\s*equivalent-mutant\b(.*)$/;
 const DIRECTIVE_BODY = /^\s+(\w+)\s+--\s+(\S.*)$/;
 const COMMENT_LINE = /^\s*\/\//;
 
-export interface Accepted {
+interface Accepted {
   mutant: Mutant;
   reason: string;
 }
@@ -214,4 +215,51 @@ export function readAccepted(text: string, mutants: readonly Mutant[]): { open: 
     accepted: [...reasons].map(([mutant, reason]) => ({ mutant, reason })),
     problems,
   };
+}
+
+const MUTATED = /^(?:src\/.+(?<!\.d)\.ts|eslint-rules\/.+\.js)$/;
+
+export interface ChangedMutants {
+  open: Mutant[];
+  /** Each mutant a comment accepts, as `<path>:<line> [<mutator>] <change> (<reason>)`. */
+  accepted: string[];
+  problems: string[];
+}
+
+export const show = (mutant: Mutant): string => `${mutant.path}:${mutant.line} [${mutant.mutator}] ${mutant.change}`;
+
+/**
+ * The mutants on the src/ and eslint-rules/ lines the diff adds. `read` answers
+ * the file at the head, or undefined when the head does not have it.
+ */
+export async function mutantsOfDiff(
+  files: readonly DiffFile[],
+  read: (path: string) => string | undefined | Promise<string | undefined>
+): Promise<ChangedMutants> {
+  const changed: ChangedMutants = { open: [], accepted: [], problems: [] };
+  for (const { path, hunks } of files) {
+    const text = MUTATED.test(path) ? await read(path) : undefined;
+    if (text === undefined) continue;
+    const added = new Set(hunks.flat().flatMap(({ kind, line }) => (kind === 'add' ? [line] : [])));
+    const { open, accepted, problems } = readAccepted(text, findMutants(path, text));
+    changed.problems.push(...problems.map((problem) => `${path} ${problem}`));
+    changed.open.push(...open.filter((mutant) => added.has(mutant.line)));
+    changed.accepted.push(...accepted.filter(({ mutant }) => added.has(mutant.line)).map(({ mutant, reason }) => `${show(mutant)} (${reason})`));
+  }
+  return changed;
+}
+
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+
+/** The entry without its line number: a merge into the branch moves it after the author copied the list. */
+const listed = (text: string): string => oneLine(text.replaceAll(/:\d+(?= \[\w+\] )/g, ''));
+
+/** The accepted mutants the PR body does not show, one body line for each (JAR-050). */
+export function unlistedMutants(body: string, accepted: readonly string[]): string[] {
+  const lines = body.replace(HTML_COMMENT, '').split('\n').map(listed);
+  return accepted.filter((entry) => {
+    const at = lines.findIndex((line) => line.includes(listed(entry)));
+    if (at !== -1) lines.splice(at, 1);
+    return at === -1;
+  });
 }

@@ -8,24 +8,42 @@ import { leafCommands } from './command-tree.js';
 // JAR-032: `auth doctor` shipped with no test at all. Every registered
 // subcommand must be run through the real CLI by some test: a call to one of
 // RUNNERS whose first argument is an array that spells the whole command path
-// first. `--help` prints the usage and never runs the command, so it does not
-// count.
+// first, inside a test that runs. `--help` prints the usage and never runs the
+// command, so it does not count.
 const RUNNERS = new Set(['runCli', 'runCliInTerminal', 'cli']);
 
-/** The leading words of the command line each runner call in `source` passes. */
+/** The test or describe a call declares, and whether it is a form that always runs: a plain call or `.each(rows)(...)`. */
+function declaration(call: ts.CallExpression): { name: string; runs: boolean } | undefined {
+  const callee = call.expression;
+  const each = ts.isCallExpression(callee) && ts.isPropertyAccessExpression(callee.expression) && callee.expression.name.text === 'each';
+  const runner = each ? callee.expression.expression : callee;
+  let root: ts.Node = runner;
+  while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root) || ts.isCallExpression(root)) root = root.expression;
+  if (!ts.isIdentifier(root) || !['test', 'it', 'describe'].includes(root.text)) return undefined;
+  return { name: root.text, runs: runner === root };
+}
+
+/**
+ * The leading words of the command line each runner call in `source` passes,
+ * inside a test that runs (JAR-049): a call in a helper no test calls, or in a
+ * `test.skip` or `describe.skip`, runs nothing.
+ */
 function commandLines(source: string): string[][] {
   const lines: string[][] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && RUNNERS.has(node.expression.text)) {
+  const visit = (node: ts.Node, inTest: boolean): void => {
+    const declared = ts.isCallExpression(node) ? declaration(node) : undefined;
+    if (declared?.runs === false) return;
+    const active = inTest || (declared !== undefined && declared.name !== 'describe');
+    if (active && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && RUNNERS.has(node.expression.text)) {
       const [args] = node.arguments;
       if (args !== undefined && ts.isArrayLiteralExpression(args)) {
         const words = args.elements.map((element) => (ts.isStringLiteralLike(element) ? element.text : ''));
         if (!words.includes('--help') && !words.includes('-h')) lines.push(words);
       }
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, active));
   };
-  visit(ts.createSourceFile('test.ts', source, ts.ScriptTarget.Latest));
+  visit(ts.createSourceFile('test.ts', source, ts.ScriptTarget.Latest), false);
   return lines;
 }
 
@@ -39,15 +57,28 @@ function untested(paths: readonly string[][], sources: readonly string[]): strin
 const PATHS = leafCommands(await buildProgram()).map(({ path }) => path);
 
 describe('subcommand test coverage', () => {
-  test('counts only a CLI call that spells the command and runs it', () => {
+  test('counts only a CLI call that spells the command and runs it, inside a test that runs', () => {
     const doctor = [['auth', 'doctor']];
-    expect(untested(doctor, ["await runCli(['auth', 'doctor', '--json'], { home, api });"])).toEqual([]);
-    expect(untested(doctor, ["await cli(['auth', 'doctor']);"])).toEqual([]);
+    const inTest = (body: string): string => `test('x', async () => { ${body} });`;
+    const call = "await runCli(['auth', 'doctor', '--json'], { home, api });";
     for (const source of [
-      "await runCli(['auth', 'status'], { home, api });",
-      "await runCli(['auth', 'doctor', '--help'], { home, api });",
-      "// await runCli(['auth', 'doctor'], { home, api });",
-      "const path = ['auth', 'doctor'];",
+      inTest(call),
+      inTest("await cli(['auth', 'doctor']);"),
+      `describe('d', () => { it.each([1])('x', async () => { ${call} }); });`,
+    ]) {
+      expect(untested(doctor, [source])).toEqual([]);
+    }
+    for (const source of [
+      inTest("await runCli(['auth', 'status'], { home, api });"),
+      inTest("await runCli(['auth', 'doctor', '--help'], { home, api });"),
+      inTest("/* await runCli(['auth', 'doctor'], { home, api }); */"),
+      inTest("const path = ['auth', 'doctor'];"),
+      `async function never() { ${call} }`,
+      `describe('d', async () => { ${call} });`,
+      `test.skip('x', async () => { ${call} });`,
+      `test.skipIf(true)('x', async () => { ${call} });`,
+      `test.skip.each([1])('x', async () => { ${call} });`,
+      `describe.skip('d', () => { ${inTest(call)} });`,
     ]) {
       expect(untested(doctor, [source])).toEqual(['auth doctor']);
     }

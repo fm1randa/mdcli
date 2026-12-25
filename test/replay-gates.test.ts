@@ -131,6 +131,22 @@ describe('replayGates', () => {
 });
 
 describe('replay-gates CLI', () => {
+  test('names the accepted mutant a merged body does not list (JAR-050)', async () => {
+    await withRepo(async (root) => {
+      const code = '// equivalent-mutant boundary -- same max\nexport const max = (a, b) => (a > b ? a : b);\n';
+      const entry = (path: string): string => `${path}:2 [boundary] a > b → a >= b (same max)`;
+      const blast = '## Raio de impacto\n\nSó a regra nova.';
+      await commit(root, `chore: hide a mutant\n\n${blast}`, { 'eslint-rules/x.js': code });
+      await commit(root, `chore: list a mutant\n\n${blast}\n\n- ${entry('eslint-rules/y.js')}`, { 'eslint-rules/y.js': code });
+      const { stdout } = await run(['bun', script, '--commits', '2', '--gate', 'prova', '--rev', 'HEAD'], { cwd: root });
+      const verdicts = stdout.split('\n').filter((line) => line.startsWith('  prova: '));
+      expect(verdicts).toEqual([
+        '  prova: FIRED (required: the body fills what the diff needs)',
+        `  prova: FIRED (required and missing the accepted mutant ${entry('eslint-rules/x.js')})`,
+      ]);
+    });
+  });
+
   test('lists firings and skips for the chosen gate without writing to the repository', async () => {
     await withRepo(async (root, shas) => {
       const before = await git(['status', '--porcelain'], root);

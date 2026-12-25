@@ -22,6 +22,10 @@
   "no-host-literal": {
     "test/**": "Tests pin the host as a literal to prove the owner's URLs, headers and cookie domain; deriving the expected value from the owner would hide a host change."
   },
+  "no-inactive-test": {
+    "src/**": "The rule guards how a test is declared; src/ declares no tests.",
+    "scripts/**": "The rule guards how a test is declared; scripts/ declares no tests."
+  },
   "no-literal-since": {
     "src/**": "The rule guards fixed dates written in tests; commands read the --since value the user passed.",
     "scripts/**": "The rule guards fixed --since dates written in tests; scripts/ passes no --since."
