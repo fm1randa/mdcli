@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { restoreFromDisk, sharedEslint } from './eslint-shared.js';
+import { restoreFromDisk, warmEslint } from './eslint-shared.js';
 import { run, type RunResult } from './run.js';
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const ROOT = join(import.meta.dir, '..');
 
 // A snippet whose verdict depends on the types of src/types/index.ts: while
@@ -52,7 +52,7 @@ describe('the shared ESLint of the rule tests', () => {
     const files = readdirSync(import.meta.dir).filter((name) => /^eslint-.*\.test\.ts$/.test(name));
     const unshared = files.filter((name) => {
       const text = readFileSync(join(import.meta.dir, name), 'utf8');
-      return !/^const eslint = sharedEslint\(\);$/m.test(text) || /new ESLint\(/.test(text);
+      return !/^const eslint = await warmEslint\(\);$/m.test(text) || /new ESLint\(/.test(text);
     });
     expect(files.length).toBeGreaterThan(1);
     expect(unshared).toEqual([]);

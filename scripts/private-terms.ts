@@ -1,4 +1,4 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac, hash as digest } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -52,7 +52,8 @@ const NORMALIZED_HASH_CACHE = new Map<string, string>();
 function hashNormalized(normalized: string): string {
   const cached = NORMALIZED_HASH_CACHE.get(normalized);
   if (cached !== undefined) return cached;
-  const hash = createHash('sha256').update(normalized).digest('hex');
+  // One-shot: a Hash object per n-gram was most of the whole-tree scan's CPU (#498).
+  const hash = digest('sha256', normalized, 'hex');
   NORMALIZED_HASH_CACHE.set(normalized, hash);
   return hash;
 }

@@ -1,16 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const RULE = 'local/no-hand-argv';
 const AREAS = ['scripts/risk.ts', 'src/lib/normalize.ts', 'test/helpers.ts', 'bin/cli.ts'];
-
-// Typed linting builds each area's program on its first lintText call, which
-// takes longer than a test's timeout: build them before the tests run.
-for (const area of AREAS) await eslint.lintText('export const answer = 42;\n', { filePath: area });
 
 async function hits(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(`${code}\n`, { filePath });

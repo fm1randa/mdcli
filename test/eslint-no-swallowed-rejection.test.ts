@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const ROOT = join(import.meta.dir, '..');
 const RULE = 'local/no-swallowed-rejection';
 

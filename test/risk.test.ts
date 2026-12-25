@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { git } from '../scripts/git.js';
 import { classifyRisk, type RiskReport } from '../scripts/risk.js';
+import { withApiCheckout } from './api-checkout.js';
 import { commitAll } from './git-repo.js';
 import { run } from './run.js';
 
@@ -40,8 +41,10 @@ function topics(report: RiskReport): string[] {
 }
 
 async function runRisk(name: string): Promise<{ code: number; report: RiskReport }> {
-  const result = await run(['bun', join(root, 'scripts', 'risk.ts'), '--diff', join(fixtures, `${name}.diff`)]);
-  return { code: result.exitCode, report: JSON.parse(result.stdout) };
+  return withApiCheckout(['src/commands/budget-write.ts'], async (cwd) => {
+    const result = await run(['bun', riskScript, '--diff', join(fixtures, `${name}.diff`)], { cwd });
+    return { code: result.exitCode, report: JSON.parse(result.stdout) };
+  });
 }
 
 describe('classifyRisk', () => {
@@ -284,9 +287,11 @@ describe('risk CLI', () => {
   });
 
   test('fails instead of reporting safe when the base does not resolve', async () => {
-    const result = await run(['bun', riskScript, '--base', 'mian', '--diff', join(fixtures, 'budget-write-behavior.diff')]);
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('mian');
+    await withApiCheckout([], async (cwd) => {
+      const result = await run(['bun', riskScript, '--base', 'mian', '--diff', join(fixtures, 'budget-write-behavior.diff')], { cwd });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain('mian');
+    });
   });
 
   test('classifies a --diff run without origin/main and warns', async () => {

@@ -2,17 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import type { AST } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints snippets with the repo's real eslint.config.js. The paths must be
 // existing files: typed linting (projectService) rejects files outside the
 // TS project, and lintText lints the given text instead of the file on disk.
-const eslint = sharedEslint();
-
-// Typed linting builds the TypeScript program on the first lintText call, which
-// under the parallel test run takes longer than a single test's timeout. Warm it
-// up before the tests so the cold start is not charged to the first one.
-await eslint.lintText('export const answer = 42;\n', { filePath: 'src/lib/normalize.ts' });
+const eslint = await warmEslint();
 
 const COMMAND = 'src/commands/cards.ts';
 const ALIASES = 'src/lib/aliases.ts';

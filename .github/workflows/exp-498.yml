@@ -1,0 +1,25 @@
+name: exp-498
+on:
+  push:
+    branches: [chef/jar-011-flakes]
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [before, after]
+        suite: [rules, unit]
+        quota: ['50%', '100%']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: package.json }
+      - run: |
+          cp scripts/test-deadlines.ts /tmp/td.ts
+          if [ "${{ matrix.tree }}" = before ]; then git checkout -q origin/main; cp /tmp/td.ts scripts/test-deadlines.ts; fi
+          bun install --frozen-lockfile
+          nproc; lscpu | grep 'Model name'
+          time sudo systemd-run --scope -q -p CPUQuota=${{ matrix.quota }} sudo -u "$USER" env PATH="$PATH" MDCLI_REQUIRE_PRIVATE_TERMS_KEY=0 bun scripts/test-deadlines.ts bun run test:${{ matrix.suite }}

@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 import local from '../eslint-rules/index.js';
 import { git, revisionExists } from '../scripts/git.js';
 import { commitAll } from './git-repo.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 import { defined } from './defined.js';
 
 // Every local rule must prove two things in CI: it catches the code that
@@ -23,7 +23,7 @@ const RULE_AREAS = {
   'scripts/**': 'scripts/risk.ts',
 } as const;
 
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const linter = new Linter();
 const rules = Object.keys(local.rules).sort();
 

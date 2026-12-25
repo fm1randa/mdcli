@@ -12,7 +12,7 @@ import { TEST_TIMEOUT_MS } from './timeouts.js';
 // The shared program keeps the text of the last lintText for each path. A test
 // that lints a snippet over a real file (src/types/index.ts, say) would change
 // the types every later file sees, and a "does not fire" test could then pass
-// for free. Each file therefore calls sharedEslint(), whose afterAll lints every
+// for free. Each file therefore calls warmEslint(), whose afterAll lints every
 // path the file changed back to its text on disk: the next file starts from the
 // same state a fresh `new ESLint` of its own would give it.
 //
@@ -44,6 +44,29 @@ export async function restoreFromDisk(): Promise<void> {
   }
 }
 
+// Typed linting builds one TypeScript program for src/ and bin/ (tsconfig.src.json)
+// and another for test/ and scripts/ (tsconfig.json), each on the first lintText
+// of a file in it, for about 20 s of CPU. bun orders the files as it likes, so
+// that bill landed in whichever test came first and broke its deadline on a
+// loaded machine (#498).
+const PROGRAM_SAMPLES = ['src/types/index.ts', 'test/timeouts.ts'] as const;
+let warm: Promise<void> | undefined;
+
+async function buildPrograms(): Promise<void> {
+  // The text on disk, so the warm-up leaves nothing to restore.
+  for (const path of PROGRAM_SAMPLES) await real.lintText(readFileSync(join(ROOT, path), 'utf8'), { filePath: path });
+}
+
+/**
+ * The shared ESLint with both programs built. Every rule test file awaits it
+ * at its top level, where bun applies no test or hook deadline.
+ */
+export async function warmEslint(): Promise<SharedEslint> {
+  await (warm ??= buildPrograms());
+  return sharedEslint();
+}
+
+/** The shared ESLint without the programs; only test/probes/ uses it, to keep a child run cheap. */
 export function sharedEslint(): SharedEslint {
   // Without isolation test/setup.ts runs once, and bun 1.4.2 keeps its
   // setDefaultTimeout only for the first file: the next ones would get bun's

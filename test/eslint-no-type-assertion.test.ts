@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
-import { sharedEslint } from './eslint-shared.js';
+import { warmEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
 // TS project, since lintText lints the given text in place of the file.
 const ROOT = `${import.meta.dir}/..`;
-const eslint = sharedEslint();
+const eslint = await warmEslint();
 const RULE = 'local/no-type-assertion';
 const AREAS = ['src/lib/normalize.ts', 'bin/cli.ts'];
-for (const area of AREAS) await eslint.lintText('export const answer = 42;\n', { filePath: area });
 
 async function lines(code: string, filePath: string): Promise<number[]> {
   const [result] = await eslint.lintText(code, { filePath });

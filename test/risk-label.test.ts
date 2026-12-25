@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { planLabelAction } from '../scripts/risk-label.js';
+import { withApiCheckout } from './api-checkout.js';
 import { run } from './run.js';
 
 const root = join(import.meta.dir, '..');
@@ -40,8 +41,10 @@ async function runLabel(report: string, labels: string[]): Promise<{ action: str
 }
 
 async function riskReport(name: string): Promise<string> {
-  const result = await run(['bun', join(root, 'scripts', 'risk.ts'), '--diff', join(fixtures, `${name}.diff`)]);
-  return result.stdout;
+  return withApiCheckout([], async (cwd) => {
+    const result = await run(['bun', join(root, 'scripts', 'risk.ts'), '--diff', join(fixtures, `${name}.diff`)], { cwd });
+    return result.stdout;
+  });
 }
 
 describe('planLabelAction', () => {
