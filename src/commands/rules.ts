@@ -7,6 +7,7 @@ import { loadRules } from '../lib/rules.js';
 import { newTable } from '../utils/table.js';
 import { cell, listCell, truncate } from '../utils/text.js';
 import { formatType } from './entries/format.js';
+import { UnknownValue, type Decoded } from '../lib/unknown-value.js';
 import type { NormalizedRule } from '../types/index.js';
 import { collectKeyword, updateRuleAction } from './rules-update.js';
 
@@ -14,12 +15,13 @@ const DESCRIPTION_WIDTH = 20;
 const COL_WIDTHS = [6, DESCRIPTION_WIDTH, 15, 22, 22, 32, 14, 8];
 
 /** A registry name, or its ID when the name is unknown (e.g. a deleted account). */
-function named(id: number | null, name: string | null): string | null {
+function named(id: number | null | UnknownValue, name: string | null | UnknownValue): string | null {
+  if (id instanceof UnknownValue || name instanceof UnknownValue) return t('statusUnknown');
   return id === null ? null : name ?? String(id);
 }
 
 /** The account, `origin → destination` for a transfer, and the plastic of a card rule. */
-function accountCell(rule: NormalizedRule): string | null {
+function accountCell(rule: Decoded<NormalizedRule>): string | null {
   const account = named(rule.accountId, rule.accountName);
   const destination = named(rule.destinationAccountId, rule.destinationAccountName);
   const plastic = named(rule.plasticId, rule.plasticName);
@@ -47,14 +49,14 @@ async function listAction(options: { json?: boolean }): Promise<void> {
 
   for (const rule of rules) {
     table.push([
-      rule.id,
-      truncate(rule.description, DESCRIPTION_WIDTH),
-      formatType(rule.type),
+      cell(rule.id),
+      cell(rule.description, (description) => truncate(description, DESCRIPTION_WIDTH)),
+      cell(rule.type, formatType),
       listCell(rule.keywords),
       cell(named(rule.categoryId, rule.categoryName)),
       cell(accountCell(rule)),
       listCell(rule.tagNames),
-      rule.active ? chalk.green('✓') : chalk.gray('✗'),
+      cell(rule.active, (active) => (active ? chalk.green('✓') : chalk.gray('✗'))),
     ]);
   }
 

@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 48eaacb (base: 48eaacb702e127e31309e5fccb490ab657200c57; readme-blob: 1150ddcfe11b09399c3fc5a91b47e70173add32f); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 42d17b1 (base: 42d17b1cc6c242c21df57bd0aac527520b41dad5; readme-blob: 3ce17eac7857172eea9eb9f3d2dea9501a35b2a2); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -316,6 +316,11 @@ mdcli entries list --account principal --keywords "mercado"
 # Every field of one entry; --json is the list shape, --raw the API answer
 mdcli entries show 12345
 mdcli entries show 12345 --raw
+
+# An entry, a rule or an invoice the API sends in an unexpected format does not become a
+# wrong write: entries update/delete, rules update and cards invoice close/reopen stop
+# before saving and name the field, what was expected and what came. In entries show and
+# rules list the field shows as Unknown ("unknown" in --json), with a warning on stderr.
 
 # Income vs. expenses by category for the current month (transfers left out)
 mdcli entries summary --account principal,conta

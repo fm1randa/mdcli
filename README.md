@@ -313,6 +313,11 @@ mdcli entries list --account principal --keywords "mercado"
 mdcli entries show 12345
 mdcli entries show 12345 --raw
 
+# Um lançamento, uma regra ou uma fatura que a API mandar em formato inesperado não vira
+# gravação errada: entries update/delete, rules update e cards invoice close/reopen param
+# antes de gravar e dizem o campo, o esperado e o recebido. Em entries show e rules list
+# o campo aparece como Desconhecido ("unknown" no --json), com um aviso no stderr.
+
 # Receitas x despesas por categoria no mês atual (transferências ficam de fora)
 mdcli entries summary --account principal,conta
 

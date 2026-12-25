@@ -110,7 +110,7 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Shared auth + fetch + 401-retry + error handling for GET/POST/PUT/DELETE. */
 export async function request<T>(method: HttpMethod, endpoint: string, body?: unknown): Promise<T> {
-  // eslint-disable-next-line local/no-type-assertion -- the API client is the one typed boundary: T is the endpoint's documented response type, named once per endpoint in src/lib/api/**; validating every body is outside #390.
+  // eslint-disable-next-line local/no-type-assertion -- the API client is the one typed boundary: T is the endpoint's documented response type, named once per endpoint in src/lib/api/**; an endpoint with a contract (src/lib/api/contract.ts, #497) asks for unknown and decodes it.
   return (await send(method, endpoint, body)) as T;
 }
 

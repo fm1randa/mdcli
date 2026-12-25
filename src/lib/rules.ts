@@ -1,5 +1,6 @@
 import { fetchAccounts, fetchCategories, fetchPlastics, fetchRules, fetchTags } from './api.js';
 import { t } from './i18n/index.js';
+import { UNKNOWN, UnknownValue, whenKnown, type Decoded } from './unknown-value.js';
 import type { CardPlastic, NormalizedRule, Rule } from '../types/index.js';
 
 const RULE_TYPES = { d: 'expense', r: 'income', t: 'transfer' } as const;
@@ -11,13 +12,14 @@ const RULE_TYPES = { d: 'expense', r: 'income', t: 'transfer' } as const;
  */
 const TAB_ORDER = ['d', 'r', 't', 'inactive'] as const;
 
-function tabOf(rule: Rule): (typeof TAB_ORDER)[number] {
-  return rule.status ? rule.tipoLancamento : 'inactive';
+/** The place of the rule's tab; a rule whose status or type is unknown goes after every tab. */
+function tabOrder({ status, tipoLancamento }: Decoded<Rule>): number {
+  const tab = whenKnown(status, (active) => (active ? tipoLancamento : 'inactive'));
+  return tab instanceof UnknownValue ? TAB_ORDER.length : TAB_ORDER.indexOf(tab);
 }
 
-function compareRules(a: Rule, b: Rule): number {
-  const byTab = TAB_ORDER.indexOf(tabOf(a)) - TAB_ORDER.indexOf(tabOf(b));
-  return byTab !== 0 ? byTab : a.descricao.localeCompare(b.descricao);
+function compareRules(a: Decoded<Rule>, b: Decoded<Rule>): number {
+  return tabOrder(a) - tabOrder(b) || String(a.descricao).localeCompare(String(b.descricao));
 }
 
 /** The web edit form refuses a nome of 1000 characters or more (validarKeywords, mdb.js). */
@@ -69,11 +71,14 @@ interface RuleNames {
   plastics: Map<number, string>;
 }
 
-function nameOf(map: Map<number, string>, id: number | null): string | null {
-  return id === null ? null : map.get(id) ?? null;
+function nameOf(map: Map<number, string>, id: number | null | UnknownValue): string | null | UnknownValue {
+  return whenKnown(id, (known) => (known === null ? null : map.get(known) ?? null));
 }
 
-function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
+function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule;
+function normalizeRule(rule: Decoded<Rule>, names: RuleNames): Decoded<NormalizedRule>;
+function normalizeRule(rule: Decoded<Rule>, names: RuleNames): Decoded<NormalizedRule> {
+  const { nome, descricao } = rule;
   const categoryId = rule.categoria;
   const accountId = rule.conta;
   const destinationAccountId = rule.contaDestino ?? null;
@@ -81,9 +86,9 @@ function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
   const tagIds = rule.tags;
   return {
     id: rule.id,
-    description: rule.descricao,
-    keywords: keywordsOf(rule),
-    type: RULE_TYPES[rule.tipoLancamento],
+    description: descricao,
+    keywords: nome instanceof UnknownValue || descricao instanceof UnknownValue ? UNKNOWN : keywordsOf({ nome, descricao }),
+    type: whenKnown(rule.tipoLancamento, (type) => RULE_TYPES[type]),
     active: rule.status,
     importDescription: rule.descricaoImportacao,
     categoryId,
@@ -95,17 +100,17 @@ function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule {
     plasticId,
     plasticName: nameOf(names.plastics, plasticId),
     tagIds,
-    tagNames: tagIds.map((id) => names.tags.get(id) ?? String(id)),
+    tagNames: whenKnown(tagIds, (ids) => ids.map((id) => names.tags.get(id) ?? String(id))),
   };
 }
 
 /** The names of the categories, accounts, plastics and tags in `rules`, reading only the registries they use. */
-async function loadRuleNames(rules: Rule[]): Promise<RuleNames> {
+async function loadRuleNames(rules: Decoded<Rule>[]): Promise<RuleNames> {
   const [accounts, categories, tags, plastics] = await Promise.all([
     fetchAccounts(),
     fetchCategories(),
-    rules.some((rule) => rule.tags.length > 0) ? fetchTags() : Promise.resolve([]),
-    rules.some((rule) => rule.plastico != null) ? fetchPlastics() : Promise.resolve([]),
+    rules.some((rule) => !(rule.tags instanceof UnknownValue) && rule.tags.length > 0) ? fetchTags() : Promise.resolve([]),
+    rules.some((rule) => typeof rule.plastico === 'number') ? fetchPlastics() : Promise.resolve([]),
   ]);
   return {
     accounts: new Map(accounts.items.map((a) => [a.id, a.nome])),
@@ -116,8 +121,8 @@ async function loadRuleNames(rules: Rule[]): Promise<RuleNames> {
 }
 
 /** Every fill rule in the web app's order, with its category, accounts, plastic and tags named. */
-export async function loadRules(): Promise<NormalizedRule[]> {
-  const rules = (await fetchRules()).slice().sort(compareRules);
+export async function loadRules(): Promise<Decoded<NormalizedRule>[]> {
+  const rules = (await fetchRules()).sort(compareRules);
   const names = await loadRuleNames(rules);
   return rules.map((rule) => normalizeRule(rule, names));
 }

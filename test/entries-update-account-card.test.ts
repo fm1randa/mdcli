@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mutations, runCli, type MockApi, type TestHome } from './helpers.js';
+import { mutations, offContract, runCli, type MockApi, type TestHome } from './helpers.js';
 import { ACCOUNTS_RESPONSE, CHECKING_ACCOUNT } from './fixtures.js';
 import { BASE_CARD, CARD_PURCHASE, CONFIRMED_ENTRY, FIXED_OCCURRENCE, putBody as sentPut, startUpdateAccountApi } from './update-account-harness.js';
 import { serveEntry } from './entry-routes.js';
@@ -294,10 +294,22 @@ describe('entries update --account to or from a credit card', () => {
     const offCard = putBody();
     expect(offCard).toMatchObject({ conta: 201, plastico: 32 });
 
-    api.on('GET /v1/lancamentos/90', { ...CARD_PURCHASE, ...offCard, status: 'pendente' });
+    // The PUT sends a boolean transferencia; the GET of an expense omits the key (#300).
+    const { transferencia: _sent, ...stored } = offCard;
+    api.on('GET /v1/lancamentos/90', { ...CARD_PURCHASE, ...stored, status: 'pendente' });
     const back = await runCli(['entries', 'update', '90', '-a', '205'], { home, api });
 
     expect(back.exitCode).toBe(0);
     expect(mutations(api).filter((r) => r.method === 'PUT').at(-1)?.body).toMatchObject({ conta: 205, plastico: 32 });
+  });
+
+  test('a purchase whose plastic is not a number does not move', async () => {
+    api.on('GET /v1/lancamentos/90', offContract({ ...CARD_PURCHASE, conta: 205, plastico: '32' }));
+
+    const result = await runCli(['entries', 'update', '90', '-a', '202'], { home, api });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('plastico: expected a number, received "32"');
+    expect(mutations(api)).toHaveLength(0);
   });
 });
