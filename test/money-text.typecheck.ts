@@ -1,6 +1,7 @@
 // Checked by `bun run typecheck`, never run: each @ts-expect-error fails tsc as "unused" the day a
 // message that shows money takes any string again (#492).
 import { t } from '../src/lib/i18n/index.js';
+import type { MoneyText } from '../src/types/index.js';
 import { BRL_SYMBOL, formatCurrency, formatMagnitude } from '../src/utils/currency.js';
 
 declare const total: number;
@@ -36,4 +37,12 @@ export function refusesMoneyFormattedElsewhere(): string[] {
 
 export function acceptsTheOwner(): string[] {
   return [t('importStatementSummary', '-', '-', '-'), t('entriesListHeader', 1, formatCurrency(total, BRL_SYMBOL)), t('entriesListHeader', 1, formatMagnitude(total, BRL_SYMBOL))];
+}
+
+// tsc takes a predicate at its word, so the lint is the check here: the disable is reported as unused,
+// and fails, the day local/no-brand-cast stops seeing it (JAR-047).
+export function forgesMoney(text: string): MoneyText | null {
+  // eslint-disable-next-line local/no-brand-cast -- the forged predicate the rule must refuse.
+  const isMoney = (value: string): value is MoneyText => value !== '';
+  return isMoney(text) ? text : null;
 }

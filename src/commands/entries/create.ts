@@ -15,7 +15,7 @@ import { resolveCardDueDate } from './card-invoice.js';
 import { cardEntryLookup } from './card-entries.js';
 import { resolveCreatedEntryId, scheduledEntryLookup, type ResolvedCreateEntry } from './entry-id.js';
 import { signForType } from './type.js';
-import { cardPaymentFields, checkCardPaymentCategory, defaultTransferCategory, resolveTransferDestination } from './create-transfer.js';
+import { checkCardPaymentCategory, defaultTransferCategory, resolveTransferDestination, transferFields } from './create-transfer.js';
 import { intervalLabel, parseSchedule, type Schedule, type ScheduleOptions } from './schedule.js';
 import { parseAmount } from '../../utils/parse.js';
 import { buildEntryStatus, statusRequest, type EntryStatusFlags } from './status.js';
@@ -151,11 +151,11 @@ export async function createAction(options: CreateOptions): Promise<void> {
     ? await resolveTransferDestination(account, options.toAccount ?? '')
     : null;
   const destinationId = destination?.id ?? null;
-  const paidCard = destination !== null && isCreditCard(destination) ? destination : null;
-  if (paidCard !== null && entryFields.dataCompetencia !== undefined) {
+  const paysCard = destination !== null && isCreditCard(destination);
+  if (paysCard && entryFields.dataCompetencia !== undefined) {
     exitWithError(t('errorAccrualDateOnCard'));
   }
-  if (paidCard !== null && category !== null) checkCardPaymentCategory(category);
+  if (paysCard && category !== null) checkCardPaymentCategory(category);
   if (destination !== null && categoryId === null) {
     categoryId = await defaultTransferCategory(destination);
   }
@@ -191,10 +191,9 @@ export async function createAction(options: CreateOptions): Promise<void> {
     ...(schedule && { agenda: schedule.agenda }),
     ...(schedule?.parcelas && { parcelas: schedule.parcelas }),
     '#': null,
-    // A transfer names both accounts and no conta, as the web app sends it.
-    ...(destinationId === null
-      ? { conta: accountId.toString() }
-      : { contaOrigem: accountId, contaDestino: destinationId }),
+    ...(destination === null
+      ? { conta: accountId.toString(), transferencia: false }
+      : await transferFields({ origin: account, destination, total, effective: hasEffective, date: dateStr, agenda: schedule?.agenda })),
     inicio: monthStart,
     fim: monthEnd,
     i: 'm',
@@ -206,21 +205,13 @@ export async function createAction(options: CreateOptions): Promise<void> {
     ...savingsGoalLink,
     observacoes: options.notes ?? '',
     tags: tagIds,
-    transferencia: destinationId !== null,
     conciliado,
     dataEfetiva: hasEffective ? dateStr : null,
     ...entryFields,
     ...(isCardAccount && { dataCompetencia: dateStr }),
-    ...(paidCard && (await cardPaymentFields(paidCard, dateStr, schedule?.agenda))),
     dataPrevista: cardDueDate ?? dateStr,
     valorEfetivo: hasEffective ? effectiveValue : null,
     valorPrevisto: total,
-    // The destination half of a same-currency transfer mirrors the origin.
-    ...(destinationId !== null && {
-      valorT: Math.abs(total),
-      valorPrevistoT: Math.abs(total),
-      valorEfetivoT: hasEffective ? Math.abs(total) : null,
-    }),
   };
 
   if (options.dryRun) {

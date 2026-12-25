@@ -4,6 +4,7 @@ import { getChromeCookieValue, getChromeProfilePath, getEdgeProfilePath } from '
 import { getFirefoxProfilePath } from './firefox.js';
 import { extractUidFromJwt, fetchPublicApiKey } from './jwt.js';
 import { readUnlessGone } from './page-read.js';
+import { hasLoginConfig, readLoginConfig, readRememberedUid, trapLoginConfig } from './page-scripts.js';
 import { cleanupTempDir, copyProfileToTemp } from './profile-copy.js';
 import { setupAuthCapture } from '../browser-auth.js';
 import { COOKIE_DOMAIN, WEB_URL } from '../meu-dinheiro-host.js';
@@ -19,17 +20,6 @@ export {
 } from './chromium.js';
 export { getFirefoxProfilePath, parseFirefoxInstallDefaults } from './firefox.js';
 
-
-interface LoginConfigRaw {
-  mdApiKey?: string;
-  mdauthtoken?: string;
-  uid?: number | null;
-}
-
-interface MdWindow {
-  loginconfig?: LoginConfigRaw;
-  __captured_loginconfig?: LoginConfigRaw;
-}
 
 interface BrowserSessionOptions {
   browser: 'chrome' | 'firefox' | 'edge';
@@ -73,19 +63,7 @@ export async function extractSessionFromBrowser(
       const page = context.pages()[0] ?? (await context.newPage());
 
       // Capture loginconfig via setter trap - prevents losing it if page redirects to dashboard
-      await page.addInitScript(() => {
-        // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
-        const browserWindow = globalThis as typeof globalThis & MdWindow;
-        // eslint-disable-next-line local/no-raw-spawn -- this runs inside the web page, where globalThis is the page's window and holds no Bun.
-        Object.defineProperty(browserWindow, 'loginconfig', {
-          set(value: LoginConfigRaw) {
-            browserWindow.__captured_loginconfig = value;
-            // eslint-disable-next-line local/no-raw-spawn -- this runs inside the web page, where globalThis is the page's window and holds no Bun.
-            Object.defineProperty(browserWindow, 'loginconfig', { value, writable: true });
-          },
-          configurable: true,
-        });
-      });
+      await page.addInitScript(trapLoginConfig);
 
       // Fallback signal: if the app is already authenticated, it skips the
       // login page entirely and goes straight to loading dashboard data --
@@ -114,32 +92,13 @@ export async function extractSessionFromBrowser(
         // The SPA can navigate mid-poll (login -> dashboard), destroying the
         // execution context. That just means "not yet" — retry until the
         // deadline instead of failing the whole extraction.
-        const hasLoginConfig = await readUnlessGone(() =>
-          page.evaluate(() => {
-            // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
-            const browserWindow = globalThis as typeof globalThis & MdWindow;
-            return Boolean(browserWindow.__captured_loginconfig || browserWindow.loginconfig);
-          })
-        );
-        if (hasLoginConfig) break;
+        if (await readUnlessGone(() => page.evaluate(hasLoginConfig))) break;
         await new Promise((resolve) => setTimeout(resolve, SESSION_POLL_INTERVAL_MS));
       }
 
       // Same navigation hazard as above: fall through to the cookie and
       // captured-header fallbacks instead of throwing.
-      const loginConfig = await readUnlessGone(() =>
-        page.evaluate((): LoginConfigRaw | null => {
-          // eslint-disable-next-line local/no-type-assertion -- this runs inside the web page through evaluate, where the app defines the MdWindow globals and nothing can be imported.
-          const browserWindow = globalThis as typeof globalThis & MdWindow;
-          const config = browserWindow.__captured_loginconfig || browserWindow.loginconfig;
-          if (!config) return null;
-          return {
-            mdApiKey: config.mdApiKey,
-            mdauthtoken: config.mdauthtoken,
-            uid: config.uid,
-          };
-        })
-      );
+      const loginConfig = await readUnlessGone(() => page.evaluate(readLoginConfig));
 
       const cookies = await context.cookies(WEB_URL);
       const authCookie = cookies.find((c) => c.name === 'mdauthtoken0');
@@ -179,20 +138,7 @@ export async function extractSessionFromBrowser(
       // Fallback: read uid from localStorage rememberedUsers
       if (!uid) {
         // Same navigation hazard as above.
-        uid = await readUnlessGone(() =>
-          page.evaluate(() => {
-            try {
-              const rememberedUsers = localStorage.getItem('meudinheiro::rememberedUsers');
-              if (!rememberedUsers) return null;
-              const users: unknown = JSON.parse(rememberedUsers);
-              const first: unknown = Array.isArray(users) ? users[0] : undefined;
-              const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : undefined;
-              return id ? String(id) : null;
-            } catch {
-              return null;
-            }
-          })
-        );
+        uid = await readUnlessGone(() => page.evaluate(readRememberedUid));
       }
 
       if (!uid) {

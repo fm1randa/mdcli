@@ -1,54 +1,9 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import local from "./eslint-rules/index.js";
+import { INLINE_PAGE_CODE, OUTSIDE_THE_PAGE, PAGE_SCRIPTS, RAW_WRITER_LEAKS, USAGE_SETTINGS_READS } from "./eslint-rules/restricted-syntax.js";
 
 const API_CLIENT = ["src/lib/api.ts", "src/lib/api/**"];
-
-const USAGE_SETTINGS_FIX =
-  "the web reads the usage settings only from the session state (usuario.conta.config, mdb.js 49687-49689) and never GETs /usuarios/configuracoes (#429); read them through usageSettingsOf or loadUsageSettings in src/lib/usage-settings.ts.";
-/** Ways a src module could read the usage settings without src/lib/usage-settings.ts (#429). */
-const USAGE_SETTINGS_READS = [
-  {
-    // usuario.conta.config, usuario?.conta?.config, asRecord(user?.conta)?.config: a `config`
-    // read whose object reads `conta`. Destructuring (`const { conta } = usuario`) is text only.
-    selector: "MemberExpression[property.name='config']:has(MemberExpression[property.name='conta'])",
-    message: `Read usuario.conta.config only in src/lib/usage-settings.ts: ${USAGE_SETTINGS_FIX}`,
-  },
-  {
-    selector: ":matches(Literal[value=/\\/usuarios\\/configuracoes/], TemplateElement[value.raw=/\\/usuarios\\/configuracoes/])",
-    message: `Do not call /usuarios/configuracoes: ${USAGE_SETTINGS_FIX}`,
-  },
-];
-
-const RAW_WRITER = "/^(apiPost|apiPut|apiDelete|request)$/";
-const RAW_WRITER_FIX =
-  "add a named function for the endpoint to the resource module in src/lib/api/ (e.g. saveBudgetGoals in src/lib/api/budget.ts), export it from src/lib/api.ts, and have the caller import that function instead.";
-/** Ways a client module could pass apiPost, apiPut, apiDelete or request on instead of calling it. */
-const RAW_WRITER_LEAKS = [
-  {
-    // A value use: export { apiPost }, export { apiPost as postIt } (with or
-    // without from), export default apiPost, { apiPost }, const x = apiPost,
-    // a class field, an argument. Only a call, the import itself, a type
-    // query, a non-computed key or member name with the same text, and the
-    // exported name (its local is the one reported) pass.
-    selector: `Identifier[name=${RAW_WRITER}]:not(CallExpression > Identifier.callee, ImportSpecifier > Identifier, TSTypeQuery > Identifier, MemberExpression[computed=false] > Identifier.property, ExportSpecifier > Identifier.exported, :matches(Property, PropertyDefinition, MethodDefinition, TSPropertySignature)[computed=false] > Identifier.key)`,
-    message: `Call apiPost, apiPut, apiDelete or request only inside the API client, never pass, store or export it: ${RAW_WRITER_FIX}`,
-  },
-  {
-    selector: `ImportSpecifier[imported.name=${RAW_WRITER}]:not([local.name=${RAW_WRITER}])`,
-    message: `Import apiPost, apiPut, apiDelete or request under its own name, so the risk gate and the lint see every call: ${RAW_WRITER_FIX}`,
-  },
-  {
-    selector: ":matches(ExportAllDeclaration, ImportDeclaration:has(ImportNamespaceSpecifier))[source.value=/(^|\\/)request(\\.[jt]s)?$/]",
-    message: `Name what the client imports from src/lib/api/request.ts and never export * from it, so a raw writer cannot leave the client: ${RAW_WRITER_FIX}`,
-  },
-  {
-    // The value check above reads names, not scopes, so in the client these
-    // names always mean the imported writers.
-    selector: `:matches(VariableDeclarator > Identifier.id, :function > Identifier.params, CatchClause > Identifier.param, :function > AssignmentPattern.params > Identifier.left)[name=${RAW_WRITER}]`,
-    message: "Rename this binding: inside the API client apiPost, apiPut, apiDelete and request name the raw writers of src/lib/api/request.ts, which may only be imported and called.",
-  },
-];
 
 // node:module whole: a named, default or namespace import all reach createRequire.
 const NODE_MODULE_FIX =
@@ -84,7 +39,7 @@ export default tseslint.config(
           allowDefaultProject: ["eslint.config.js", "eslint-rules/*.js"],
           // The default of 8 counts this config and every rule file; they are
           // small, so the cost of linting them outside a tsconfig is too.
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 48,
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -148,9 +103,10 @@ export default tseslint.config(
     },
   },
   {
-    // Entry and occurrence IDs are branded only by their constructors (#277).
+    // A value gets a brand, any `unique symbol` mark, only from the brand's
+    // constructor (#277, JAR-047); these modules hold the constructors.
     files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-    ignores: ["src/lib/entry-id-brands.ts"],
+    ignores: ["src/lib/entry-id-brands.ts", "src/lib/meu-dinheiro-host.ts", "src/lib/dates.ts", "src/utils/currency.ts"],
     rules: { "local/no-brand-cast": "error" },
   },
   {
@@ -350,12 +306,25 @@ export default tseslint.config(
     rules: { "local/no-raw-writer-import": "error" },
   },
   {
+    // The body of a transfer or an invoice payment has one builder per request: create, update and
+    // import (JAR-051). test/** and scripts/** are exempt in scope-exemptions.json.
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    ignores: ["src/commands/entries/create-transfer.ts", "src/commands/entries/update-transfer.ts", "src/commands/entries/import/transfer.ts"],
+    rules: { "local/no-raw-transfer-payload": "error" },
+  },
+  {
     // The usage settings have one reader, src/lib/usage-settings.ts, and one source, the session
     // state the web reads them from (#429). The client block below repeats these selectors,
     // since a later no-restricted-syntax replaces this one for its files.
     files: ["src/**/*.ts", "bin/**/*.ts"],
     ignores: ["src/lib/usage-settings.ts"],
-    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS] },
+    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS, INLINE_PAGE_CODE] },
+  },
+  {
+    // The code Playwright runs inside the page has its own file, whose `window` is the page's, so
+    // no-raw-spawn and no-type-assertion need no exception there (JAR-048).
+    files: [PAGE_SCRIPTS],
+    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS, OUTSIDE_THE_PAGE] },
   },
   {
     // The import ban above only reads what an import names, so a client module

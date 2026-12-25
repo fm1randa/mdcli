@@ -17,3 +17,11 @@ export async function refusesHandBuiltBudgetPeriod(constructed: DateRange): Prom
   await loadBudget({ period: { start: '2026-11-30', end: '2026-11-01' }, regime: 'cash' });
   await loadBudget({ period: constructed, regime: 'cash' });
 }
+
+// tsc takes a predicate at its word, so the lint is the check here: the disable is reported as unused,
+// and fails, the day local/no-brand-cast stops seeing it (JAR-047).
+export function forgesRange(range: { start: string; end: string }): DateRange | null {
+  // eslint-disable-next-line local/no-brand-cast -- the forged predicate the rule must refuse.
+  const isRange = (value: { start: string; end: string }): value is DateRange => value.start !== '';
+  return isRange(range) ? range : null;
+}

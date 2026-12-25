@@ -43,6 +43,7 @@ describe('setupAuthCapture', () => {
   test('captures auth headers sent from a tab opened after the login page', async () => {
     const context = await browser.newContext();
     const captured: Array<{ authorization?: string; mdapikey: string; mduid: string }> = [];
+    // eslint-disable-next-line local/no-brand-cast -- the test serves the API on a local port, which no constant of the host owner names.
     setupAuthCapture(context, (h) => captured.push(h), `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
 
     const loginPage = await context.newPage();
