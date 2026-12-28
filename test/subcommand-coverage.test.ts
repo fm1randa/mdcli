@@ -12,7 +12,13 @@ import { leafCommands } from './command-tree.js';
 // command, so it does not count.
 const RUNNERS = new Set(['runCli', 'runCliInTerminal', 'cli']);
 
-/** The test or describe a call declares, and whether it is a form that always runs: a plain call or `.each(rows)(...)`. */
+/** Whether the rows given to `.each` are an array that spells at least one: `.each([])` declares no test (JAR-057). */
+function hasRow([argument]: readonly (ts.Expression | undefined)[]): boolean {
+  const rows = argument !== undefined && ts.isAsExpression(argument) ? argument.expression : argument;
+  return rows !== undefined && ts.isArrayLiteralExpression(rows) && rows.elements.some((row) => !ts.isSpreadElement(row) && !ts.isOmittedExpression(row));
+}
+
+/** The test or describe a call declares, and whether it is a form that always runs: a plain call or `.each([row, ...])(...)`. */
 function declaration(call: ts.CallExpression): { name: string; runs: boolean } | undefined {
   const callee = call.expression;
   const each = ts.isCallExpression(callee) && ts.isPropertyAccessExpression(callee.expression) && callee.expression.name.text === 'each';
@@ -20,7 +26,7 @@ function declaration(call: ts.CallExpression): { name: string; runs: boolean } |
   let root: ts.Node = runner;
   while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root) || ts.isCallExpression(root)) root = root.expression;
   if (!ts.isIdentifier(root) || !['test', 'it', 'describe'].includes(root.text)) return undefined;
-  return { name: root.text, runs: runner === root };
+  return { name: root.text, runs: runner === root && (!each || hasRow(callee.arguments)) };
 }
 
 /**
@@ -65,6 +71,7 @@ describe('subcommand test coverage', () => {
       inTest(call),
       inTest("await cli(['auth', 'doctor']);"),
       `describe('d', () => { it.each([1])('x', async () => { ${call} }); });`,
+      `test.each([1] as const)('x', async () => { ${call} });`,
     ]) {
       expect(untested(doctor, [source])).toEqual([]);
     }
@@ -79,6 +86,11 @@ describe('subcommand test coverage', () => {
       `test.skipIf(true)('x', async () => { ${call} });`,
       `test.skip.each([1])('x', async () => { ${call} });`,
       `describe.skip('d', () => { ${inTest(call)} });`,
+      `test.each([])('x', async () => { ${call} });`,
+      `test.each([,])('x', async () => { ${call} });`,
+      `test.each([...rows])('x', async () => { ${call} });`,
+      `test.each(rows)('x', async () => { ${call} });`,
+      `describe.each([])('d', () => { ${inTest(call)} });`,
     ]) {
       expect(untested(doctor, [source])).toEqual(['auth doctor']);
     }

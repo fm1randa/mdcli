@@ -3,6 +3,7 @@ import { changesBehavior, parseDiff } from './behavior-change.js';
 import { DEFAULT_BASE, diffAgainst, git, gitResult, parseRevisionFlag, parseValueFlag, repoRoot } from './git.js';
 import { mutantsOfDiff, unlistedMutants } from './mutators.js';
 import { classifyCheckout } from './risk.js';
+import { visibleLines, type VisibleLine } from './visible-lines.js';
 
 export interface ProvaStatus {
   present: boolean;
@@ -19,73 +20,37 @@ export interface ProvaCheck {
   unsourced: string[];
 }
 
-const PROVA_HEADING = /^##\s+Prova\s*$/i;
-const SECTION_END = /^##\s+\S/;
-const SUB_HEADING = /^#{2,3}\s+\S/;
-const BEFORE_HEADING = /^###\s+Antes\s*\(main\)\s*$/i;
-const AFTER_HEADING = /^###\s+Depois\s*\(branch\)\s*$/i;
+const PROVA_HEADING = /^Prova\s*$/i;
+const BEFORE_HEADING = /^Antes\s*\(main\)\s*$/i;
+const AFTER_HEADING = /^Depois\s*\(branch\)\s*$/i;
 const WEB_LINE = /^\s*Web:\s*\S/;
 const NO_WEB_LINE = /^\s*sem equivalente na web\s*$/i;
-const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 
-/** The lines without the code fences, each with whether it is in a code block, as GitHub renders them. */
-function markdownLines(lines: string[]): { text: string; inFence: boolean }[] {
-  const out: { text: string; inFence: boolean }[] = [];
-  let open: string | undefined;
-  for (const text of lines) {
-    const [, marks, info] = FENCE.exec(text) ?? [];
-    if (open === undefined && marks !== undefined && !(marks.startsWith('`') && info.includes('`'))) open = marks;
-    // Only the same character, at least as long and alone on the line, closes the block.
-    else if (open !== undefined && marks?.startsWith(open) && info.trim() === '') open = undefined;
-    else out.push({ text, inFence: open !== undefined });
-  }
-  return out;
-}
-
-function sectionAfter(lines: string[], heading: RegExp): string[] | undefined {
-  const start = lines.findIndex((line) => heading.test(line));
+/** The lines under the first heading of this level and title, up to the next heading of the same or a higher level. */
+function sectionAfter(lines: VisibleLine[], level: number, title: RegExp): VisibleLine[] | undefined {
+  const start = lines.findIndex((line) => line.heading === level && title.test(line.text));
   if (start === -1) return undefined;
-  let end = lines.length;
-  for (let index = start + 1; index < lines.length; index++) {
-    if (SECTION_END.test(lines[index])) {
-      end = index;
-      break;
-    }
-  }
-  return lines.slice(start + 1, end);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(({ heading }) => heading !== undefined && heading <= level);
+  return end === -1 ? rest : rest.slice(0, end);
 }
 
-function subSection(lines: string[], heading: RegExp): string[] | undefined {
-  const start = lines.findIndex((line) => heading.test(line));
-  if (start === -1) return undefined;
-  let end = lines.length;
-  for (let index = start + 1; index < lines.length; index++) {
-    if (SUB_HEADING.test(lines[index])) {
-      end = index;
-      break;
-    }
-  }
-  return lines.slice(start + 1, end);
+function hasFilledBlock(lines: VisibleLine[] | undefined): boolean {
+  return lines?.some(({ text, code }) => code && text.trim() !== '') ?? false;
 }
 
-function hasFilledFence(lines: string[]): boolean {
-  return markdownLines(lines).some(({ text, inFence }) => inFence && text.trim() !== '');
-}
-
-function hasWebReference(lines: string[]): boolean {
-  return lines.some((line) => WEB_LINE.test(line) || NO_WEB_LINE.test(line));
+function hasWebReference(lines: VisibleLine[]): boolean {
+  return lines.some(({ text }) => WEB_LINE.test(text) || NO_WEB_LINE.test(text));
 }
 
 export function parseProva(body: string): ProvaStatus {
-  const section = sectionAfter(body.split('\n'), PROVA_HEADING);
+  const section = sectionAfter(visibleLines(body), 2, PROVA_HEADING);
   if (!section) return { present: false, web: false, before: false, after: false };
-  const before = subSection(section, BEFORE_HEADING);
-  const after = subSection(section, AFTER_HEADING);
   return {
     present: true,
     web: hasWebReference(section),
-    before: before !== undefined && hasFilledFence(before),
-    after: after !== undefined && hasFilledFence(after),
+    before: hasFilledBlock(sectionAfter(section, 3, BEFORE_HEADING)),
+    after: hasFilledBlock(sectionAfter(section, 3, AFTER_HEADING)),
   };
 }
 
@@ -130,7 +95,7 @@ function newApiReads(diff: string): string[] {
  * the bundle snippet where the web reads that data, unless the proof says there is no web equivalent.
  */
 function unsourcedReads(body: string, diff: string): string[] {
-  const section = sectionAfter(body.split('\n'), PROVA_HEADING) ?? [];
+  const section = (sectionAfter(visibleLines(body), 2, PROVA_HEADING) ?? []).map(({ text }) => text);
   if (section.some((line) => NO_WEB_LINE.test(line) || /^\s*Web:\s*sem equivalente na web\s*$/i.test(line))) return [];
   const webLines = section.filter((line) => WEB_LINE.test(line));
   // The whole path: /cadastros/contas/moedas does not source /cadastros/contas.
@@ -150,12 +115,8 @@ export function checkProva(body: string, diff: string): ProvaCheck {
   return { required, ok: !required || (status.web && status.before && status.after && unsourced.length === 0), status, unsourced };
 }
 
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
-const HEADING = /^(#{2,6})\s+(.*)$/;
 const BLAST_RADIUS = /\b(?:raio de impacto|blast[ -]radius)\b/i;
 
-/** What GitHub does not show as text: an HTML tag or an entity such as `&nbsp;`. */
-const MARKUP = /<\/?[a-z][^>]*>|&(?:#x?[\da-f]+|[a-z][\da-z]*);/gi;
 /** Upper case only: `Todo` also starts a sentence in Portuguese. */
 const PLACEHOLDER_LINE = /^[^\p{L}\p{N}]*(?:TODO|TBD|FIXME|WIP)\b/u;
 const WORD = /[\p{L}\p{N}]+/gu;
@@ -165,20 +126,18 @@ const MIN_BLAST_RADIUS_WORDS = 3;
 /**
  * Whether the body has a heading that names the blast radius (`Raio de impacto` or `Blast radius`)
  * with at least three visible words under it, before the next heading of the same or a higher
- * level (#481, JAR-049). A heading in a code block or an HTML comment is not a section, and a
- * line that starts with TODO, a tag and an entity are not words.
+ * level (#481, JAR-049). Only what the rendered body shows counts (JAR-054), and a line that
+ * starts with TODO is not an analysis.
  */
 export function hasBlastRadius(body: string): boolean {
   let words = 0;
   let sectionLevel: number | undefined;
-  for (const { text, inFence } of markdownLines(body.replace(HTML_COMMENT, '').split('\n'))) {
-    const heading = inFence ? null : HEADING.exec(text);
-    if (heading) {
-      const level = heading[1].length;
-      if (BLAST_RADIUS.test(heading[2])) sectionLevel = level;
-      else if (sectionLevel !== undefined && level <= sectionLevel) sectionLevel = undefined;
+  for (const { text, heading } of visibleLines(body)) {
+    if (heading !== undefined) {
+      if (heading > 1 && BLAST_RADIUS.test(text)) sectionLevel = heading;
+      else if (sectionLevel !== undefined && heading <= sectionLevel) sectionLevel = undefined;
     } else if (sectionLevel !== undefined && !PLACEHOLDER_LINE.test(text)) {
-      words += text.replace(MARKUP, ' ').match(WORD)?.length ?? 0;
+      words += text.match(WORD)?.length ?? 0;
     }
   }
   return words >= MIN_BLAST_RADIUS_WORDS;

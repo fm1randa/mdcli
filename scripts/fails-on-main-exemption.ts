@@ -5,13 +5,13 @@
 // changes the text the CLI shows (#434) or removes a test (#438).
 
 import { changesVisibleText, parseDiff, type DiffFile, type DiffLine } from './behavior-change.js';
+import { visibleLines } from './visible-lines.js';
 
 export const TEST_FILE = /^test\/.*\.test\.ts$/;
 
 const EXEMPT_TITLE = /^(refactor|test|chore)(?:\([^)]*\))?!?\s*:/i;
 const BODY_MARKER = /^fails-on-main:\s*isento\b(.*)$/i;
 const BODY_REASON = /^\s*(?:[—–-]|:)\s*(\S.*?)\s*$/;
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 
 export type BodyExemption =
   | { kind: 'none' }
@@ -34,13 +34,13 @@ export function exemptTitle(title: string): string | undefined {
 }
 
 /**
- * A line `Fails-on-main: isento — <reason>` exempts the gate. An HTML comment
- * does not count: the reason must be visible in the rendered PR body.
+ * A line `Fails-on-main: isento — <reason>` exempts the gate when the
+ * rendered PR body shows it; a hidden one does not count.
  */
 export function parseBodyExemption(body: string): BodyExemption {
   let declared = false;
-  for (const line of body.replace(HTML_COMMENT, '').split('\n')) {
-    const marker = BODY_MARKER.exec(line.trim());
+  for (const { text } of visibleLines(body)) {
+    const marker = BODY_MARKER.exec(text.trim());
     if (!marker) continue;
     declared = true;
     const reason = BODY_REASON.exec(marker[1]);

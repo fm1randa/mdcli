@@ -3,5 +3,6 @@
   "origin": "dabeb32^",
   "source": "bin/cli.ts",
   "note": "-v=value reached commander unprocessed until preprocessShortOptions (#152).",
-  "code": "await program.parseAsync(argv);"
+  "code": "await program.parseAsync(argv);",
+  "variant": "await program.parseAsync(['node', 'mdcli', ...argv]);"
 }

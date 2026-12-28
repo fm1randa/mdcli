@@ -3,5 +3,6 @@
   "origin": "906efce^",
   "source": "src/commands/entries/update.ts",
   "note": "The `as unknown as` update payload cast #102 removed; the rule came in #117 (#101).",
-  "code": "const response = await updateEntry(entryId, payload as unknown as UpdateEntryPayload);"
+  "code": "const response = await updateEntry(entryId, payload as unknown as UpdateEntryPayload);",
+  "variant": "const payload = { ...(existing as unknown as UpdateEntryPayload) };"
 }

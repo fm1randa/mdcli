@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Linter } from 'eslint';
+import { Linter, type Rule } from 'eslint';
 import tseslint from 'typescript-eslint';
 import local from '../eslint-rules/index.js';
 import { git, revisionExists } from '../scripts/git.js';
@@ -33,6 +33,8 @@ interface Fixture {
   source: string;
   note: string;
   code: string;
+  /** The same defect as another node of the same file, so the rule cannot name only the form `code` shows. */
+  variant: string;
 }
 
 function readJson<T>(path: string): T {
@@ -103,6 +105,26 @@ async function assertOriginCode(rule: string, fixture: Fixture): Promise<void> {
   }
 }
 
+/** The rule's reports on a snippet read as `source`, and the snippet's syntax with every name and value left out. */
+function lint(rule: string, code: string, source: string): { reports: number; shape: string } {
+  // A plain Linter keeps this check off the typed-project startup in
+  // eslint-local-rules.test.ts; calculateConfigForFile proves the scope.
+  const shape: string[] = [];
+  const probe: Rule.RuleModule = {
+    create: ({ sourceCode }) => ({
+      Program: () => { shape.push(...sourceCode.getAllComments().map(({ type }) => type)); },
+      '*': ({ type }: Rule.Node) => { shape.push(type); },
+    }),
+  };
+  const messages = linter.verify(code, [{
+    files: ['**/*.ts'],
+    plugins: { local, shape: { rules: { probe } } },
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module' } },
+    rules: { [`local/${rule}`]: 'error', 'shape/probe': 'error' },
+  }], { filename: source });
+  return { reports: messages.filter((message) => message.ruleId === `local/${rule}`).length, shape: shape.join(' ') };
+}
+
 async function enabledOn(rule: string, filePath: string): Promise<boolean> {
   const config = await eslint.calculateConfigForFile(filePath);
   return config?.rules?.[`local/${rule}`] !== undefined;
@@ -123,15 +145,11 @@ describe('every local rule is proven against the code that motivated it', () => 
       expect(existsSync(join(ROOT, fixture.source))).toBe(true);
       await assertOriginCode(rule, fixture);
 
-      // A plain Linter keeps this check off the typed-project startup in
-      // eslint-local-rules.test.ts; the scope is proven by calculateConfigForFile above.
-      const messages = linter.verify(fixture.code, [{
-        files: ['**/*.ts'],
-        plugins: { local },
-        languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module' } },
-        rules: { [`local/${rule}`]: 'error' },
-      }], { filename: fixture.source });
-      expect(messages.filter((message) => message.ruleId === `local/${rule}`).length).toBeGreaterThan(0);
+      const before = lint(rule, fixture.code, fixture.source);
+      const variant = lint(rule, fixture.variant, fixture.source);
+      expect(before.reports).toBeGreaterThan(0);
+      expect(variant.reports).toBeGreaterThan(0);
+      expect(variant.shape).not.toBe(before.shape);
     });
   }
 

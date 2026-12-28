@@ -26,6 +26,15 @@ describe('local/no-inactive-test', () => {
     'const run = test;',
     'const rows = test.each;',
     'later(test);',
+    "test.each([])('x', () => {});",
+    "describe.each([])('x', () => {});",
+    "it['each']([])('x', () => {});",
+    "test.each([,])('x', () => {});",
+    "test.each([...rows])('x', () => {});",
+    "test.each(rows)('x', () => {});",
+    "test.each([1].filter(never))('x', () => {});",
+    "test.each()('x', () => {});",
+    "test.each([] as const)('x', () => {});",
   ])('refuses %s, with the runner imported or global', async (code) => {
     expect(await lines(code)).toEqual([1]);
     expect(await lines(IMPORT + code)).toEqual([2]);
@@ -42,6 +51,8 @@ describe('local/no-inactive-test', () => {
     for (const code of [
       "describe('x', () => { test('a', () => {}); it('b', () => {}); });",
       "test.each([1])('x %d', () => {});",
+      "test.each([1] as const)('x %d', () => {});",
+      "describe.each([...rows, 1])('x %d', () => {});",
     ]) {
       expect(await lines(code)).toEqual([]);
       expect(await lines(IMPORT + code)).toEqual([]);
