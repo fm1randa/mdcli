@@ -1,5 +1,5 @@
 import type { CardInvoiceResponse, CardFutureResponse, CloseInvoiceRequest, CloseInvoiceResponse, FirstInvoiceResponse, ReopenInvoiceRequest } from '../../types/index.js';
-import { decodeOrFail, date, number, optional, type Contract } from './contract.js';
+import { anything, decodeOrFail, date, nullable, number, optional, type Contract } from './contract.js';
 import { request } from './request.js';
 
 /** Every invoice of the card, and the due date a purchase is saved with, is counted from this date; without one the caller refuses. */
@@ -8,10 +8,16 @@ const FIRST_INVOICE_CONTRACT: Contract<FirstInvoiceAnchor> = { vencimento: optio
 
 type InvoiceToReopen = Pick<CardInvoiceResponse, 'id' | 'vencimento'>;
 type InvoiceToClose = Pick<CardInvoiceResponse, 'id' | 'vencimento' | 'valor' | 'pagamentosAgendados'>;
+type InvoiceClosing = Pick<CardInvoiceResponse, 'fechamento'>;
+type InvoiceToImport = { fechamento: string | null; lancamentos: unknown };
 
 /** What each write reads from the invoice; the rest of it does not reach the request. */
 const REOPEN_CONTRACT: Contract<InvoiceToReopen> = { id: optional(number), vencimento: date };
 const CLOSE_CONTRACT: Contract<InvoiceToClose> = { ...REOPEN_CONTRACT, valor: number, pagamentosAgendados: optional(number) };
+/** The closing decides the due date a purchase is saved with (JAR-052). */
+const CLOSING_CONTRACT: Contract<InvoiceClosing> = { fechamento: date };
+/** How far back the Import looks: null is an invoice without a closing, where it stops (#296). It narrows the items itself. */
+const IMPORT_CONTRACT: Contract<InvoiceToImport> = { fechamento: nullable(date), lancamentos: anything };
 
 /** The card's first invoice: an object (issue #266), whose vencimento anchors its invoices. null: an empty answer. */
 export async function fetchFirstInvoice(cardId: number): Promise<FirstInvoiceAnchor | null> {
@@ -21,7 +27,8 @@ export async function fetchFirstInvoice(cardId: number): Promise<FirstInvoiceAnc
 
 const invoiceEndpoint = (cardId: number, dueDate: string): string => `/v1/cartoes/${cardId}/fatura/${dueDate}?id=${cardId}&vencimento=${dueDate}`;
 
-export async function fetchCardInvoice(cardId: number, dueDate: string): Promise<CardInvoiceResponse> {
+/** To show only: nothing checks its format. A command that writes reads the invoice through one of the contracts below. */
+export async function fetchInvoiceToShow(cardId: number, dueDate: string): Promise<CardInvoiceResponse> {
   return request<CardInvoiceResponse>('GET', invoiceEndpoint(cardId, dueDate));
 }
 
@@ -32,6 +39,10 @@ async function invoiceToWrite<T>(contract: Contract<T>, cardId: number, dueDate:
 
 export const fetchInvoiceToClose = (cardId: number, dueDate: string): Promise<InvoiceToClose> => invoiceToWrite(CLOSE_CONTRACT, cardId, dueDate);
 export const fetchInvoiceToReopen = (cardId: number, dueDate: string): Promise<InvoiceToReopen> => invoiceToWrite(REOPEN_CONTRACT, cardId, dueDate);
+
+export const fetchInvoiceClosing = async (cardId: number, dueDate: string): Promise<string> =>
+  (await invoiceToWrite(CLOSING_CONTRACT, cardId, dueDate)).fechamento.slice(0, 10);
+export const fetchInvoiceToImport = (cardId: number, dueDate: string): Promise<InvoiceToImport> => invoiceToWrite(IMPORT_CONTRACT, cardId, dueDate);
 
 export async function fetchCardFuture(cardId: number): Promise<CardFutureResponse> {
   return request<CardFutureResponse>('GET', `/v1/cartoes/${cardId}/parcelasFuturas?id=${cardId}`);

@@ -1,3 +1,5 @@
+import type { EntryAgenda } from './entry.js';
+
 // Credit Card Types
 /** An entry of an invoice. Only the first fields are known for sure; the
  * others are read when present (the web app's card reconciliation sorts
@@ -21,11 +23,16 @@ export interface CardInvoiceEntry {
   transferencia?: number;
   dataPrevista?: string;
   dataCompetencia?: string;
+  /** Seen in real use (2026-12-28), like valorPrevisto, valorEfetivo and agenda; the CLI reads none of them. */
+  dataEfetiva?: string | null;
+  valorPrevisto?: number;
+  valorEfetivo?: number | null;
   agendaId?: number;
+  agenda?: EntryAgenda;
   tags?: number[];
   observacoes?: string;
   ndocumento?: string;
-  plastico?: number;
+  plastico?: number | null;
   /** Present on closed invoices. */
   fatura?: number;
   /** The Bank Transaction an imported item came from: the import sends it (commit.ts). Not read by the web. */
@@ -77,6 +84,13 @@ export interface CardInvoiceResponse {
   id?: number;
   /** Payments already scheduled for the invoice (positive); the web's close dialog adds it to valor (mdb.js, PagarFaturaController). */
   pagamentosAgendados?: number;
+  /** Seen in real use (2026-12-28), like the fields below; the CLI reads them from resumo. */
+  conta?: number;
+  pagamentos?: number;
+  conciliado?: number;
+  nconciliado?: number;
+  totalFixo?: number;
+  disponivel?: number;
 }
 
 /**
@@ -140,6 +154,13 @@ interface CardFutureInstallment {
   valor: number;
   data: string;
   parcela: string;
+  /** Seen in real use (2026-12-28), like valorPrevisto, conta, plastico and agenda; the CLI reads none of them. */
+  dataCompetencia?: string;
+  dataPrevista?: string;
+  valorPrevisto?: number;
+  conta?: number;
+  plastico?: number | null;
+  agenda?: EntryAgenda;
   categoria?: number;
   agendaId?: number;
   status?: string;

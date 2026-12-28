@@ -1,4 +1,4 @@
-import { fetchCardInvoice, fetchFirstInvoice } from '../../lib/api.js';
+import { fetchFirstInvoice, fetchInvoiceClosing } from '../../lib/api.js';
 import { t } from '../../lib/i18n/index.js';
 import { addInterval, calendarDay, dueDateInMonth, parseInvoiceMonth, shiftDueDate } from '../../lib/dates.js';
 import { parseInteger } from '../../utils/parse.js';
@@ -68,8 +68,7 @@ export async function resolveCardDueDate(account: Account, purchaseDate: string,
     return dueDateInMonth(invoice, anchor);
   }
 
-  const closingOf = async (offset: number): Promise<string> =>
-    (await fetchCardInvoice(account.id, shiftDueDate(anchor, offset))).fechamento.slice(0, 10);
+  const closingOf = (offset: number): Promise<string> => fetchInvoiceClosing(account.id, shiftDueDate(anchor, offset));
 
   let offset = 0;
   for (let step = 0; step < MAX_INVOICE_STEPS; step++) {

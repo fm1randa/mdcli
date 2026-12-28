@@ -1,6 +1,6 @@
 // GET /v1/cartoes/:id/... for scripts/mock-api.ts: invoice, future installments
 // and the first invoice date.
-import type { CardFutureResponse, CardInvoiceResponse, FirstInvoiceResponse } from '../src/types/index.js';
+import type { CardFutureResponse, CardInvoiceEntry, CardInvoiceResponse, FirstInvoiceResponse } from '../src/types/index.js';
 import { cardInvoice, firstInvoice } from '../test/fixtures.js';
 import { roundToCents } from '../src/utils/currency.js';
 import { parseId } from '../src/utils/parse.js';
@@ -20,6 +20,23 @@ function closingFor(dueDate: string): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+/** An invoice item with the fields the real API sends on every one (real use 2026-12-28); the seeds keep only what tells them apart. */
+function invoiceItem(item: CardInvoiceEntry, cardId: number, due: string, invoiceId: number | undefined): CardInvoiceEntry {
+  const paid = item.status === 'conciliado';
+  return {
+    conta: cardId,
+    dataPrevista: due,
+    dataCompetencia: item.data,
+    dataEfetiva: paid ? due : null,
+    valorPrevisto: item.valor,
+    valorEfetivo: paid ? item.valor : null,
+    plastico: null,
+    tags: [],
+    ...(invoiceId === undefined ? {} : { fatura: invoiceId }),
+    ...item,
+  };
+}
+
 /**
  * valor and resumo of a mock invoice, with the resumo field names the web app
  * reads (md.js, resumo.setParams). Bill total excludes payments (tipo p),
@@ -27,7 +44,8 @@ function closingFor(dueDate: string): string {
  * payments listed in an invoice paid the previous one.
  */
 function invoiceTotals(
-  lancamentos: ReadonlyArray<{ valor: number; tipo?: string; status?: string }>,
+  lancamentos: readonly CardInvoiceEntry[],
+  conta: number,
   vencimento: string,
   fechamento: string,
   limite: number | undefined
@@ -35,21 +53,32 @@ function invoiceTotals(
   const purchases = lancamentos.filter((e) => e.tipo !== 'p');
   const payments = lancamentos.filter((e) => e.tipo === 'p');
   const totalFatura = sum(purchases);
+  // The real API sends these both at the top of the invoice and in resumo.
+  const shared = {
+    conciliado: sum(purchases.filter((e) => e.status === 'conciliado')),
+    nconciliado: sum(purchases.filter((e) => e.status !== 'conciliado')),
+    totalFixo: 0,
+    ...(limite === undefined ? {} : { disponivel: roundToCents(limite + totalFatura) }),
+  };
   return {
+    ...shared,
     valor: totalFatura,
+    conta,
+    pagamentos: sum(payments),
+    pagamentosAgendados: 0,
     resumo: {
+      ...shared,
       vencimento,
       fechamento,
       valorFaturaAnterior: -sum(payments),
       pagamentosConf: sum(payments.filter((e) => e.status === 'conciliado')),
       pagamentosAgen: sum(payments.filter((e) => e.status !== 'conciliado')),
       totalFatura,
+      totalFaturaAtual: totalFatura,
       totalPagar: totalFatura,
-      conciliado: sum(purchases.filter((e) => e.status === 'conciliado')),
-      nconciliado: sum(purchases.filter((e) => e.status !== 'conciliado')),
+      transferencias: 0,
       receitas: sum(purchases.filter((e) => e.valor > 0)),
       despesas: sum(purchases.filter((e) => e.valor < 0)),
-      ...(limite === undefined ? {} : { disponivel: roundToCents(limite + totalFatura) }),
     },
   };
 }
@@ -78,11 +107,12 @@ export function cardsRoute(
     const due = invoice[2];
     if (id === undefined || !isCreditCard(id)) return notFound();
     const payment = paymentCardInvoice(id, due);
-    if (payment) return json<`GET /v1/cartoes/${number}/fatura/${string}`>(payment);
-    const lancamentos = invoiceItems(id, due);
+    const lancamentos = (payment?.lancamentos ?? invoiceItems(id, due)).map((item) => invoiceItem(item, id, due, payment?.id));
+    const closing = payment?.fechamento ?? closingFor(due);
     const invoiceBody: CardInvoiceResponse = {
-      ...cardInvoice(due, closingFor(due)),
-      ...invoiceTotals(lancamentos, due, closingFor(due), limitOf(id)),
+      ...cardInvoice(due, closing),
+      ...invoiceTotals(lancamentos, id, due, closing, limitOf(id)),
+      ...payment,
       lancamentos,
     };
     return json<`GET /v1/cartoes/${number}/fatura/${string}`>(invoiceBody);
@@ -90,15 +120,22 @@ export function cardsRoute(
 
   const future = path.match(/^\/api\/v1\/cartoes\/(\d+)\/parcelasFuturas$/);
   if (future) {
-    if (!isCreditCard(future[1])) return notFound();
+    const id = parseId(future[1]);
+    if (id === undefined || !isCreditCard(id)) return notFound();
     // Real API: bare array, same item shape as an invoice.
     const installments: CardFutureResponse = [
       {
         id: 801,
         descricao: 'Notebook',
         valor: -250,
+        valorPrevisto: -250,
         data: '2026-02-16',
+        dataCompetencia: '2026-02-16',
+        dataPrevista: '2026-02-16',
+        conta: id,
+        plastico: null,
         parcela: '3/6',
+        agenda: { frequencia: 1, intervalo: 'M', quantidade: 6, primeiraData: '2025-12-16' },
         categoria: 10,
         tipo: 'd',
         status: 'nconciliado',
