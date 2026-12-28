@@ -3,7 +3,7 @@ import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { action, exitWithError } from '../utils/action.js';
 import { t } from '../lib/i18n/index.js';
-import { fetchAccounts, normalizeCard, isActiveAccount, isCreditCard, fetchCardInvoice, normalizeCardEntries, fetchCardFuture, normalizeCardInstallments } from '../lib/api.js';
+import { fetchAccounts, normalizeCard, isActiveAccount, isCreditCard, fetchInvoiceToShow, normalizeCardEntries, fetchCardFuture, normalizeCardInstallments } from '../lib/api.js';
 import { resolveCardOrExit } from './card-account.js';
 import { closeInvoiceAction, reopenInvoiceAction } from './cards-invoice-write.js';
 import { formatCurrency } from '../utils/currency.js';
@@ -120,7 +120,7 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
   const anchor = await cardDueAnchor(account);
   const dueDate = options.month ? dueDateInMonth(options.month, anchor) : anchor;
 
-  const invoiceResponse = await fetchCardInvoice(account.id, dueDate);
+  const invoiceResponse = await fetchInvoiceToShow(account.id, dueDate);
   if (!invoiceResponse.lancamentos) exitWithError(t('errorInvoiceNoLancamentos', account.id, dueDate));
   const entries = normalizeCardEntries(invoiceResponse.lancamentos, invoiceResponse.vencimento);
   const summary = normalizeInvoiceSummary(invoiceResponse, account);

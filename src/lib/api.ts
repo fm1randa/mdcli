@@ -5,7 +5,7 @@ export { normalizeCategories, normalizeAccount, normalizeAccounts, normalizeCard
 export { apiGet } from './api/request.js';
 export { fetchCategories, createCategory, updateCategory, deleteCategory, fetchAccounts, createAccount, updateAccount, deleteAccount, isCreditCard, fetchTags, createTag, updateTag, deleteTag, fetchPlastics } from './api/registry.js';
 export { fetchWebConfig, loadSessionPreferences, fetchAccountBalances, fetchDefaultCurrency, fetchViewCurrency } from './api/session.js';
-export { fetchFirstInvoice, fetchCardInvoice, fetchInvoiceToClose, fetchInvoiceToReopen, fetchCardFuture, closeCardInvoice, reopenCardInvoice } from './api/cards.js';
+export { fetchFirstInvoice, fetchInvoiceToShow, fetchInvoiceClosing, fetchInvoiceToImport, fetchInvoiceToClose, fetchInvoiceToReopen, fetchCardFuture, closeCardInvoice, reopenCardInvoice } from './api/cards.js';
 export { fetchConnections, fetchBankTransactions, fetchImportDuplicates, fetchImportCandidates, suggestCategoriesWithAi, markBankTransactionsImported, conciliateBankTransactions, importBankTransactions, requestSync } from './api/bank-import.js';
 export { fetchEntry, fetchRawEntry, fetchEntryToUpdate, fetchEntryToDelete, fetchAllEntries, createEntry, updateEntry, deleteEntry } from './api/entries.js';
 export { fetchSavingsGoals } from './api/savings-goals.js';

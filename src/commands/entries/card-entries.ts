@@ -1,4 +1,4 @@
-import { fetchAllEntries, fetchCardInvoice, isCreditCard, loadSessionPreferences } from '../../lib/api.js';
+import { fetchAllEntries, fetchInvoiceToShow, isCreditCard, loadSessionPreferences } from '../../lib/api.js';
 import { t } from '../../lib/i18n/index.js';
 import { shiftDueDate } from '../../lib/dates.js';
 import type { Account, CardInvoiceEntry, CardInvoiceResponse, Entry, ListedEntry } from '../../types/index.js';
@@ -59,7 +59,7 @@ function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry 
 
 async function readInvoice(card: Account, dueDate: string, policy: InvoiceFailurePolicy): Promise<InvoiceRead> {
   try {
-    return { ok: true, invoice: await fetchCardInvoice(card.id, dueDate) };
+    return { ok: true, invoice: await fetchInvoiceToShow(card.id, dueDate) };
   } catch (error) {
     if (policy === 'strict') throw error;
     const message = error instanceof Error ? error.message : String(error);
@@ -165,7 +165,7 @@ export function cardEntryLookup(card: {
   return {
     looksUpAnyId: true,
     find: async () => {
-      const invoice = await fetchCardInvoice(card.id, card.dueDate);
+      const invoice = await fetchInvoiceToShow(card.id, card.dueDate);
       return (invoice.lancamentos ?? [])
         .filter((e) => e.descricao === card.description && toCents(e.valor) === toCents(card.value))
         .flatMap((e) => {

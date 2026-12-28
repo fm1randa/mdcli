@@ -162,7 +162,7 @@ describe('a raw API writer handed out of the client (#358)', () => {
     const uses = [
       "import { apiPost, request } from './request.js';",
       "export const save = (body: unknown) => apiPost('/v1/x', body);",
-      "export const read = () => request<number>('GET', '/v1/x');",
+      "export const read = () => request<unknown>('GET', '/v1/x');",
       'export const shape = { request: 1, apiPost: 2 };',
       'export const field = shape.request;',
       'export type Request = typeof request;',
