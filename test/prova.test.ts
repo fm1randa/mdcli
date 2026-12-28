@@ -278,21 +278,28 @@ describe('prova CLI', () => {
   });
 
   // #397 changed the gate workflow and no src/ file; #438 changed writes in src/ with a filled proof.
-  // Neither body said what the change could reach.
+  // Neither body said what the change could reach. Each run has a test, and a deadline, of its own (#521).
+  async function runOnMerge(sha: string, blast: string): Promise<{ code: number; out: string; err: string }> {
+    const diff = await git(['show', '--format=', '--no-renames', sha], join(import.meta.dir, '..'));
+    const body = ['## Problema', '', 'texto', '', '## Prova', '', 'Web: sem equivalente na web', '', BEFORE, '', AFTER].join('\n');
+    return runProva(blast + body, diff);
+  }
+
   test.each([
     ['#397', '5fc5c3b', '.github/workflows/prova.yml (security)'],
     ['#438', '66baf4e', 'src/commands/entries/update.ts (write)'],
-  ])('fails the risky %s merge without a blast radius section and passes it with one', async (_pr, sha, reason) => {
-    const diff = await git(['show', '--format=', '--no-renames', sha], join(import.meta.dir, '..'));
-    const body = ['## Problema', '', 'texto', '', '## Prova', '', 'Web: sem equivalente na web', '', BEFORE, '', AFTER].join('\n');
-    const [failed, passed] = await Promise.all([
-      runProva(body, diff),
-      runProva(BLAST + body, diff),
-    ]);
+  ])('fails the risky %s merge without a blast radius section', async (_pr, sha, reason) => {
+    const failed = await runOnMerge(sha, '');
     expect(failed.code).toBe(1);
     expect(failed.err).toContain('"## Raio de impacto"');
     expect(failed.err).toContain(reason);
-    expect(passed).toMatchObject({ code: 0, err: '' });
+  });
+
+  test.each([
+    ['#397', '5fc5c3b'],
+    ['#438', '66baf4e'],
+  ])('passes the risky %s merge with a blast radius section', async (_pr, sha) => {
+    expect(await runOnMerge(sha, BLAST)).toMatchObject({ code: 0, err: '' });
   });
 
   // JAR-050: nothing in the PR showed that a mutant was silenced (#495).
@@ -336,13 +343,12 @@ describe('prova CLI', () => {
     expect(result.err).toContain('a "Web:" line that names /usuarios/novo');
   });
 
-  test('passes a docs-only change and a comment-only src change without the section', async () => {
-    const docs = await runProva('## Problema\n\nnada', DOCS_ONLY);
-    expect(docs.code).toBe(0);
-    expect(docs.out).toContain('not required');
-
-    const comment = await runProva('## Problema\n\nnada', COMMENT_ONLY);
-    expect(comment.code).toBe(0);
-    expect(comment.out).toContain('not required');
+  test.each([
+    ['docs-only', DOCS_ONLY],
+    ['comment-only src', COMMENT_ONLY],
+  ])('passes a %s change without the section', async (_kind, diff) => {
+    const result = await runProva('## Problema\n\nnada', diff);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('not required');
   });
 });
