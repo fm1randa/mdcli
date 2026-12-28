@@ -107,9 +107,11 @@ describe('bun:test promise matchers', () => {
     ].join('\n');
   }
 
-  test('expect().rejects returns void and already waits, so awaiting it is the error', async () => {
-    expect(await promiseRules(snippet("  expect(p).rejects.toThrow('x');"), TEST_FILE)).toEqual([]);
-    expect(await promiseRules(snippet("  await expect(p).rejects.toThrow('x');"), TEST_FILE)).toEqual([AWAIT_THENABLE]);
+  test('expect().rejects and expect().resolves return a promise, so leaving one unawaited is the error', async () => {
+    for (const matcher of ["rejects.toThrow('x')", 'resolves.toBe(1)', 'resolves.not.toBe(2)']) {
+      expect(await promiseRules(snippet(`  expect(p).${matcher};`), TEST_FILE)).toEqual([FLOATING]);
+      expect(await promiseRules(snippet(`  await expect(p).${matcher};`), TEST_FILE)).toEqual([]);
+    }
   });
 
   test('expect().toBe stays synchronous, so awaiting it is an error and leaving it is not', async () => {

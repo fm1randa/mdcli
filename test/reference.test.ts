@@ -73,10 +73,10 @@ for (const type of TYPES) {
 // The resolvers throw instead of exiting (JAR-016), so a refusal is observable in-process.
 describe('resolveReferenceOrThrow and resolveReferenceListOrThrow', () => {
   test('reject with the refusal message instead of exiting the process', async () => {
-    expect(resolveReferenceListOrThrow('tags', 'Casa, Nada , 999', 'read', records as never)).rejects.toThrow(
+    await expect(resolveReferenceListOrThrow('tags', 'Casa, Nada , 999', 'read', records as never)).rejects.toThrow(
       'Nenhuma tag corresponde a "Nada", "999". Veja: mdcli tags list',
     );
-    expect(resolveReferenceOrThrow('tags', 'Dupla', 'read', records as never)).rejects.toThrow(/20, 21/);
+    await expect(resolveReferenceOrThrow('tags', 'Dupla', 'read', records as never)).rejects.toThrow(/20, 21/);
     expect((await resolveReferenceOrThrow('tags', 'atalho', 'read', records as never)).id).toBe(10);
   });
 });

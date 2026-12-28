@@ -43,8 +43,8 @@ describe('scripts/git.ts', () => {
   });
 
   test("throws git's own stderr with the command and the directory", async () => {
-    await withRepo((repo) => {
-      expect(gitBytes(['rev-parse', '--verify', 'no-such-ref'], repo)).rejects.toThrow(
+    await withRepo(async (repo) => {
+      await expect(gitBytes(['rev-parse', '--verify', 'no-such-ref'], repo)).rejects.toThrow(
         `git rev-parse --verify no-such-ref failed in ${repo}: fatal: Needed a single revision`
       );
     });

@@ -41,12 +41,12 @@ describe('captureAuthFromBrowser', () => {
     expect(closed).toBe(1);
   });
 
-  test('fails when the window closes before the login', () => {
+  test('fails when the window closes before the login', async () => {
     afterGoto = () => {
       send({ mdapikey: 'K0' });
       disconnect();
     };
 
-    expect(captureAuthFromBrowser()).rejects.toThrow(/O navegador foi fechado|Browser was closed/);
+    await expect(captureAuthFromBrowser()).rejects.toThrow(/O navegador foi fechado|Browser was closed/);
   });
 });
