@@ -22,6 +22,7 @@ export default {
   },
   create(context) {
     const filename = context.filename || '';
+    // equivalent-mutant logical -- eslint.config.js already ignores both files for this rule, so it never runs on them.
     const isTypeModule = filename.includes('/entries/type.ts') || filename.endsWith('/lib/entry-type.ts');
     if (isTypeModule) return {};
 
