@@ -40,6 +40,10 @@
     "test/**": "Tests throw to fail a probe or a helper with a message only the developer reads; nothing a test throws reaches a CLI user.",
     "scripts/**": "The gates and the mock report to the developer and to CI, in the language of their own logs; the CLI user never runs them."
   },
+  "no-raw-page-code": {
+    "test/**": "Browser tests write the page they drive and read it back with inline functions; the rule keeps the CLI's page code in its own file.",
+    "scripts/**": "The gates and the mock open no web page; only the CLI's login reads one."
+  },
   "no-raw-transfer-payload": {
     "test/**": "Fixtures and assertions write the transfer the API answers and the body the CLI must send; the expected fields stay literal.",
     "scripts/**": "The mock stores and answers transfers as the API does; only the CLI assembles the body of one."

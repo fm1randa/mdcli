@@ -17,11 +17,6 @@ export const USAGE_SETTINGS_READS = [
 ];
 
 export const PAGE_SCRIPTS = "src/lib/browser-session/page-scripts.ts";
-/** Playwright runs a function given to one of these inside the page (JAR-048). */
-export const INLINE_PAGE_CODE = {
-  selector: "CallExpression[callee.property.name=/^(evaluate|evaluateHandle|evaluateAll|addInitScript|waitForFunction)$/] > :function.arguments",
-  message: `Name this function in ${PAGE_SCRIPTS} and pass it here: it runs inside the web page, where the rules and globals of the CLI do not apply.`,
-};
 /** What a page function cannot reach: Playwright sends only its own text. */
 export const OUTSIDE_THE_PAGE = {
   selector: ":matches(ImportDeclaration[importKind!='type'], ImportExpression, Program > VariableDeclaration[declare!=true], ExportNamedDeclaration > VariableDeclaration)",

@@ -8,21 +8,15 @@
 // from src/lib/api/request.ts, only types. A namespace import of the core or
 // `export *` of either module would hand every writer on, so it fails too.
 import path from "node:path";
+import { importTarget } from "./import-target.js";
 
 const RAW_WRITERS = new Set(["apiPost", "apiPut", "apiDelete", "request"]);
 const FACADE = "src/lib/api";
 const CORE = "src/lib/api/request";
 
-/** The repository-relative module a specifier names, without its extension; bare specifiers stay as written. */
-function resolve(context, specifier) {
-  if (!specifier.startsWith(".")) return specifier.replace(/\.[cm]?[jt]s$/, "");
-  const from = path.relative(context.cwd, path.dirname(context.filename));
-  return path.posix.normalize(path.posix.join(from.split(path.sep).join("/"), specifier)).replace(/\.[cm]?[jt]s$/, "");
-}
-
 /** FACADE, CORE, or undefined for any other module. */
 function clientModule(context, specifier) {
-  const target = resolve(context, specifier);
+  const target = importTarget(context, specifier);
   if (target === CORE || target.endsWith(`/lib/api/request`) || target === "lib/api/request") return CORE;
   if (target === FACADE || target.endsWith(`/lib/api`) || target === "lib/api") return FACADE;
   return undefined;

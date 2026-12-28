@@ -18,6 +18,7 @@ import noLooseDeadline from "./no-loose-deadline.js";
 import noLooseNumber from "./no-loose-number.js";
 import noRawDash from "./no-raw-dash.js";
 import noRawErrorMessage from "./no-raw-error-message.js";
+import noRawPageCode from "./no-raw-page-code.js";
 import noRawSpawn from "./no-raw-spawn.js";
 import noRawTransferPayload from "./no-raw-transfer-payload.js";
 import noRawWriterImport from "./no-raw-writer-import.js";
@@ -53,6 +54,7 @@ export default {
     "no-raw-currency": noRawCurrency,
     "no-raw-dash": noRawDash,
     "no-raw-error-message": noRawErrorMessage,
+    "no-raw-page-code": noRawPageCode,
     "no-raw-spawn": noRawSpawn,
     "no-raw-transfer-payload": noRawTransferPayload,
     "no-raw-writer-import": noRawWriterImport,
