@@ -19,7 +19,7 @@ interface StoredCardPurchase {
 // Card purchases created through POST, as the real API keeps them: the POST
 // answers an occurrence ID ("<series>A<purchase date>", Real use 2026-10-16)
 // and the entry ID only shows up in the invoice, which lists the purchase
-// with just its basic fields. GET/PUT /v1/lancamentos/:id take the entry ID.
+// (mock-cards.ts adds the fields every item carries). GET/PUT /v1/lancamentos/:id take the entry ID.
 let nextCardEntryId = 9101;
 const cardPurchases: StoredCardPurchase[] = [];
 
@@ -83,6 +83,7 @@ export function invoiceItems(cardId: number, dueDate: string): CardInvoiceEntry[
             data: '2025-11-19',
             categoria: 11,
             parcela: '12/18',
+            agenda: { frequencia: 1, intervalo: 'M', quantidade: 18, primeiraData: '2025-12-16' },
             tipo: 'd',
             status: 'nconciliado',
           },

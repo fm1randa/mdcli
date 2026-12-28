@@ -1,4 +1,4 @@
-import { fetchCardInvoice } from '../../../lib/api.js';
+import { fetchInvoiceToImport } from '../../../lib/api.js';
 import { t } from '../../../lib/i18n/index.js';
 import { addInterval, calendarDay, shiftDueDate } from '../../../lib/dates.js';
 import { MAX_INVOICE_STEPS } from '../card-invoice.js';
@@ -17,7 +17,7 @@ const CLOSING_DRIFT_DAYS = 7;
 export async function invoiceItems(cardId: number, due: string, purchaseDates: readonly (string | null)[]): Promise<unknown[]> {
   const load = async (offset: number): Promise<{ items: unknown[]; closing: string | null }> => {
     const dueDate = shiftDueDate(due, offset);
-    const invoice = await fetchCardInvoice(cardId, dueDate);
+    const invoice = await fetchInvoiceToImport(cardId, dueDate);
     if (!Array.isArray(invoice.lancamentos)) {
       throw new Error(t('errorInvoiceNoLancamentos', cardId, dueDate));
     }
