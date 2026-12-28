@@ -20,6 +20,7 @@ describe('local/no-inactive-test', () => {
     "describe.if(posix)('x', () => {});",
     "test.skipIf(ci)('x', () => {});",
     "test['skip']('x', () => {});",
+    "test.skipIf([1])('x', () => {});",
     "test[mode]('x', () => {});",
     "test.concurrent('x', () => {});",
     'const { skip } = test;',
