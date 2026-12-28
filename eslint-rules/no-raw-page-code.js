@@ -16,14 +16,12 @@ const PAGE_MODULE = PAGE_SCRIPTS.replace(/\.ts$/, "");
 function isPageFunction(context, node) {
   if (node.type !== "Identifier") return false;
   const reference = context.sourceCode.getScope(node).references.find(({ identifier }) => identifier === node);
-  return reference?.resolved?.defs.some(
-    (def) => def.node.type === "ImportSpecifier" && importTarget(context, def.parent.source.value) === PAGE_MODULE,
-  );
+  const def = reference?.resolved?.defs[0];
+  return def?.node.type === "ImportSpecifier" && importTarget(context, def.parent.source.value) === PAGE_MODULE;
 }
 
-/** Whether the argument is a string. Without type information only a literal or a template is known to be one. */
+/** Whether the argument is a string, by its type; without type information nothing is known to be one. */
 function isText(context, node) {
-  if (node.type === "TemplateLiteral" || typeof node.value === "string") return true;
   const services = context.sourceCode.parserServices;
   if (!services?.program) return false;
   const type = services.program.getTypeChecker().getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
