@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { changesVisibleText, parseDiff, type DiffFile } from './behavior-change.js';
 import { diffAgainst, parseBase, parseValueFlag } from './git.js';
+import { visibleLines } from './visible-lines.js';
 
 // Issue #387: #369 changed what `sync list` and `entries import list` print and
 // shipped without a line in the README or the glossary. A PR that changes the
@@ -15,7 +16,6 @@ const RELEASE_TITLE = /^chore\(release\)!?\s*:/i;
 const DOC_FILES: readonly string[] = ['README.md', 'README.en.md', 'GLOSSARY.md'];
 const BODY_MARKER = /^docs:\s*isento\b(.*)$/i;
 const BODY_REASON = /^\s*(?:[—–-]|:)\s*(\S.*?)\s*$/;
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 
 export type DocsExemption = { kind: 'none' } | { kind: 'valid'; reason: string } | { kind: 'missing-reason' };
 
@@ -28,13 +28,13 @@ export type DocsDecision =
   | { kind: 'missing' };
 
 /**
- * A line `Docs: isento — <reason>` exempts the gate. An HTML comment does not
- * count: the reason must be visible in the rendered PR body.
+ * A line `Docs: isento — <reason>` exempts the gate when the rendered PR
+ * body shows it; a hidden one does not count.
  */
 export function parseDocsExemption(body: string): DocsExemption {
   let declared = false;
-  for (const line of body.replace(HTML_COMMENT, '').split('\n')) {
-    const marker = BODY_MARKER.exec(line.trim());
+  for (const { text } of visibleLines(body)) {
+    const marker = BODY_MARKER.exec(text.trim());
     if (!marker) continue;
     declared = true;
     const reason = BODY_REASON.exec(marker[1]);

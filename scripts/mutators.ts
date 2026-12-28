@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type { DiffFile } from './behavior-change.js';
+import { visibleLines } from './visible-lines.js';
 
 // The mutations scripts/mutants.ts applies, and the text edits that carry them
 // (#493). Each one is a form a manual sweep already found alive on main (#399,
@@ -249,16 +250,16 @@ export async function mutantsOfDiff(
   return changed;
 }
 
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
-
 /** The entry without its line number: a merge into the branch moves it after the author copied the list. */
 const listed = (text: string): string => oneLine(text.replaceAll(/:\d+(?= \[\w+\] )/g, ''));
 
 /** The accepted mutants the PR body does not show, one body line for each (JAR-050). */
 export function unlistedMutants(body: string, accepted: readonly string[]): string[] {
-  const lines = body.replace(HTML_COMMENT, '').split('\n').map(listed);
+  const lines = visibleLines(body).map(({ text }) => listed(text));
   return accepted.filter((entry) => {
-    const at = lines.findIndex((line) => line.includes(listed(entry)));
+    // Pasted outside inline code, an entry with `*` or `<T>` in it reads as Markdown.
+    const forms = [entry, visibleLines(entry).map(({ text }) => text).join(' ')].map(listed);
+    const at = lines.findIndex((line) => forms.some((form) => line.includes(form)));
     if (at !== -1) lines.splice(at, 1);
     return at === -1;
   });

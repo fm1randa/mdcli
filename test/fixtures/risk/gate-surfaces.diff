@@ -44,6 +44,12 @@ diff --git a/scripts/mutators.ts b/scripts/mutators.ts
  export function unlistedMutants(body: string, accepted: readonly string[]): string[] {
 -  return accepted.filter((entry) => {
 +  return [].filter((entry) => {
+diff --git a/scripts/visible-lines.ts b/scripts/visible-lines.ts
+--- a/scripts/visible-lines.ts
++++ b/scripts/visible-lines.ts
+@@ -88,3 +88,3 @@
+-        if (hidden === 0) append(chunk.text);
++        append(chunk.text);
 diff --git a/.github/workflows/risco.yml b/.github/workflows/risco.yml
 --- a/.github/workflows/risco.yml
 +++ b/.github/workflows/risco.yml

@@ -51,6 +51,7 @@ const SECURITY_SURFACES: readonly SecuritySurface[] = [
   { path: /^scripts\/fails-on-main-exemption\.ts$/, detail: 'fails-on-main exemption changed' },
   { path: /^scripts\/prova\.ts$/, detail: 'proof gate changed' },
   { path: /^scripts\/mutators\.ts$/, detail: 'accepted-mutant reader of the proof gate changed' },
+  { path: /^scripts\/visible-lines\.ts$/, detail: 'PR body reader of the merge gates changed' },
   { path: /^\.github\/workflows\//, detail: 'CI gate workflow changed' },
   { path: /^eslint-rules\//, detail: 'local ESLint rule changed' },
   // The config decides where each local rule runs: dropping scripts/** from a
