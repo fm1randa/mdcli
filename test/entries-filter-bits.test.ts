@@ -23,6 +23,7 @@ beforeEach(() => {
       { id: 94, descricao: 'D', valor: -4, data: '2026-01-02', status: 'conciliado', tipo: 't' },
       { id: 95, descricao: 'E', valor: 5, data: '2026-01-02', status: 'agendado', tipo: 't' },
       { id: 96, descricao: 'F', valor: 6, data: '2026-01-02', status: 'confirmado', tipo: 'p' },
+      { id: 97, descricao: 'G', valor: 0, data: '2026-01-02', status: 'agendado', tipo: 't' },
     ],
   });
   home = createHome(MANUAL_AUTH);
@@ -45,7 +46,7 @@ describe('-s: API status bit and invoice items agree', () => {
     ['pending', '1', [91]],
     ['confirmed', '2', [92, 93, 96]],
     ['reconciled', '4', [94]],
-    ['scheduled', '8', [95]],
+    ['scheduled', '8', [95, 97]],
   ];
   for (const [name, bit, ids] of cases) {
     test(name, async () => {
@@ -61,7 +62,7 @@ describe('-T: API tipoLancamento bit and invoice items agree', () => {
     ['expense', '1', [91, 92]],
     ['income', '2', [93]],
     ['transfer-out', '4', [94]],
-    ['transfer-in', '8', [95]],
+    ['transfer-in', '8', [95, 97]],
   ];
   for (const [name, bit, ids] of cases) {
     test(name, async () => {

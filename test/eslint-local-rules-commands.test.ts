@@ -241,6 +241,7 @@ describe('local/no-type-sign-ternary', () => {
     ['a template literal', 'export const type = entry.tipo ?? `d`;'],
     ['a ternary on the absence', "export const type = entry.tipo === undefined ? 'd' : entry.tipo;"],
     ['a ternary on the presence', "export const type = entry.tipo ? entry.tipo : 'd';"],
+    ['a ternary on a variable', "const { tipo } = entry;\nexport const type = tipo ? tipo : 'd';"],
     ['a nested ternary', "export const type = entry.projection ? null : entry.tipo ? entry.tipo : 'd';"],
     ['a ternary of types after ??', "export const type = entry.tipo ?? (entry.projection ? 't' : 'd');"],
     ['a sign ternary after ??', "export const type = entry.tipo ?? (entry.projection ? 'd' : 'r');"],

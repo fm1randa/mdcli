@@ -129,6 +129,22 @@ describe('local/no-raw-spawn', () => {
     expect(gate.messages.find((message) => message.ruleId === RULE)?.message ?? '').toContain('scripts/git.ts');
   });
 
+  test('each message names the form it refuses and the owner of its area', async () => {
+    const message = async (code: string, filePath: string) => {
+      const [result] = await eslint.lintText(`${code}\n`, { filePath });
+      return result.messages.flatMap((m) => (m.ruleId === RULE ? [m.messageId] : []));
+    };
+    const spawned = "export const proc = Bun.spawn(['true']);";
+    const shell = 'export const out = await Bun.$`true`.text();';
+    const opaque = "const k = 'file';\nexport const r = Bun[k];";
+    expect(await message(spawned, 'src/lib/api.ts')).toEqual(['ownedSpawn']);
+    expect(await message(shell, 'src/lib/api.ts')).toEqual(['ownedShell']);
+    expect(await message(opaque, 'src/lib/api.ts')).toEqual(['ownedOpaque']);
+    expect(await message(spawned, GATE)).toEqual(['rawSpawn']);
+    expect(await message(shell, GATE)).toEqual(['bunShell']);
+    expect(await message(opaque, GATE)).toEqual(['opaqueBun']);
+  });
+
   test('reports the spawn sites once, with sync names owned by no-sync-spawn in test/', async () => {
     const reports: { file: string; code: string; ids: string[] }[] = [
       { file: 'scripts/risk.ts', code: "export const result = Bun.spawnSync(['true']);", ids: [RULE] },

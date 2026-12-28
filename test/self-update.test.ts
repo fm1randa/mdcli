@@ -249,4 +249,12 @@ describe('runManualUpdate', () => {
     expect(await runManualUpdate({ packageRoot: globalInstall('2026.10.13'), env: failing.env, notify: quiet })).toBe(1);
     expect(await runManualUpdate({ packageRoot: join(import.meta.dir, '..'), env: failing.env, notify: quiet })).toBe(1);
   });
+
+  test('reports code 1 when a signal ends the install, which has no exit code', async () => {
+    const { env } = recorder();
+    writeFileSync(join(dir, 'fake-bun'), '#!/bin/sh\nkill -TERM $$\n');
+    const notices: string[] = [];
+    expect(await runManualUpdate({ packageRoot: globalInstall('2026.10.13'), env, notify: (m) => notices.push(m) })).toBe(1);
+    expect(notices.at(-1)).toContain('bun saiu com código 1)');
+  });
 });

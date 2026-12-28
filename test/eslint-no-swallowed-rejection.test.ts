@@ -41,6 +41,7 @@ const CONSTANT: Record<string, string> = {
   'a constant after ??': 'export const r = read().catch((error: unknown) => error ?? null);',
   'a template literal': 'export const r = read().catch((error: unknown) => { console.warn(error); return `x`; });',
   'an empty array': 'export const r = read().catch((error: unknown) => { console.warn(error); return []; });',
+  'an array of constants': 'export const r = read().catch((error: unknown) => { console.warn(error); return [null]; });',
   'an object of constants': 'export const r = read().catch((error: unknown) => { console.warn(error); return { ok: false }; });',
   'a constant behind a cast': 'export const r = read().catch((error: unknown) => { console.warn(error); return null as unknown; });',
 };
@@ -51,6 +52,8 @@ const ACCEPTED: Record<string, string> = {
   'a new error instead': "export const r = read().catch(() => { throw new Error(); });",
   'a value built from the error': 'export const r = read().catch((error: unknown) => String(error));',
   'an object that carries the error': 'export const r = read().catch((error: unknown) => ({ ok: false, error }));',
+  'an array that carries the error': 'export const r = read().catch((error: unknown) => [error]);',
+  'one read name of a destructured error': 'export const r = read().catch(({ message, name: _name }: Error) => message);',
   'a destructured error': 'export const r = read().catch(({ message }: Error) => message);',
   'a report with no answer': 'export const r = read().catch((error: unknown) => { console.error(error); });',
   'a handler from elsewhere': 'export const r = read().catch(known);',
