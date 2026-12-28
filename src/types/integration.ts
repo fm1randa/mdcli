@@ -1,3 +1,5 @@
+import type { AccountBank } from './account.js';
+
 /** What the bank side knows of an account, the values the web's new account form starts from. */
 interface ConnectionAccountCreationInfo {
   accountName?: string;
@@ -32,22 +34,29 @@ interface ConnectionAccount {
   lastVerifiedAt?: string | null;
 }
 
+/** A field the web's connection form asks for, to sign in at the bank. */
+interface ConnectorCredential {
+  name?: string;
+  type?: string;
+}
+
 /** The bank connector behind a Connection. */
 interface Connector {
   id?: number;
   name?: string;
   icon?: string;
-  /** The bank ID the web's new account form fills in. */
-  banco?: string;
-  /** False when the connector is down. */
-  status?: boolean;
-  /** False when the connector works with failures. */
-  stable?: boolean;
+  /** The bank the web's new account form fills in. */
+  banco?: AccountBank;
+  /** False when the connector is down; null when the bank side does not say. */
+  status?: boolean | null;
+  /** False when the connector works with failures; null like `status`. */
+  stable?: boolean | null;
   /** True when the bank side syncs by itself, so the web shows nextUpdateAt. */
   auto?: boolean;
   /** The service behind the connector (e.g. pluggy). */
   engine?: string;
   isOpenFinance?: boolean;
+  credentials?: ConnectorCredential[];
 }
 
 /** A bank connection and the accounts it carries. */
@@ -85,19 +94,27 @@ type SuggestionKind = 'd' | 'r' | 't';
 /** The `_ca.c` buckets: d expense, r income, te incoming transfer, ts outgoing transfer (web `ja` map). */
 type SuggestionBucketKey = 'd' | 'r' | 'te' | 'ts';
 
+/** A keyword: its id (`k`), its label (`v`) and its group (`g`). */
+interface Keyword {
+  k: string | number;
+  v?: string;
+  g?: string | number;
+}
+
 interface SuggestedField {
   v?: unknown;
+  /** The keywords the suggestion came from. The CLI does not read them. */
+  k?: readonly Keyword[];
 }
 
 interface SuggestionBucket {
-  categoria?: { v: string };
+  categoria?: SuggestedField & { v: string };
   [field: string]: SuggestedField | undefined;
 }
 
 /** One learned keyword of the row: the web reads `k` as the keyword, `d` and `r` as field names. */
 interface LearnedKeyword {
-  /** The keyword id (`k`), its label (`v`) and its group (`g`). */
-  k: { k: string | number; v?: string; g?: string | number };
+  k: Keyword;
   /** Fields the keyword already fills by default. */
   d?: readonly string[];
   /** Fields the keyword is restricted to; the others ignore it. Null in every real row seen (2026-11-30). */

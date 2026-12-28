@@ -28,6 +28,6 @@ export interface SavingsGoal {
   saldo?: number;
   saldoInicial?: number;
   dataSaldoInicial?: string;
-  /** The date of the latest movement; absent or null before the first one. */
+  /** The date of the latest movement; the real API was only seen sending a string (#522), and an absent one falls back to dataSaldoInicial, as in the web. */
   dataSaldo?: string | null;
 }

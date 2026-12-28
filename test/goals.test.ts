@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHome, MANUAL_AUTH, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
 import { ACCOUNTS_RESPONSE, SAVINGS_ACCOUNT, SAVINGS_GOALS } from './fixtures.js';
+import { defined } from './defined.js';
 import { GOALS_TODAY, goalBalanceAt, goalMovements } from './goals-fixtures.js';
 
 // #339: goals list and goals show read GET /v1/metas/economia and a goal's
@@ -114,6 +115,15 @@ describe('goals list', () => {
 });
 
 describe('goals without figures', () => {
+  test('counts the contributions from the initial balance date when the goal has no dataSaldo', async () => {
+    const goal = defined(SAVINGS_GOALS.find((candidate) => candidate.id === 11), 'goal 11');
+    api.on('GET /v1/metas/economia', [{ ...goal, dataSaldo: undefined }]);
+    const result = await cli(['goals', 'list', '--json']);
+
+    // R$ 2.000 over the 7 months from 2026-11 to 2027-06.
+    expect(JSON.parse(result.stdout)[0].idealMonthlyContribution).toBe(285.71);
+  });
+
   test('refuses a goal the API sent without its figures instead of reading them as 0', async () => {
     api.on('GET /v1/metas/economia', [{ id: 12, descricao: 'Meta Sem Valores Teste', status: true, contas: [{ conta: 204 }] }]);
     const result = await cli(['goals', 'list', '--json']);

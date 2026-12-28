@@ -10,7 +10,8 @@ interface AccountTypeMeta {
   pj?: boolean;
   /** IDs of the meta.finalidades an account of this type can take. */
   finalidades?: number[];
-  sinalSaldoInicial?: number;
+  /** The sign of the initial balance; null on some types of the real API (#522). */
+  sinalSaldoInicial?: number | null;
 }
 
 interface AccountGroupMeta {
@@ -29,7 +30,7 @@ export interface AccountMeta {
   finalidades: AccountFinalidadeMeta[];
 }
 
-interface AccountBank {
+export interface AccountBank {
   id: string;
   nome: string;
   img: string;
@@ -74,7 +75,8 @@ export interface Account {
   proximoVencimento?: string | null;
   proximoFechamento?: string;
   finalidade?: number;
-  temSenhaPdf?: boolean;
+  /** Whether the account keeps a PDF password for the Import and for the receipts (`notas`). */
+  temSenhaPdf?: { importacao: boolean; notas: boolean };
   supportsFechamentoPosicao?: boolean;
   /** IDs of the savings goals that use the account. */
   metasEconomia?: number[];

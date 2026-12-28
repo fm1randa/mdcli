@@ -70,6 +70,7 @@ export function invoiceItems(cardId: number, dueDate: string): CardInvoiceEntry[
           tipo: 'p',
           status: 'conciliado',
           contaT: 201,
+          transferencia: 3,
         },
       ]
     : dueDate === '2026-11-16'

@@ -26,7 +26,7 @@ export const CHECKING_ACCOUNT: Account = {
   permissoes: editable,
   criptoGcap: 1,
   finalidade: 1,
-  temSenhaPdf: false,
+  temSenhaPdf: { importacao: false, notas: false },
   supportsFechamentoPosicao: false,
 };
 
@@ -56,7 +56,7 @@ export const ACCOUNTS_RESPONSE: AccountsResponse = {
     tipos: [
       { id: 100, nome: 'Conta Corrente', liquidez: 1, basico: true, pj: true, finalidades: [1, 2], sinalSaldoInicial: 1 },
       { id: 102, nome: 'Cartão de Crédito', grupobp: 50, pj: true, finalidades: [1], sinalSaldoInicial: -1 },
-      { id: 122, nome: 'Poupança', invest: true, liquidez: 2, pj: false, finalidades: [1, 2], sinalSaldoInicial: 1 },
+      { id: 122, nome: 'Poupança', invest: true, liquidez: 2, pj: false, finalidades: [1, 2], sinalSaldoInicial: null },
     ],
     gruposbp: [{ id: 50, nome: 'Grupo Teste' }],
     finalidades: [{ id: 1, nome: 'Finalidade Teste' }, { id: 2, nome: 'Finalidade Teste Dois' }],
@@ -270,16 +270,16 @@ export const SAVINGS_GOALS: SavingsGoal[] = [
   {
     id: 9, descricao: 'Carro Teste', status: false, valor: 30000, data: '2028-06-01', taxa: 0.008, saldo: 0,
     contas: [{ conta: 204, saldo: 0, saldoInicial: 0 }],
-    saldoInicial: 0, dataSaldoInicial: '2026-03-01', dataSaldo: null,
+    saldoInicial: 0, dataSaldoInicial: '2026-03-01', dataSaldo: '2026-03-01',
   },
   {
     id: 10, descricao: 'Meta Inativa Teste', status: false, valor: 1000, data: '2027-01-01', taxa: 0, saldo: 0,
     contas: [{ conta: 204, saldo: 0, saldoInicial: 0 }],
-    saldoInicial: 0, dataSaldoInicial: '2026-01-01', dataSaldo: null,
+    saldoInicial: 0, dataSaldoInicial: '2026-01-01', dataSaldo: '2026-01-01',
   },
   {
     id: 11, descricao: 'Meta Duas Contas Teste', status: true, valor: 2000, data: '2027-06-01', taxa: 0, saldo: 0,
     contas: [{ conta: 201, saldo: 0, saldoInicial: 0 }, { conta: 204, saldo: 0, saldoInicial: 0 }],
-    saldoInicial: 0, dataSaldoInicial: '2026-11-01', dataSaldo: null,
+    saldoInicial: 0, dataSaldoInicial: '2026-11-01', dataSaldo: '2026-11-01',
   },
 ];

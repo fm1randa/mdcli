@@ -36,7 +36,7 @@ export const PIX_STATEMENT: BankStatementResponse = {
 };
 
 /** The scheduled payment, from the paying account's side. */
-const PAYMENT: Entry = {
+export const SCHEDULED_PAYMENT: Entry = {
   id: 7001,
   descricao: 'Pagamento Fatura Cartão Teste Pagamento',
   tipo: 'p',
@@ -55,7 +55,7 @@ let closed = false;
 
 /** The payment among the candidates (finalidade 3) once the invoice closed; nothing while it is open. */
 export function invoicePaymentCandidates(): Entry[] {
-  return closed ? [PAYMENT] : [];
+  return closed ? [SCHEDULED_PAYMENT] : [];
 }
 
 /** Card 207's invoice due on `dueDate`, or null for any other card. */
@@ -64,7 +64,7 @@ export function paymentCardInvoice(cardId: number, dueDate: string): CardInvoice
   if (dueDate !== DUE) return { vencimento: dueDate, fechamento: dueDate, valor: 0, lancamentos: [] };
   const lancamentos: CardInvoiceEntry[] = [
     { id: 7003, descricao: 'Loja Ficticia', valor: -300, data: '2026-03-01', dataCompetencia: '2026-03-01', categoria: 10, tipo: 'd', status: 'nconciliado' },
-    { id: 7002, descricao: PAYMENT.descricao, valor: 300, data: DUE, dataCompetencia: DUE, tipo: 'p', status: 'nconciliado', contaT: PIX_ACCOUNT.id, valorPrevistoT: -300 },
+    { id: 7002, descricao: SCHEDULED_PAYMENT.descricao, valor: 300, data: DUE, dataCompetencia: DUE, tipo: 'p', status: 'nconciliado', contaT: PIX_ACCOUNT.id, transferencia: 7001, valorPrevistoT: -300 },
   ];
   return {
     vencimento: `${DUE}T00:00:00`,

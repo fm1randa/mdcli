@@ -1,6 +1,6 @@
 import type { Account, CardInvoiceResponse, NormalizedInvoiceSummary } from '../types/index.js';
 
-const amount = (value: number | undefined): number | null =>
+const amount = (value: number | null | undefined): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
 const day = (value: string | undefined): string | null => (value ? value.slice(0, 10) : null);

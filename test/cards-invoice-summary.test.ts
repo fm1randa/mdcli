@@ -153,6 +153,22 @@ describe('cards invoice summary (text)', () => {
 });
 
 describe('cards invoice --json --summary', () => {
+  test('keeps a null disponivel and valorFaturaAnterior as null, never as zero (#522)', async () => {
+    withCard({ limite: 5000 });
+    api.on('GET /v1/cartoes/202/fatura/2026-11-16', {
+      lancamentos: ITEMS,
+      vencimento: '2026-11-16',
+      fechamento: '2026-11-05',
+      valor: -123.45,
+      resumo: { totalFatura: -123.45, disponivel: null, valorFaturaAnterior: null },
+    });
+
+    const result = await runCli(['cards', 'invoice', '-a', '202', '--month', '2026-11', '--json', '--summary'], { home, api });
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).invoice).toMatchObject({ total: -123.45, available: null, previousInvoice: null });
+  });
+
   test('prints { invoice, entries } with the resumo in R$ under English names', async () => {
     withCard({ limite: 5000 });
     api.on('GET /v1/cartoes/202/fatura/2026-11-16', {
