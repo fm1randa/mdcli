@@ -1,7 +1,7 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import local from "./eslint-rules/index.js";
-import { INLINE_PAGE_CODE, OUTSIDE_THE_PAGE, PAGE_SCRIPTS, RAW_WRITER_LEAKS, UNCHECKED_READS, USAGE_SETTINGS_READS } from "./eslint-rules/restricted-syntax.js";
+import { OUTSIDE_THE_PAGE, PAGE_SCRIPTS, RAW_WRITER_LEAKS, UNCHECKED_READS, USAGE_SETTINGS_READS } from "./eslint-rules/restricted-syntax.js";
 
 const API_CLIENT = ["src/lib/api.ts", "src/lib/api/**"];
 
@@ -318,7 +318,13 @@ export default tseslint.config(
     // since a later no-restricted-syntax replaces this one for its files.
     files: ["src/**/*.ts", "bin/**/*.ts"],
     ignores: ["src/lib/usage-settings.ts"],
-    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS, INLINE_PAGE_CODE] },
+    rules: { "no-restricted-syntax": ["error", ...USAGE_SETTINGS_READS] },
+  },
+  {
+    // Playwright gets only a function imported from the page file, or a script as text (JAR-056).
+    // test/** and scripts/** are exempt in scope-exemptions.json.
+    files: ["src/**/*.ts", "bin/**/*.ts"],
+    rules: { "local/no-raw-page-code": "error" },
   },
   {
     // The code Playwright runs inside the page has its own file, whose `window` is the page's, so
