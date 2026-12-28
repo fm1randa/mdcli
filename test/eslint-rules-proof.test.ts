@@ -37,17 +37,13 @@ interface Fixture {
   variant: string;
 }
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T;
-}
-
 const fixtures = new Map<string, Fixture>();
 for (const file of readdirSync(FIXTURES).filter((name) => name.endsWith('.before.json'))) {
-  const fixture = readJson<Fixture>(join(FIXTURES, file));
+  const fixture: Fixture = JSON.parse(readFileSync(join(FIXTURES, file), 'utf8'));
   fixtures.set(fixture.rule, fixture);
 }
 
-const exemptions = readJson<Record<string, Record<string, string>>>(join(ROOT, 'eslint-rules/scope-exemptions.json'));
+const exemptions: Record<string, Record<string, string>> = JSON.parse(readFileSync(join(ROOT, 'eslint-rules/scope-exemptions.json'), 'utf8'));
 
 function testSources(): string[] {
   const entries = readdirSync(join(ROOT, 'test'), { recursive: true, withFileTypes: true });

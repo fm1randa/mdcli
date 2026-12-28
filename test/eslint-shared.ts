@@ -54,8 +54,8 @@ export async function restoreFromDisk(): Promise<void> {
   }
 }
 
-// Typed linting builds one TypeScript program for src/ and bin/ (tsconfig.src.json)
-// and another for test/ and scripts/ (tsconfig.json), each on the first lintText
+// Typed linting builds one TypeScript program for src/, bin/ and scripts/
+// (tsconfig.src.json) and another for test/ (tsconfig.json), each on the first lintText
 // of a file in it, for about 20 s of CPU. bun orders the files as it likes, so
 // that bill landed in whichever test came first and broke its deadline on a
 // loaded machine (#498).

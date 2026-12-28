@@ -117,10 +117,10 @@ export function formattedNumberCandidates(text: string): string[] {
   // escaped (`1\.234,56`); read the escaped spelling as the same number.
   const unescaped = text.replace(/\\([.,])/g, '$1');
   for (const cluster of unescaped.match(FORMATTED_NUMBER) ?? []) {
-    const groups = cluster.split(/[.,]/);
-    const head = groups.slice(0, -1).join('');
-    const cents = groups[groups.length - 1];
-    candidates.push(groups.join(''), head, `${head} ${cents}`);
+    const separator = Math.max(cluster.lastIndexOf('.'), cluster.lastIndexOf(','));
+    const head = cluster.slice(0, separator).replace(/[.,]/g, '');
+    const cents = cluster.slice(separator + 1);
+    candidates.push(head + cents, head, `${head} ${cents}`);
     const trimmed = cents.replace(/0+$/, '');
     if (trimmed) candidates.push(`${head} ${trimmed}`);
   }

@@ -87,11 +87,18 @@ function valueToken(token: Token): boolean {
   return /^[A-Z][a-z]+$/.test(token.raw) || /^[A-Z]{4,}$/.test(token.raw);
 }
 
-/** A phrase word reads as a name; a bare number is a whole value of its own. */
-function phraseToken(token: Token): boolean {
-  if (token.camel || token.number) return false;
+/** A phrase word reads as a name; a bare number is a whole value of its own, and the end of the line is no word. */
+function phraseToken(token: Token | undefined): boolean {
+  if (token === undefined || token.camel || token.number) return false;
   if (token.digit || token.nonAscii) return true;
   return /^[A-Z][a-z]+$/.test(token.raw);
+}
+
+/** The text of the line from the first of `tokens` to the last. */
+function spanOf(tokens: readonly Token[], text: string): string {
+  const first = tokens.at(0);
+  const last = tokens.at(-1);
+  return first === undefined || last === undefined ? '' : text.slice(first.start, last.end);
 }
 
 /**
@@ -112,9 +119,9 @@ function coveredTokens(
     const max = Math.min(MAX_WORDS, tokens.length - start);
     for (let length = 1; length <= max; length++) {
       const end = start + length;
-      const span = text.slice(tokens[start].start, tokens[end - 1].end);
-      const joined = tokens
-        .slice(start, end)
+      const words = tokens.slice(start, end);
+      const span = spanOf(words, text);
+      const joined = words
         .map((token) => token.value)
         .join(' ');
       const hash = termHash(joined);
@@ -134,9 +141,9 @@ function coveredTokens(
 
 /** True when the full phrase still occurs on one line of `head`. */
 function hasPhrase(head: HeadCorpus, joined: string): boolean {
-  const parts = joined.split(' ');
-  const first = parts[0];
-  if (parts.length === 1) return head.tokens.has(first);
+  const [first, ...rest] = joined.split(' ');
+  if (first === undefined) return false;
+  if (rest.length === 0) return head.tokens.has(first);
   const indexes = head.linesByToken.get(first);
   if (indexes === undefined) return false;
   const needle = ` ${joined} `;
@@ -177,7 +184,7 @@ function uncoveredRemovedTerms(
     const covered = coveredTokens(tokens, entry.text, terms, allowed, keyed, key);
     for (let start = 0; start < tokens.length; ) {
       if (!phraseToken(tokens[start])) { start++; continue; }
-      let end = start; while (end < tokens.length && phraseToken(tokens[end])) end++;
+      let end = start; while (phraseToken(tokens[end])) end++;
       const run = tokens.slice(start, end);
       const joined = run.map((token) => token.value).join(' ');
       if (run.length > MAX_WORDS && !hasPhrase(head, joined)) {
@@ -208,8 +215,8 @@ function uncoveredRemovedTerms(
       if (numeric && key === undefined) return;
       spans.push({ start, end, length: end - start, hash, numeric });
     };
-    for (let index = 0; index < tokens.length; index++) {
-      if (covered[index] || !valueToken(tokens[index])) continue;
+    for (const [index, token] of tokens.entries()) {
+      if (covered[index] || !valueToken(token)) continue;
       push(index, index + 1);
     }
     for (let start = 0; start < tokens.length; start++) {
@@ -218,7 +225,7 @@ function uncoveredRemovedTerms(
         const end = start + length;
         if (covered.slice(start, end).some(Boolean)) continue;
         const slice = tokens.slice(start, end);
-        const span = entry.text.slice(tokens[start].start, tokens[end - 1].end);
+        const span = spanOf(slice, entry.text);
         const formatted = slice.every((token) => token.number) && isFormattedNumber(span);
         if (!formatted && !slice.every(phraseToken)) continue;
         push(start, end);

@@ -141,8 +141,9 @@ export function classifyRisk(diff: string, options: RiskOptions = {}): RiskRepor
     }
     if (!file.path.startsWith('src/') || TEST_PATH.test(file.path)) continue;
     for (const hunk of file.hunks) {
-      for (const index of behaviorIndexes(hunk, { ignoreTypeOnly: true })) {
-        const line = hunk[index];
+      const changed = behaviorIndexes(hunk, { ignoreTypeOnly: true });
+      for (const [index, line] of hunk.entries()) {
+        if (!changed.has(index)) continue;
         const topic = topicOf(line.text, writeLine);
         if (topic) {
           addReason(reasons, seen, { topic, path: file.path, detail: sensitiveDetail(topic) });

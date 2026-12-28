@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
 import { warmEslint } from './eslint-shared.js';
 
-// Typed rules must read src/ and bin/ with the options of tsconfig.src.json,
+// Typed rules must read src/, bin/ and scripts/ with the options of tsconfig.src.json,
 // where an indexed read is `T | undefined`. Under the root tsconfig.json it is
 // `T`, and a rule passes a switch that forgets the absent item (#474).
 const eslint = await warmEslint();
@@ -31,8 +31,8 @@ function firstKind(...extraCases: string[]): string {
   ].join('\n');
 }
 
-describe('typed lint reads src/ and bin/ with noUncheckedIndexedAccess', () => {
-  for (const area of ['src/lib/normalize.ts', 'bin/cli.ts']) {
+describe('typed lint reads src/, bin/ and scripts/ with noUncheckedIndexedAccess', () => {
+  for (const area of ['src/lib/normalize.ts', 'bin/cli.ts', 'scripts/risk.ts']) {
     test(`sees the undefined of an indexed read in ${area}`, async () => {
       expect(await lines(firstKind(), area)).toEqual([3]);
       expect(await lines(firstKind('    case undefined: return 3;'), area)).toEqual([]);

@@ -30,7 +30,7 @@ export type GateDecision =
 
 /** The exempt conventional-commit type in a PR title, if any. */
 export function exemptTitle(title: string): string | undefined {
-  return EXEMPT_TITLE.exec(title.trim())?.[1].toLowerCase();
+  return EXEMPT_TITLE.exec(title.trim())?.[1]?.toLowerCase();
 }
 
 /**
@@ -40,11 +40,11 @@ export function exemptTitle(title: string): string | undefined {
 export function parseBodyExemption(body: string): BodyExemption {
   let declared = false;
   for (const { text } of visibleLines(body)) {
-    const marker = BODY_MARKER.exec(text.trim());
-    if (!marker) continue;
+    const declaration = BODY_MARKER.exec(text.trim())?.[1];
+    if (declaration === undefined) continue;
     declared = true;
-    const reason = BODY_REASON.exec(marker[1]);
-    if (reason) return { kind: 'valid', reason: reason[1] };
+    const reason = BODY_REASON.exec(declaration)?.[1];
+    if (reason !== undefined) return { kind: 'valid', reason };
   }
   return declared ? { kind: 'missing-reason' } : { kind: 'none' };
 }
@@ -58,8 +58,7 @@ function testTitles(files: readonly DiffFile[], kind: DiffLine['kind']): string[
   return files.flatMap((file) => {
     const lines = file.hunks.flat().filter((line) => line.kind === kind);
     return [...lines.map((line) => line.text).join('\n').matchAll(TEST_DECLARATION)]
-      .filter((match) => !DISABLED_TEST.test(match[1] ?? ''))
-      .map((match) => match[3]);
+      .flatMap(([, modifiers, , title]) => (title === undefined || DISABLED_TEST.test(modifiers ?? '') ? [] : [title]));
   });
 }
 

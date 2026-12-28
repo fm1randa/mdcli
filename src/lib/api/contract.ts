@@ -127,6 +127,6 @@ export function decodeToShow<T>(contract: Contract<T>, body: unknown, context: s
     found.push(...missed);
   }
   if (found.length > 0) console.error(chalk.yellow('⚠'), t('warningContract', context, lines(found)));
-  // eslint-disable-next-line local/no-type-assertion -- the loop above checked every field of T and replaced the ones that failed; tsc cannot follow a loop over the keys of a generic.
+  // eslint-disable-next-line local/no-generic-cast, local/no-type-assertion -- the loop above checked every field of T and replaced the ones that failed; tsc cannot follow a loop over the keys of a generic.
   return decoded as Decoded<T>;
 }

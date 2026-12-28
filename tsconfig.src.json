@@ -3,5 +3,5 @@
   "compilerOptions": {
     "noUncheckedIndexedAccess": true
   },
-  "include": ["bin/**/*.ts", "src/**/*.ts"]
+  "include": ["bin/**/*.ts", "src/**/*.ts", "scripts/**/*.ts"]
 }

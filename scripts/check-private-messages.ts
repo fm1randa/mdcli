@@ -33,12 +33,13 @@ export async function commitSources(base: string, root: string = join(import.met
   const parts = stdout.split('\0');
   const sources: MessageSource[] = [];
   // git joins records with a newline, so the next record's SHA carries it.
-  for (let index = 0; index + 1 < parts.length; index += 2) {
-    const sha = parts[index].trim();
+  for (let index = 0; ; index += 2) {
+    const [head, text] = parts.slice(index, index + 2);
+    if (head === undefined || text === undefined) return sources;
+    const sha = head.trim();
     if (sha === '') continue;
-    sources.push({ label: `commit ${sha.slice(0, 7)}`, text: parts[index + 1] });
+    sources.push({ label: `commit ${sha.slice(0, 7)}`, text });
   }
-  return sources;
 }
 
 // `gh pr view` reaches the GitHub API, and on a slow network it has taken over

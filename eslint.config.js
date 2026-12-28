@@ -57,11 +57,11 @@ export default tseslint.config(
     },
   },
   {
-    // Typed rules read src/ and bin/ with the options `tsc` checks them with:
+    // Typed rules read src/, bin/ and scripts/ with the options `tsc` checks them with:
     // under the root tsconfig.json an indexed read is `T`, not `T | undefined`,
     // and a rule passes code `tsc` refuses (#474). The project service only ever
     // picks the nearest tsconfig.json, so these files name theirs.
-    files: ["src/**/*.ts", "bin/**/*.ts"],
+    files: ["src/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts"],
     languageOptions: { parserOptions: { projectService: false, project: "./tsconfig.src.json" } },
   },
   // Each ban is its own rule in eslint-rules/ (the "why" lives there), so a
@@ -101,6 +101,12 @@ export default tseslint.config(
       "local/no-type-assertion": "error",
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
     },
+  },
+  {
+    // `as T` over a type parameter lets the caller pick the type of an
+    // unchecked value, in test/ and scripts/ too, where other casts pass (#525).
+    files: ["src/**/*.ts", "bin/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
+    rules: { "local/no-generic-cast": "error" },
   },
   {
     // A value gets a brand, any `unique symbol` mark, only from the brand's

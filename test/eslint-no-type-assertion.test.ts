@@ -70,7 +70,6 @@ describe('local/no-type-assertion', () => {
     const files = (await git(['ls-files', 'src/*.ts', 'bin/*.ts'], ROOT)).split('\n').filter((file) => file !== '');
     const excepted = files.filter((file) => /eslint-disable.*local\/no-type-assertion/.test(readFileSync(`${ROOT}/${file}`, 'utf8')));
     expect(excepted).toEqual([
-      'src/commands/entries/card-entries.ts',
       'src/lib/api/contract.ts',
       'src/lib/api/request.ts',
       'src/lib/dates.ts',

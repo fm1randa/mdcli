@@ -107,6 +107,7 @@ const FULL_PERMISSIONS: CreateEntryResponse['permissoes'] = {
 export function createdEntry(body: Body, id: CreateEntryResponse['id']): CreateEntryResponse & SavingsGoal {
   const reconciled = Boolean(body.conciliado);
   const parcelas = body.parcelas as { valor: number; data: string }[] | undefined;
+  const firstInstallment = parcelas?.[0];
   const agenda = body.agenda as { inicial?: number; quantidade?: number } | undefined;
   return {
     id,
@@ -118,8 +119,8 @@ export function createdEntry(body: Body, id: CreateEntryResponse['id']): CreateE
     status: statusLabel(body) ?? 'pendente',
     tipo: entryType(body.tipo),
     // The server stores one entry per installment; this is the first one.
-    valor: parcelas ? parcelas[0].valor : requiredNumber(body.valor, 'valor'),
-    valorPrevisto: parcelas ? parcelas[0].valor : requiredNumber(body.valorPrevisto ?? body.valor, 'valorPrevisto'),
+    valor: firstInstallment?.valor ?? requiredNumber(body.valor, 'valor'),
+    valorPrevisto: firstInstallment?.valor ?? requiredNumber(body.valorPrevisto ?? body.valor, 'valorPrevisto'),
     valorEfetivo: numberOrNull(body.valorEfetivo),
     data: String(body.data ?? new Date().toISOString()),
     dataPrevista: String(body.dataPrevista ?? ''),

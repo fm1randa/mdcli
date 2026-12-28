@@ -130,26 +130,25 @@ export function cardsRoute(
 ): Response | null {
   if (req.method !== 'GET') return null;
 
-  const first = path.match(/^\/api\/v1\/cartoes\/(\d+)\/primeiraFatura$/);
-  if (first) {
-    const id = parseId(first[1]);
+  const [, firstCard] = path.match(/^\/api\/v1\/cartoes\/(\d+)\/primeiraFatura$/) ?? [];
+  if (firstCard !== undefined) {
+    const id = parseId(firstCard);
     if (id === undefined || !isCreditCard(id)) return notFound();
     // An object, like the real API (issue #266), not a date string.
     const body: FirstInvoiceResponse = firstInvoice(id, '2026-01-16', closingFor('2026-01-16'));
     return json<`GET /v1/cartoes/${number}/primeiraFatura`>(body);
   }
 
-  const invoice = path.match(/^\/api\/v1\/cartoes\/(\d+)\/fatura\/(\d{4}-\d{2}-\d{2})$/);
-  if (invoice) {
-    const id = parseId(invoice[1]);
-    const due = invoice[2];
+  const [, invoiceCard, due] = path.match(/^\/api\/v1\/cartoes\/(\d+)\/fatura\/(\d{4}-\d{2}-\d{2})$/) ?? [];
+  if (invoiceCard !== undefined && due !== undefined) {
+    const id = parseId(invoiceCard);
     if (id === undefined || !isCreditCard(id)) return notFound();
     return json<`GET /v1/cartoes/${number}/fatura/${string}`>(invoiceOf(id, due, limitOf(id)));
   }
 
-  const future = path.match(/^\/api\/v1\/cartoes\/(\d+)\/parcelasFuturas$/);
-  if (future) {
-    const id = parseId(future[1]);
+  const [, futureCard] = path.match(/^\/api\/v1\/cartoes\/(\d+)\/parcelasFuturas$/) ?? [];
+  if (futureCard !== undefined) {
+    const id = parseId(futureCard);
     if (id === undefined || !isCreditCard(id)) return notFound();
     // Real API: bare array, same item shape as an invoice.
     const installments: CardFutureResponse = [

@@ -108,7 +108,7 @@ function readHits(log: string, tree: string): Hits {
   if (!existsSync(log)) return hits;
   for (const line of readFileSync(log, 'utf8').split('\n')) {
     const [test, path, scope] = line.split('\t');
-    if (scope === undefined) continue;
+    if (test === undefined || scope === undefined) continue;
     const file = test === '' ? '' : relative(tree, test);
     // Module code runs once per process, so every function of the file counts for it too.
     for (const key of [`${path}\t${scope}`, `${path}\t0`]) {
@@ -131,10 +131,11 @@ function reaching(mutant: Mutant, hits: Hits): ReadonlySet<string> {
 /** The files bun's JUnit report counts as run without a failure. */
 function greenFiles(xml: string): Set<string> {
   const green = new Set<string>();
-  for (const [tag] of xml.matchAll(/<testsuite [^>]*>/g)) {
-    const file = / file="([^"]+)"/.exec(tag);
-    if (file !== null && tag.includes(' failures="0"')) green.add(file[1]);
-    else if (file !== null) green.delete(file[1]);
+  for (const { 0: tag } of xml.matchAll(/<testsuite [^>]*>/g)) {
+    const file = / file="([^"]+)"/.exec(tag)?.[1];
+    if (file === undefined) continue;
+    if (tag.includes(' failures="0"')) green.add(file);
+    else green.delete(file);
   }
   return green;
 }
