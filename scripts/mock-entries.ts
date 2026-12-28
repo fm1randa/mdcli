@@ -86,9 +86,9 @@ export async function entriesRoute(req: Request, path: string, accountTipo: Acco
     return json<'POST /v1/lancamentos'>(created, 201);
   }
 
-  const match = path.match(/^\/api\/v1\/lancamentos\/(\d+)$/);
-  if (!match) return notFound();
-  const id = parseId(match[1]);
+  const [, entryId] = path.match(/^\/api\/v1\/lancamentos\/(\d+)$/) ?? [];
+  if (entryId === undefined) return notFound();
+  const id = parseId(entryId);
   if (id === undefined) return notFound();
   const existing = entryOf(id);
   if (!existing) return notFound();

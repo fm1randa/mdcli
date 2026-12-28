@@ -1,40 +1,15 @@
-import type { EntryAgenda } from './entry.js';
+import type { EntryAgenda, EntryCore } from './entry.js';
 
 // Credit Card Types
-/** An entry of an invoice. Only the first fields are known for sure; the
- * others are read when present (the web app's card reconciliation sorts
- * them by dataCompetencia). */
-export interface CardInvoiceEntry {
-  id: number | string;
-  descricao: string;
-  valor: number;
-  /** Purchase date. */
-  data: string;
-  categoria?: number | null;
+/** An entry of an invoice. Only the required fields of the core are known for
+ * sure; the others are read when present (the web app's card reconciliation
+ * sorts them by dataCompetencia). `data` is the purchase date, and `fatura`
+ * comes only on a closed invoice. dataEfetiva, valorPrevisto, valorEfetivo and
+ * agenda were seen in real use (2026-12-28), and the CLI reads none of them. */
+export interface CardInvoiceEntry extends EntryCore {
   parcela?: string;
-  status?: string;
-  /** d expense, r income, t transfer, p invoice payment (real use 2026-10-19). */
-  tipo?: 'd' | 'r' | 't' | 'p';
-  conta?: number;
-  /** The other side of a payment (checking account). */
-  contaT?: number;
-  /** The other side's planned value, sent on a payment (real use 2026-12-07). */
-  valorPrevistoT?: number;
-  transferencia?: number;
-  dataPrevista?: string;
   dataCompetencia?: string;
-  /** Seen in real use (2026-12-28), like valorPrevisto, valorEfetivo and agenda; the CLI reads none of them. */
-  dataEfetiva?: string | null;
-  valorPrevisto?: number;
-  valorEfetivo?: number | null;
   agendaId?: number;
-  agenda?: EntryAgenda;
-  tags?: number[];
-  observacoes?: string;
-  ndocumento?: string;
-  plastico?: number | null;
-  /** Present on closed invoices. */
-  fatura?: number;
   /** The Bank Transaction an imported item came from: the import sends it (commit.ts). Not read by the web. */
   integrationId?: string;
 }

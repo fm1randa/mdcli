@@ -22,7 +22,7 @@ export interface Mutant {
   change: string;
   edit: Edit;
   /** The functions around it, innermost first, as numbered by instrument(); 0 is the module. */
-  scopes: number[];
+  scopes: Scopes;
 }
 
 const BINARY: Partial<Record<ts.SyntaxKind, { mutator: string; to: string }>> = {
@@ -87,6 +87,9 @@ function conditionOf(node: ts.Node, source: ts.SourceFile): ReturnType<typeof mu
   return { mutator: 'condition', at: start, edit: { start, end: test.end, text: `!(${source.text.slice(start, test.end)})` } };
 }
 
+/** The functions around a node, innermost first; the module itself, 0, is always the last. */
+type Scopes = readonly [number, ...number[]];
+
 type Scope = ts.FunctionLikeDeclaration & { body: ts.ConciseBody };
 
 function isScope(node: ts.Node): node is Scope {
@@ -94,11 +97,11 @@ function isScope(node: ts.Node): node is Scope {
 }
 
 /** Visits every value node with the numbers of the functions around it, innermost first. */
-function walk(source: ts.SourceFile, visit: (node: ts.Node, scopes: number[]) => void): void {
+function walk(source: ts.SourceFile, visit: (node: ts.Node, scopes: Scopes) => void): void {
   let count = 0;
-  const step = (node: ts.Node, scopes: number[]): void => {
+  const step = (node: ts.Node, scopes: Scopes): void => {
     if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
-    const inner = isScope(node) ? [++count, ...scopes] : scopes;
+    const inner: Scopes = isScope(node) ? [++count, ...scopes] : scopes;
     visit(node, inner);
     ts.forEachChild(node, (child) => step(child, inner));
   };
@@ -198,18 +201,19 @@ export function readAccepted(text: string, mutants: readonly Mutant[]): { open: 
   const reasons = new Map<Mutant, string>();
   const problems: string[] = [];
   for (const [index, line] of lines.entries()) {
-    const directive = DIRECTIVE.exec(line);
-    if (directive === null) continue;
-    const body = DIRECTIVE_BODY.exec(directive[1]);
-    if (body === null || !MUTATORS.has(body[1])) {
+    const directive = DIRECTIVE.exec(line)?.[1];
+    if (directive === undefined) continue;
+    const [, mutator, reason] = DIRECTIVE_BODY.exec(directive) ?? [];
+    if (mutator === undefined || reason === undefined || !MUTATORS.has(mutator)) {
       problems.push(`line ${index + 1}: write // equivalent-mutant <${[...MUTATORS].join('|')}> -- <why no test can tell it apart>`);
       continue;
     }
     let target = index + 1;
-    while (target < lines.length && COMMENT_LINE.test(lines[target])) target++;
-    const matched = mutants.filter((mutant) => mutant.line === target + 1 && mutant.mutator === body[1]);
-    if (matched.length === 0) problems.push(`line ${index + 1}: line ${target + 1} has no ${body[1]} mutant to accept; remove the comment`);
-    for (const mutant of matched) reasons.set(mutant, body[2].trim());
+    // The end of the file is no comment, so it ends the search too.
+    while (COMMENT_LINE.test(lines[target] ?? '')) target++;
+    const matched = mutants.filter((mutant) => mutant.line === target + 1 && mutant.mutator === mutator);
+    if (matched.length === 0) problems.push(`line ${index + 1}: line ${target + 1} has no ${mutator} mutant to accept; remove the comment`);
+    for (const mutant of matched) reasons.set(mutant, reason.trim());
   }
   return {
     open: mutants.filter((mutant) => !reasons.has(mutant)),

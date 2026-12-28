@@ -34,11 +34,11 @@ export type DocsDecision =
 export function parseDocsExemption(body: string): DocsExemption {
   let declared = false;
   for (const { text } of visibleLines(body)) {
-    const marker = BODY_MARKER.exec(text.trim());
-    if (!marker) continue;
+    const declaration = BODY_MARKER.exec(text.trim())?.[1];
+    if (declaration === undefined) continue;
     declared = true;
-    const reason = BODY_REASON.exec(marker[1]);
-    if (reason) return { kind: 'valid', reason: reason[1] };
+    const reason = BODY_REASON.exec(declaration)?.[1];
+    if (reason !== undefined) return { kind: 'valid', reason };
   }
   return declared ? { kind: 'missing-reason' } : { kind: 'none' };
 }

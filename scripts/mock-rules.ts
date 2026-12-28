@@ -58,8 +58,8 @@ async function updateRoute(req: Request, id: number): Promise<Response> {
 
 export async function rulesRoute(req: Request, pathname: string): Promise<Response | undefined> {
   if (req.method === 'GET' && pathname === RULES_PATH) return json<'GET /v1/regras'>(MOCK_RULES);
-  const match = pathname.match(RULE_ID);
-  const id = match ? parseId(match[1]) : undefined;
+  const [, ruleId] = pathname.match(RULE_ID) ?? [];
+  const id = ruleId === undefined ? undefined : parseId(ruleId);
   if (req.method === 'PUT' && id !== undefined) return updateRoute(req, id);
   return undefined;
 }

@@ -44,50 +44,63 @@ export interface EntryAgenda {
   inicial?: number;
 }
 
-export interface Entry {
+/**
+ * What a statement row (Entry) and an invoice item (CardInvoiceEntry) share.
+ * Each one narrows the fields it always carries or never sends as null.
+ */
+export interface EntryCore {
   id: number | string;
   descricao: string;
-  conciliado?: boolean;
-  dataCompetencia?: string | null;
-  parcela?: string | null;
-  /** pendente/agendado: not confirmed (planned date up to today / future). */
-  status: 'conciliado' | 'confirmado' | 'nconciliado' | 'pendente' | 'agendado';
+  valor: number;
+  data: string;
   /** d expense, r income, t transfer, p invoice payment (real use 2026-10-19). */
   tipo?: 'd' | 'r' | 't' | 'p';
-  valor: number;
+  /** pendente/agendado: not confirmed (planned date up to today / future). */
+  status?: 'conciliado' | 'confirmado' | 'nconciliado' | 'pendente' | 'agendado';
+  conta?: number;
+  categoria?: number | null;
+  parcela?: string | null;
+  dataPrevista?: string;
+  dataCompetencia?: string | null;
+  dataEfetiva?: string | null;
   valorPrevisto?: number;
   valorEfetivo?: number | null;
-  data: string;
+  /** The other side of a transfer or an invoice payment: its account and planned value. */
+  contaT?: number;
+  valorPrevistoT?: number;
+  /** Other side's id on a transfer or an invoice payment. An expense or income omits the key. */
+  transferencia?: number;
+  /** null: on a card without a holder plastic, as update --account saves it. */
+  plastico?: number | null;
+  observacoes?: string;
+  ndocumento?: string;
+  tags?: number[];
+  agendaId?: number | null;
+  agenda?: EntryAgenda;
+  /** A card purchase on a closed invoice (the web's "ff" filter); its account is locked. */
+  fatura?: number;
+}
+
+export interface Entry extends EntryCore {
+  conciliado?: boolean;
+  status: NonNullable<EntryCore['status']>;
   dataPrevista: string;
-  dataEfetiva?: string | null;
   dataCriacao?: string;
   exibirCp?: boolean;
   exibirCr?: boolean;
   permissoes?: EntryPermissions;
   estorno?: boolean;
   conta: number;
-  categoria?: number | null;
   categoriaPai?: number;
-  /** null: on a card without a holder plastic, as update --account saves it. */
-  plastico?: number | null;
-  observacoes?: string;
-  ndocumento?: string;
   lembrete?: number;
   automatico?: boolean;
   regime?: string;
   dataReconhecimento?: string;
   detalhes?: EntryDetail[];
-  tags?: number[];
-  agendaId?: number | null;
-  agenda?: EntryAgenda;
   valorT?: number;
-  valorPrevistoT?: number;
   /** null: a transfer with Confirmado off, as valorEfetivo. */
   valorEfetivoT?: number | null;
   plasticoT?: number;
-  contaT?: number;
-  /** Other side's id on a transfer or an invoice payment. An expense or income omits the key. */
-  transferencia?: number;
   /** Savings goal of a transfer's destination side (a deposit). */
   metaEconomiaDestino?: number;
   /** Savings goal of a transfer's origin side (a withdrawal). */
@@ -95,8 +108,6 @@ export interface Entry {
   /** Savings goal of an expense or income; the web also reads it as the goal of the half it is on. */
   metaEconomia?: number | null;
   projecaoFatura?: number;
-  /** A card purchase on a closed invoice (the web's "ff" filter); its account is locked. */
-  fatura?: number;
 }
 
 /**

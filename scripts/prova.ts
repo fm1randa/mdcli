@@ -62,14 +62,15 @@ const API_GET = /\b(?:request(?:<[^(]*>)?\(\s*'GET'\s*,\s*|apiGet(?:<[^(]*>)?\(\
 
 /** `/v1/usuarios/configuracoes?x=1` → `/usuarios/configuracoes`: the path the web's $http names, up to the first query or `${`. */
 function endpointPath(literal: string): string {
-  return literal.replace(/^\/v\d+(?=\/)/, '').split(/\?|\$\{/)[0].replace(/\/+$/, '');
+  return literal.replace(/^\/v\d+(?=\/)/, '').replace(/(?:\?|\$\{).*$/s, '').replace(/\/+$/, '');
 }
 
 function apiGets(lines: string[]): Set<string> {
   const paths = new Set<string>();
   for (const line of lines) {
     for (const match of line.matchAll(API_GET)) {
-      const path = endpointPath(match[1] ?? match[2]);
+      const literal = match[1] ?? match[2];
+      const path = literal === undefined ? '' : endpointPath(literal);
       if (path !== '') paths.add(path);
     }
   }

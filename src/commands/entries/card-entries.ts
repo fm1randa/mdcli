@@ -45,7 +45,6 @@ async function dueDatesInRange(card: Account, from: string, to: string): Promise
 
 /** An invoice item in the statement list's shape, filling what the invoice may leave out. */
 function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry {
-  // eslint-disable-next-line local/no-type-assertion -- an invoice item fills the statement fields it lacks here; the invoice and statement types do not share a declared base.
   return {
     ...item,
     conta: item.conta ?? card.id,
@@ -54,7 +53,7 @@ function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry 
     status: item.status ?? 'confirmado',
     dataPrevista: item.dataPrevista ?? dueDate,
     dataCompetencia: item.dataCompetencia ?? item.data,
-  } as Entry;
+  };
 }
 
 async function readInvoice(card: Account, dueDate: string, policy: InvoiceFailurePolicy): Promise<InvoiceRead> {

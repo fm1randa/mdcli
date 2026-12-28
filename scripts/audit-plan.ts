@@ -27,13 +27,14 @@ function fixLine(fix: unknown): string {
 
 /** CLI: the plan is the only argument. Exit 0 with no fix, 1 with a fix or an unreadable plan. */
 export function auditPlanMain(argv: readonly string[]): number {
-  if (argv.length !== 1) {
+  const [plan, ...rest] = argv;
+  if (plan === undefined || rest.length > 0) {
     console.error('uso: bun scripts/audit-plan.ts "<saída de bun audit fix --dry-run --json>"');
     return 1;
   }
   let findings: string[];
   try {
-    findings = auditPlanFindings(argv[0]);
+    findings = auditPlanFindings(plan);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 1;

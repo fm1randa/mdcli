@@ -2,7 +2,7 @@
 // Uses the same fixtures as the unit tests; never touches the real API.
 import type { Account, AccountsResponse, CategoriesResponse, Category, TagsResponse } from '../src/types/index.js';
 import { BUDGET_EXTRA_CATEGORIES } from '../test/budget-fixtures.js';
-import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, CURRENCIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE } from '../test/fixtures.js';
+import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE, CREDIT_CARD_ACCOUNT, CURRENCIES_RESPONSE, SAVINGS_ACCOUNT, TAGS_RESPONSE, category } from '../test/fixtures.js';
 import { plasticsRoute } from './mock-plastics.js';
 import { rulesRoute } from './mock-rules.js';
 import { validatePasswordRoute } from './mock-settings.js';
@@ -73,11 +73,11 @@ const MOCK_CATEGORIES: CategoriesResponse = {
     ...CATEGORIES_RESPONSE.items,
     ...BUDGET_EXTRA_CATEGORIES,
     // The system category of an invoice payment, the web's tipoL 18 (mdb.js 45942).
-    { ...CATEGORIES_RESPONSE.items[3], id: 31, nome: 'Pagamento de cartão', nomeRel: 'Pagamento de cartão', _ordenacao: 'PAGAMENTO DE CARTÃO', tipoL: 18, permissoes: CARD_PAYMENT_PERMISSIONS },
-    { ...CATEGORIES_RESPONSE.items[4], id: 42, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA' },
-    { ...CATEGORIES_RESPONSE.items[4], id: 41, nome: 'Moradia', nomeRel: 'Moradia', _ordenacao: 'MORADIA', status: false },
-    { ...CATEGORIES_RESPONSE.items[4], id: 43, nome: 'Casa', nomeRel: 'Casa', _ordenacao: 'CASA' },
-    { ...CATEGORIES_RESPONSE.items[4], id: 44, nome: 'Casa', nomeRel: 'Casa', _ordenacao: 'CASA' },
+    category(31, 'Pagamento de cartão', 't', { sistema: true, tipoL: 18, permissoes: CARD_PAYMENT_PERMISSIONS }),
+    category(42, 'Moradia', 'd'),
+    category(41, 'Moradia', 'd', { status: false }),
+    category(43, 'Casa', 'd'),
+    category(44, 'Casa', 'd'),
   ],
 };
 

@@ -11,7 +11,7 @@ export type ApiUrlPattern = HostText<'api-pattern'>;
 export type CookieDomain = HostText<'cookie-domain'>;
 
 function hostText<Use extends string>(text: string): HostText<Use> {
-  // eslint-disable-next-line local/no-type-assertion -- the brand constructor: it is not exported, and every call below derives the text from SITE_DOMAIN.
+  // eslint-disable-next-line local/no-generic-cast, local/no-type-assertion -- the brand constructor: it is not exported, and every call below derives the text from SITE_DOMAIN.
   return text as HostText<Use>;
 }
 

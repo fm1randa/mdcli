@@ -36,8 +36,8 @@ export interface BehaviorScope extends BehaviorOptions {
 const TYPE_DECLARATION = /^\s*(?:export\s+)?(?:declare\s+)?(?:interface\s+\w|type\s+\w+\s*[=<]|import\s+type\b)/;
 const TYPE_OPEN = /^\s*(?:export\s+)?(?:declare\s+)?(?:interface|type)\s+\w+/;
 
-function hunkStart(digits: string, header: string): number {
-  const line = parseInteger(digits);
+function hunkStart(digits: string | undefined, header: string): number {
+  const line = digits === undefined ? undefined : parseInteger(digits);
   if (line === undefined) throw new Error(`unreadable diff hunk header: ${header}`);
   return line;
 }
@@ -56,7 +56,7 @@ export function parseDiff(text: string): DiffFile[] {
   for (const raw of text.split('\n')) {
     if (raw.startsWith('diff --git ')) {
       const header = /^diff --git a\/(.+) b\/(.+)$/.exec(raw);
-      file = { path: header ? header[2] : raw.slice('diff --git '.length), hunks: [] };
+      file = { path: header?.[2] ?? raw.slice('diff --git '.length), hunks: [] };
       files.push(file);
       hunk = undefined;
       continue;
@@ -123,8 +123,8 @@ function codeLines(lines: string[], style: CommentStyle): boolean[] {
     }
   }
   if (inBlock) {
-    for (let index = openLine; index < lines.length; index++) {
-      if (lines[index].trim() !== '') code[index] = true;
+    for (const [index, text] of lines.entries()) {
+      if (index >= openLine && text.trim() !== '') code[index] = true;
     }
   }
   return code;

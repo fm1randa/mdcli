@@ -8,6 +8,7 @@ import noRegistryNameResolution from "./no-registry-name-resolution.js";
 import noTypeSignTernary from "./no-type-sign-ternary.js";
 import noDoubleCast from "./no-double-cast.js";
 import noDueAnchorFallback from "./no-due-anchor-fallback.js";
+import noGenericCast from "./no-generic-cast.js";
 import noGitCopy from "./no-git-copy.js";
 import noHandArgv from "./no-hand-argv.js";
 import noHelperExit from "./no-helper-exit.js";
@@ -42,6 +43,7 @@ export default {
     "no-type-sign-ternary": noTypeSignTernary,
     "no-double-cast": noDoubleCast,
     "no-due-anchor-fallback": noDueAnchorFallback,
+    "no-generic-cast": noGenericCast,
     "no-git-copy": noGitCopy,
     "no-hand-argv": noHandArgv,
     "no-helper-exit": noHelperExit,

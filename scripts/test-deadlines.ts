@@ -28,7 +28,7 @@ interface TestTime {
 function testTimes(xml: string): TestTime[] {
   const times = [...xml.matchAll(/<testcase name="([^"]*)"[^>]*? time="([^"]*)" file="([^"]*)"/g)].map(([, name, time, file]) => {
     // bun writes a test under a microsecond as "0.".
-    const seconds = parseAmount(time.replace(/\.$/, ''));
+    const seconds = time === undefined ? undefined : parseAmount(time.replace(/\.$/, ''));
     if (seconds === undefined) throw new Error(`cannot read the time "${time}" of ${file} > ${name}`);
     return { name: `${file} > ${name}`, ms: Math.round(seconds * MS_PER_SECOND) };
   });
