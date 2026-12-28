@@ -2,9 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Unawaited expect().resolves and expect().rejects are safe only while they
-// block. test/private-terms.test.ts calls rejects inside withRepo, and that
-// helper deletes the repo in finally. Proven on Bun 1.4.2.
+// @types/bun 1.5.0 types expect().resolves and expect().rejects as promises,
+// and Bun 1.5.0 returns one. The pinned Bun 1.4.2 still blocks and returns
+// undefined. Other tests await these matchers, which is right on both (#512):
+// test/private-terms.test.ts calls rejects inside withRepo, and that helper
+// deletes the repo in finally.
 
 const PROVEN_BUN = '1.4.2';
 const TEST_FILE = 'test/expect-matcher-runtime.test.ts';
@@ -56,9 +58,7 @@ describe('expect() promise matchers', () => {
     expect(returned).toBeUndefined();
     expect(performance.now() - started).toBeGreaterThanOrEqual(DELAY_MS - 20);
 
-    expect(() => {
-      expect(Promise.resolve(1)).resolves.toBe(2);
-    }).toThrow();
+    expect(() => expect(Promise.resolve(1)).resolves.toBe(2)).toThrow();
   });
 
   test('rejects returns undefined after the promise settles, and a wrong matcher throws', () => {
@@ -67,8 +67,6 @@ describe('expect() promise matchers', () => {
     expect(returned).toBeUndefined();
     expect(performance.now() - started).toBeGreaterThanOrEqual(DELAY_MS - 20);
 
-    expect(() => {
-      expect(Promise.reject(new Error('slow'))).rejects.toThrow('other');
-    }).toThrow();
+    expect(() => expect(Promise.reject(new Error('slow'))).rejects.toThrow('other')).toThrow();
   });
 });

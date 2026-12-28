@@ -18,15 +18,15 @@ function deferred(): Deferred {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe('mapConcurrent', () => {
-  test.each([0, -1, Number.NaN, 1.5, Number.POSITIVE_INFINITY])('rejects limit %p without calling fn', (limit) => {
+  test.each([0, -1, Number.NaN, 1.5, Number.POSITIVE_INFINITY])('rejects limit %p without calling fn', async (limit) => {
     let calls = 0;
     const run = mapConcurrent([1, 2, 3], limit, (n) => {
       calls++;
       return Promise.resolve(n);
     });
 
-    expect(run).rejects.toThrow(RangeError);
-    expect(run).rejects.toThrow('limit must be an integer >= 1');
+    await expect(run).rejects.toThrow(RangeError);
+    await expect(run).rejects.toThrow('limit must be an integer >= 1');
     expect(calls).toBe(0);
   });
 
