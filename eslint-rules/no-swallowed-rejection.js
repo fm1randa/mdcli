@@ -59,6 +59,7 @@ function outcomes(context, handler) {
     if (FUNCTIONS.has(node.type)) return;
     if (node.type === "ThrowStatement") rethrows = true;
     if (node.type === "ReturnStatement") returned.push(...(node.argument ? results(node.argument) : []));
+    // equivalent-mutant nullish -- the parser gives the keys of every node type it builds, so the fallback never runs.
     for (const key of context.sourceCode.visitorKeys[node.type] ?? []) {
       for (const child of [node[key]].flat()) if (child) visit(child);
     }
