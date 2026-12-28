@@ -49,8 +49,8 @@ export interface CardInvoiceEntry {
 interface CardInvoiceSummary {
   vencimento?: string;
   fechamento?: string;
-  /** Previous invoice's bill. */
-  valorFaturaAnterior?: number;
+  /** Previous invoice's bill; null on part of the invoices (#522). */
+  valorFaturaAnterior?: number | null;
   /** Confirmed payments of the invoice. */
   pagamentosConf?: number;
   /** Scheduled (not yet confirmed) payments. */
@@ -65,8 +65,8 @@ interface CardInvoiceSummary {
   receitas?: number;
   despesas?: number;
   transferencias?: number;
-  /** Available credit limit. */
-  disponivel?: number;
+  /** Available credit limit; null on part of the invoices (#522). */
+  disponivel?: number | null;
   /** Seen in a real use probe (2026-10-19); not read by the web app. */
   pagamentos?: number;
 }

@@ -42,6 +42,19 @@ export function refusesMockPayloads(): Response[] {
     // @ts-expect-error #466: creationInfo is an object the web reads field by field.
     json<'GET /v1/integracao/connections'>([{ id: 501, accounts: [{ id: 301, creationInfo: 'Conta Teste' }] }]),
     json<'GET /v1/integracao/connections'>([{ id: 501, accounts: [{ id: 301, creationInfo: { accountName: 'Conta Teste' } }] }]),
+    // @ts-expect-error #522: temSenhaPdf is an object, one flag per kind of PDF.
+    json<'GET /v1/cadastros/contas'>({ ...ACCOUNTS_RESPONSE, items: [{ ...CHECKING_ACCOUNT, temSenhaPdf: false }] }),
+    json<'GET /v1/cadastros/contas'>({ ...ACCOUNTS_RESPONSE, items: [{ ...CHECKING_ACCOUNT, temSenhaPdf: { importacao: true, notas: false } }] }),
+    // #522: null on some account types.
+    json<'GET /v1/cadastros/contas'>({ meta: { ...ACCOUNTS_RESPONSE.meta, tipos: [{ id: 122, nome: 'Poupança', sinalSaldoInicial: null }] }, items: [] }),
+    // @ts-expect-error #522: the connector carries the bank, not its ID.
+    json<'GET /v1/integracao/connections'>([{ id: 501, connector: { banco: 'teste' } }]),
+    json<'GET /v1/integracao/connections'>([{ id: 501, connector: { banco: { id: 'teste', nome: 'Banco Teste', img: '', tipo: [] }, status: null, stable: null, credentials: [{ name: 'usuario', type: 'text' }] } }]),
+    // #522: null on part of the invoices.
+    json<'GET /v1/cartoes/202/fatura/2026-01-16'>({ vencimento: '2026-01-16', fechamento: '2026-01-08', valor: 0, resumo: { disponivel: null, valorFaturaAnterior: null } }),
+    // @ts-expect-error #522: the keywords of a suggested field are a list of keyword objects.
+    json<'GET /v1/integracao/account/301/transactions'>({ lancamentos: [{ _ca: { c: { r: { categoria: { v: '20', k: ['padaria'] } } } } }] }),
+    json<'GET /v1/integracao/account/301/transactions'>({ lancamentos: [{ _ca: { c: { r: { categoria: { v: '20', k: [{ k: 'padaria' }] }, conta: { v: 201 }, descricao: { v: 'Padaria' } } } } }] }),
     // @ts-expect-error json without a route accepts no body.
     json(CHECKING_ACCOUNT),
   ];

@@ -25,7 +25,8 @@ const PADARIA = {
     ait: { d: ['d', 'tok-padaria'] },
     // The real rows always send r as null.
     t: [{ k: { k: 'padaria', v: 'padaria' }, d: [], r: null }],
-    c: { r: { categoria: { v: '20' } } },
+    // The real income suggestion names the account and the description, and each value its keywords (#522).
+    c: { r: { categoria: { v: '20', k: [{ k: 'padaria', v: 'padaria' }] }, conta: { v: 201 }, descricao: { v: 'Padaria' } } },
   },
 } satisfies BankTransaction;
 

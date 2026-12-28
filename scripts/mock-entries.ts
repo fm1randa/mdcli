@@ -1,12 +1,14 @@
 // POST /v1/lancamentos, GET/PUT/DELETE /v1/lancamentos/:id and GET
 // /v2/lancamentos (the statement list) for scripts/mock-api.ts.
-import type { CreateEntryResponse } from '../src/types/index.js';
+import type { CreateEntryResponse, Entry } from '../src/types/index.js';
 import { parseId, parseInteger } from '../src/utils/parse.js';
 import { badRequest, json, notFound, readJsonBody, requestedAccountIds } from './mock-http.js';
 import { checkCreatePayload, checkUpdateAccounts, createdEntry, mockEntryId, updatedEntry } from './mock-entry-payload.js';
 import { createCardPurchase } from './mock-card-purchases.js';
 import { IMPORT_CANDIDATES } from './mock-import.js';
-import { invoicePaymentCandidates } from './mock-invoice-payment.js';
+import { invoicePaymentCandidates, SCHEDULED_PAYMENT } from './mock-invoice-payment.js';
+import { invoiceEntry } from './mock-cards.js';
+import { GOAL_MOVEMENTS } from '../test/goals-fixtures.js';
 import { SEEDED_ENTRIES } from './mock-entry-seed.js';
 
 export const ENTRIES_PATH = '/api/v1/lancamentos';
@@ -21,6 +23,12 @@ const isCard = (accountTipo: AccountTipo, conta: unknown): boolean => accountTip
 function repetitionBit(entry: { parcela?: string | null }): number {
   if (!entry.parcela) return 1;
   return entry.parcela === 'fixa' ? 4 : 2;
+}
+
+/** The entry with `id` among everything the mock lists: the statement, the import candidates, the goal statements and the invoices (#522). */
+function entryOf(id: number): Entry | undefined {
+  const listed = [...IMPORT_CANDIDATES, SCHEDULED_PAYMENT, ...Object.values(GOAL_MOVEMENTS).flat()];
+  return SEEDED_ENTRIES[id] ?? listed.find((entry) => entry.id === id) ?? invoiceEntry(id);
 }
 
 /** GET /v2/lancamentos: the seeded entries of the requested accounts, dates and repetition. */
@@ -82,7 +90,7 @@ export async function entriesRoute(req: Request, path: string, accountTipo: Acco
   if (!match) return notFound();
   const id = parseId(match[1]);
   if (id === undefined) return notFound();
-  const existing = SEEDED_ENTRIES[id];
+  const existing = entryOf(id);
   if (!existing) return notFound();
 
   if (req.method === 'GET') return json<`GET /v1/lancamentos/${number}`>(existing);

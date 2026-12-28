@@ -1,6 +1,6 @@
 // GET /v1/cartoes/:id/... for scripts/mock-api.ts: invoice, future installments
 // and the first invoice date.
-import type { CardFutureResponse, CardInvoiceEntry, CardInvoiceResponse, FirstInvoiceResponse } from '../src/types/index.js';
+import type { CardFutureResponse, CardInvoiceEntry, CardInvoiceResponse, Entry, FirstInvoiceResponse } from '../src/types/index.js';
 import { cardInvoice, firstInvoice } from '../test/fixtures.js';
 import { roundToCents } from '../src/utils/currency.js';
 import { parseId } from '../src/utils/parse.js';
@@ -53,15 +53,16 @@ function invoiceTotals(
   const purchases = lancamentos.filter((e) => e.tipo !== 'p');
   const payments = lancamentos.filter((e) => e.tipo === 'p');
   const totalFatura = sum(purchases);
+  const disponivel = limite === undefined ? undefined : roundToCents(limite + totalFatura);
   // The real API sends these both at the top of the invoice and in resumo.
   const shared = {
     conciliado: sum(purchases.filter((e) => e.status === 'conciliado')),
     nconciliado: sum(purchases.filter((e) => e.status !== 'conciliado')),
     totalFixo: 0,
-    ...(limite === undefined ? {} : { disponivel: roundToCents(limite + totalFatura) }),
   };
   return {
     ...shared,
+    ...(disponivel === undefined ? {} : { disponivel }),
     valor: totalFatura,
     conta,
     pagamentos: sum(payments),
@@ -70,7 +71,9 @@ function invoiceTotals(
       ...shared,
       vencimento,
       fechamento,
-      valorFaturaAnterior: -sum(payments),
+      // null on part of the real invoices (#522): here a card without a limit, and an invoice that paid no previous one.
+      disponivel: disponivel ?? null,
+      valorFaturaAnterior: payments.length === 0 ? null : -sum(payments),
       pagamentosConf: sum(payments.filter((e) => e.status === 'conciliado')),
       pagamentosAgen: sum(payments.filter((e) => e.status !== 'conciliado')),
       totalFatura,
@@ -81,6 +84,41 @@ function invoiceTotals(
       despesas: sum(purchases.filter((e) => e.valor < 0)),
     },
   };
+}
+
+/** The invoice of `cardId` due on `due`, with every field the real API sends. */
+function invoiceOf(cardId: number, due: string, limite?: number): CardInvoiceResponse & { lancamentos: CardInvoiceEntry[] } {
+  const payment = paymentCardInvoice(cardId, due);
+  const lancamentos = (payment?.lancamentos ?? invoiceItems(cardId, due)).map((item) => invoiceItem(item, cardId, due, payment?.id));
+  const closing = payment?.fechamento ?? closingFor(due);
+  return {
+    ...cardInvoice(due, closing),
+    ...invoiceTotals(lancamentos, cardId, due, closing, limite),
+    ...payment,
+    lancamentos,
+  };
+}
+
+/** The invoices with seeded items: [card, due date]. 202 is the first card to list the items every plain card shares. */
+const SEEDED_INVOICES = [[202, '2026-01-16'], [202, '2026-11-16'], [206, '2026-02-16'], [206, '2026-03-16'], [207, '2026-03-16']] as const;
+
+/** The seeded invoice item with `id` as GET /v1/lancamentos/:id answers it, which leaves null fields out. */
+export function invoiceEntry(id: number): Entry | undefined {
+  for (const [cardId, due] of SEEDED_INVOICES) {
+    const item = invoiceOf(cardId, due).lancamentos.find((candidate) => candidate.id === id);
+    if (!item) continue;
+    const { dataEfetiva, valorEfetivo, plastico, status, ...entry } = item;
+    return {
+      ...entry,
+      conta: cardId,
+      dataPrevista: due,
+      status: status === 'conciliado' ? 'conciliado' : 'nconciliado',
+      ...(dataEfetiva != null && { dataEfetiva }),
+      ...(valorEfetivo != null && { valorEfetivo }),
+      ...(plastico != null && { plastico }),
+    };
+  }
+  return undefined;
 }
 
 /** The card requests of a mock server, or null for any other request. */
@@ -106,16 +144,7 @@ export function cardsRoute(
     const id = parseId(invoice[1]);
     const due = invoice[2];
     if (id === undefined || !isCreditCard(id)) return notFound();
-    const payment = paymentCardInvoice(id, due);
-    const lancamentos = (payment?.lancamentos ?? invoiceItems(id, due)).map((item) => invoiceItem(item, id, due, payment?.id));
-    const closing = payment?.fechamento ?? closingFor(due);
-    const invoiceBody: CardInvoiceResponse = {
-      ...cardInvoice(due, closing),
-      ...invoiceTotals(lancamentos, id, due, closing, limitOf(id)),
-      ...payment,
-      lancamentos,
-    };
-    return json<`GET /v1/cartoes/${number}/fatura/${string}`>(invoiceBody);
+    return json<`GET /v1/cartoes/${number}/fatura/${string}`>(invoiceOf(id, due, limitOf(id)));
   }
 
   const future = path.match(/^\/api\/v1\/cartoes\/(\d+)\/parcelasFuturas$/);

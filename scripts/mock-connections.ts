@@ -39,7 +39,19 @@ const MOCK_CONNECTIONS: ConnectionsResponse = [
     // 0, as on every real Connection (test/import-harness.ts).
     markImportedWindowDays: 0,
     statusCheckWindow: MOCK_STATUS_CHECK_WINDOW_SECONDS,
-    connector: { id: 901, name: 'Banco Teste', icon: 'teste', banco: 'teste', status: true, stable: true, auto: true, engine: 'pluggy', isOpenFinance: true },
+    connector: {
+      id: 901,
+      name: 'Banco Teste',
+      icon: 'teste',
+      banco: { id: 'teste', nome: 'Banco Teste', img: 'teste', tipo: ['CONTA CORRENTE'] },
+      // null, as the real GET sent them (#522).
+      status: null,
+      stable: null,
+      auto: true,
+      engine: 'pluggy',
+      isOpenFinance: true,
+      credentials: [{ name: 'usuario', type: 'text' }],
+    },
     accounts: [
       { id: 301, type: 'CONTA CORRENTE', conta: 201, creationInfo: CHECKING_INFO, ...LOADS },
       { id: 302, type: 'CARTAOCREDITO', conta: 202, creationInfo: CARD_INFO, ...LOADS },
