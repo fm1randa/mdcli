@@ -6,6 +6,7 @@ import { warmEslint } from './eslint-shared.js';
 const ROOT = `${import.meta.dir}/..`;
 const eslint = await warmEslint();
 const SESSION = 'src/lib/browser-session/index.ts';
+const RULE = 'local/no-raw-page-code';
 const PAGE = 'src/lib/browser-session/page-scripts.ts';
 
 async function hits(code: string, filePath: string, rule = 'no-restricted-syntax'): Promise<number[]> {
@@ -18,24 +19,61 @@ async function hits(code: string, filePath: string, rule = 'no-restricted-syntax
 // main when JAR-048 was filed: four page functions inside extractSessionFromBrowser.
 const BEFORE = '42d17b1';
 
-describe('code that runs inside the web page', () => {
+describe('local/no-raw-page-code', () => {
   test(`fails lint on every inline page function ${SESSION} carried at ${BEFORE}`, async () => {
-    expect(await hits(await git(['show', `${BEFORE}:${SESSION}`], ROOT), SESSION)).toEqual([76, 118, 131, 183]);
-    expect(await hits(readFileSync(`${ROOT}/${SESSION}`, 'utf8'), SESSION)).toEqual([]);
+    expect(await hits(await git(['show', `${BEFORE}:${SESSION}`], ROOT), SESSION, RULE)).toEqual([76, 118, 131, 183]);
+    expect(await hits(readFileSync(`${ROOT}/${SESSION}`, 'utf8'), SESSION, RULE)).toEqual([]);
   });
 
-  test('fails an arrow and a function expression, and passes a named function or a script text', async () => {
+  test('fails a function written in place or bound in the same file, under any static spelling of the member', async () => {
     const code = [
-      'declare const page: Record<"evaluate" | "addInitScript" | "waitForFunction", (code: unknown) => void>;',
+      'declare const page: Record<"evaluate" | "evaluateHandle" | "evaluateAll" | "addInitScript" | "waitForFunction", (code: unknown) => void>;',
       'function named(): number { return 1; }',
+      'const arrow = () => 1;',
       'page.evaluate(() => 1);',
       'page.addInitScript(function () { return 1; });',
       'page.waitForFunction(() => true);',
-      'page.evaluate(named);',
-      "page.evaluate('1 + 1');",
-      '[1].map(() => 1);',
+      'page.evaluateHandle(named);',
+      'page.evaluateAll(arrow);',
+      "page['evaluate'](() => 3);",
+      'page[`evaluate`](arrow);',
+      'page.evaluate(arrow as () => number);',
     ].join('\n');
-    expect(await hits(code, SESSION)).toEqual([3, 4, 5]);
+    expect(await hits(code, SESSION, RULE)).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(await hits(code, 'bin/cli.ts', RULE)).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  test('accepts only a function imported by name from the page file, whatever path spells it', async () => {
+    const code = [
+      "import { hasLoginConfig, readLoginConfig as read } from './page-scripts.js';",
+      "import { trapLoginConfig } from '../browser-session/page-scripts.ts';",
+      "import * as scripts from './page-scripts.js';",
+      "import { extractUidFromJwt } from './jwt.js';",
+      'declare const page: { evaluate(code: unknown): void };',
+      'page.evaluate(hasLoginConfig);',
+      'page.evaluate(read);',
+      'page.evaluate(trapLoginConfig);',
+      'page.evaluate(scripts.hasLoginConfig);',
+      'page.evaluate(extractUidFromJwt);',
+      'export function shadow(hasLoginConfig: () => boolean): void { page.evaluate(hasLoginConfig); }',
+      'page.evaluate(undeclared);',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([9, 10, 11, 12]);
+  });
+
+  test('passes a script given as text, another method and a call without arguments', async () => {
+    const code = [
+      'declare const page: { evaluate(code?: unknown): void };',
+      'declare function script(token: string): string;',
+      'declare const untyped: any;',
+      "page.evaluate('1 + 1');",
+      'page.evaluate(`${script("a")}`);',
+      'page.evaluate(script("a"));',
+      'page.evaluate();',
+      '[1].map(() => 1);',
+      'page.evaluate(untyped);',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([9]);
   });
 
   test('refuses in the page file what the page cannot reach, and accepts types and declared globals', async () => {
