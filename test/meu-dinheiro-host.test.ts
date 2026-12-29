@@ -71,8 +71,9 @@ describe('Meu Dinheiro host', () => {
 // their URLs are pinned through the owner they import.
 describe('Meu Dinheiro host owner', () => {
   test('the browser opens, filters and reads cookies on the production host', async () => {
-    const host = await import('../src/lib/meu-dinheiro-host.js');
-    expect<Record<string, string>>({ ...host }).toEqual({
+    const { localApiPattern, ...host } = await import('../src/lib/meu-dinheiro-host.js');
+    expect<string>(localApiPattern(8080)).toBe('127.0.0.1:8080/api/');
+    expect<Record<string, string>>(host).toEqual({
       WEB_ORIGIN: 'https://app.meudinheiroweb.com.br',
       WEB_URL: 'https://app.meudinheiroweb.com.br/',
       DEFAULT_API_URL: 'https://app.meudinheiroweb.com.br/api',

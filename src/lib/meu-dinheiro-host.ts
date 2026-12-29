@@ -23,3 +23,8 @@ export const WEB_URL: SiteUrl = hostText(`${WEB_ORIGIN}/`);
 export const DEFAULT_API_URL = `${WEB_ORIGIN}/api`;
 export const API_URL_PATTERN: ApiUrlPattern = hostText(`${APP_HOST}/api/`);
 export const COOKIE_DOMAIN: CookieDomain = hostText(`.${SITE_DOMAIN}`);
+
+/** For tests: the API pattern of a server on this machine. It takes only the port, so it never names another host. */
+export function localApiPattern(port: number): ApiUrlPattern {
+  return hostText(`127.0.0.1:${port}/api/`);
+}

@@ -71,18 +71,41 @@ interface RuleNames {
   plastics: Map<number, string>;
 }
 
-function nameOf(map: Map<number, string>, id: number | null | UnknownValue): string | null | UnknownValue {
-  return whenKnown(id, (known) => (known === null ? null : map.get(known) ?? null));
+/** A record a rule points to; its name is undefined when the registry no longer has it. */
+export interface NamedId {
+  id: number;
+  name: string | undefined;
 }
+
+/** The records a rule points to, each ID and its name as one value: unknown together, or not at all. */
+interface RuleRefs {
+  category: NamedId | null;
+  account: NamedId | null;
+  destination: NamedId | null;
+  plastic: NamedId | null;
+}
+
+function refTo(map: Map<number, string>, id: number | null | UnknownValue): NamedId | null | UnknownValue {
+  return whenKnown(id, (known) => (known === null ? null : { id: known, name: map.get(known) }));
+}
+
+function ruleRefs(rule: Decoded<Rule>, names: RuleNames): Decoded<RuleRefs> {
+  return {
+    category: refTo(names.categories, rule.categoria),
+    account: refTo(names.accounts, rule.conta),
+    destination: refTo(names.accounts, rule.contaDestino ?? null),
+    plastic: refTo(names.plastics, rule.plastico ?? null),
+  };
+}
+
+const idOf = (ref: NamedId | null | UnknownValue): number | null | UnknownValue => whenKnown(ref, (known) => known?.id ?? null);
+const nameOf = (ref: NamedId | null | UnknownValue): string | null | UnknownValue => whenKnown(ref, (known) => known?.name ?? null);
 
 function normalizeRule(rule: Rule, names: RuleNames): NormalizedRule;
 function normalizeRule(rule: Decoded<Rule>, names: RuleNames): Decoded<NormalizedRule>;
 function normalizeRule(rule: Decoded<Rule>, names: RuleNames): Decoded<NormalizedRule> {
   const { nome, descricao } = rule;
-  const categoryId = rule.categoria;
-  const accountId = rule.conta;
-  const destinationAccountId = rule.contaDestino ?? null;
-  const plasticId = rule.plastico ?? null;
+  const { category, account, destination, plastic } = ruleRefs(rule, names);
   const tagIds = rule.tags;
   return {
     id: rule.id,
@@ -91,14 +114,14 @@ function normalizeRule(rule: Decoded<Rule>, names: RuleNames): Decoded<Normalize
     type: whenKnown(rule.tipoLancamento, (type) => RULE_TYPES[type]),
     active: rule.status,
     importDescription: rule.descricaoImportacao,
-    categoryId,
-    categoryName: nameOf(names.categories, categoryId),
-    accountId,
-    accountName: nameOf(names.accounts, accountId),
-    destinationAccountId,
-    destinationAccountName: nameOf(names.accounts, destinationAccountId),
-    plasticId,
-    plasticName: nameOf(names.plastics, plasticId),
+    categoryId: idOf(category),
+    categoryName: nameOf(category),
+    accountId: idOf(account),
+    accountName: nameOf(account),
+    destinationAccountId: idOf(destination),
+    destinationAccountName: nameOf(destination),
+    plasticId: idOf(plastic),
+    plasticName: nameOf(plastic),
     tagIds,
     tagNames: whenKnown(tagIds, (ids) => ids.map((id) => names.tags.get(id) ?? String(id))),
   };
@@ -120,11 +143,17 @@ async function loadRuleNames(rules: Decoded<Rule>[]): Promise<RuleNames> {
   };
 }
 
+/** A rule as `--json` prints it, and the records it points to for the table. */
+export interface ListedRule {
+  rule: Decoded<NormalizedRule>;
+  refs: Decoded<RuleRefs>;
+}
+
 /** Every fill rule in the web app's order, with its category, accounts, plastic and tags named. */
-export async function loadRules(): Promise<Decoded<NormalizedRule>[]> {
+export async function loadRules(): Promise<ListedRule[]> {
   const rules = (await fetchRules()).sort(compareRules);
   const names = await loadRuleNames(rules);
-  return rules.map((rule) => normalizeRule(rule, names));
+  return rules.map((rule) => ({ rule: normalizeRule(rule, names), refs: ruleRefs(rule, names) }));
 }
 
 /** One rule, named as `rules list` names it. */

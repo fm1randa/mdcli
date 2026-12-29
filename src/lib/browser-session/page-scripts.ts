@@ -51,8 +51,9 @@ export function readRememberedUid(): string | null {
     if (!rememberedUsers) return null;
     const users: unknown = JSON.parse(rememberedUsers);
     const first: unknown = Array.isArray(users) ? users[0] : undefined;
-    // equivalent-mutant logical -- `in` and `.id` throw on what the test lets through, and the catch answers the same null.
-    const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : undefined;
+    // Object(null) is {} and Object('7') a wrapper, so `in` never throws.
+    const user = new Object(first);
+    const id = 'id' in user ? user.id : undefined;
     return id ? String(id) : null;
   } catch {
     return null;

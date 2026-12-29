@@ -75,7 +75,6 @@ describe('local/no-type-assertion', () => {
       'src/lib/dates.ts',
       'src/lib/entry-id-brands.ts',
       'src/lib/meu-dinheiro-host.ts',
-      'src/lib/payload.ts',
       'src/utils/currency.ts',
     ]);
   });

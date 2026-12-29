@@ -3,29 +3,27 @@ import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { action } from '../utils/action.js';
 import { t } from '../lib/i18n/index.js';
-import { loadRules } from '../lib/rules.js';
+import { loadRules, type ListedRule, type NamedId } from '../lib/rules.js';
 import { newTable } from '../utils/table.js';
 import { cell, listCell, truncate } from '../utils/text.js';
 import { formatType } from './entries/format.js';
-import { UnknownValue, type Decoded } from '../lib/unknown-value.js';
-import type { NormalizedRule } from '../types/index.js';
+import { UnknownValue } from '../lib/unknown-value.js';
 import { collectKeyword, updateRuleAction } from './rules-update.js';
 
 const DESCRIPTION_WIDTH = 20;
 const COL_WIDTHS = [6, DESCRIPTION_WIDTH, 15, 22, 22, 32, 14, 8];
 
 /** A registry name, or its ID when the name is unknown (e.g. a deleted account). */
-function named(id: number | null | UnknownValue, name: string | null | UnknownValue): string | null {
-  // equivalent-mutant logical -- a rule's name is unknown exactly when its id is (nameOf, src/lib/rules.ts)
-  if (id instanceof UnknownValue || name instanceof UnknownValue) return t('statusUnknown');
-  return id === null ? null : name ?? String(id);
+function named(ref: NamedId | null | UnknownValue): string | null {
+  if (ref instanceof UnknownValue) return t('statusUnknown');
+  return ref === null ? null : ref.name ?? String(ref.id);
 }
 
 /** The account, `origin → destination` for a transfer, and the plastic of a card rule. */
-function accountCell(rule: Decoded<NormalizedRule>): string | null {
-  const account = named(rule.accountId, rule.accountName);
-  const destination = named(rule.destinationAccountId, rule.destinationAccountName);
-  const plastic = named(rule.plasticId, rule.plasticName);
+function accountCell(refs: ListedRule['refs']): string | null {
+  const account = named(refs.account);
+  const destination = named(refs.destination);
+  const plastic = named(refs.plastic);
   const accounts = destination === null ? account : `${account ?? '?'} → ${destination}`;
   return plastic === null ? accounts : `${accounts ?? '?'} (${plastic})`;
 }
@@ -34,7 +32,7 @@ async function listAction(options: { json?: boolean }): Promise<void> {
   const rules = await loadRules();
 
   if (options.json) {
-    console.log(JSON.stringify(rules, null, 2));
+    console.log(JSON.stringify(rules.map(({ rule }) => rule), null, 2));
     return;
   }
 
@@ -48,14 +46,14 @@ async function listAction(options: { json?: boolean }): Promise<void> {
     wordWrap: true,
   });
 
-  for (const rule of rules) {
+  for (const { rule, refs } of rules) {
     table.push([
       cell(rule.id),
       cell(rule.description, (description) => truncate(description, DESCRIPTION_WIDTH)),
       cell(rule.type, formatType),
       listCell(rule.keywords),
-      cell(named(rule.categoryId, rule.categoryName)),
-      cell(accountCell(rule)),
+      cell(named(refs.category)),
+      cell(accountCell(refs)),
       listCell(rule.tagNames),
       cell(rule.active, (active) => (active ? chalk.green('✓') : chalk.gray('✗'))),
     ]);

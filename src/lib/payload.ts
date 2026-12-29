@@ -1,10 +1,12 @@
 // Readers for untyped API payloads: a field of the wrong type becomes null, never a guess.
 import { parseId } from '../utils/parse.js';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function asRecord(value: unknown): Record<string, unknown> | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  // eslint-disable-next-line local/no-type-assertion -- typeof object narrows to object, which tsc does not index by string; the guard above rules out null and arrays.
-  return value as Record<string, unknown>;
+  return isRecord(value) ? value : null;
 }
 
 export function textOrNull(value: unknown): string | null {

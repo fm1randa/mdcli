@@ -40,15 +40,17 @@ async function withRepo(
   }
 }
 
-/** A shallow clone cannot replay the #177 migration; skip instead of failing. */
+/** A shallow clone cannot replay the #177 migration: it skips on a contributor's machine and fails in CI. */
 async function hasHistory(): Promise<boolean> {
   for (const rev of ['0cf33e5', '73dc226']) {
-    if (!(await revisionExists(`${rev}^{commit}`))) return false;
+    if (await revisionExists(`${rev}^{commit}`)) continue;
+    if (process.env.CI) throw new Error(`Commit ${rev} is missing, so the #177 replay cannot run: check out with fetch-depth: 0`);
+    return false;
   }
   return true;
 }
 
-// eslint-disable-next-line local/no-inactive-test -- a shallow clone has no #177 commits to replay; CI fetches the whole history
+// eslint-disable-next-line local/no-inactive-test -- a local shallow clone has no #177 commits to replay; in CI hasHistory throws instead
 const replay = (await hasHistory()) ? test : test.skip;
 
 test('reports a removed value until the guard has its hash', async () => {

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser } from 'playwright';
 import { setupAuthCapture } from '../src/lib/browser-auth.js';
-import type { ApiUrlPattern } from '../src/lib/meu-dinheiro-host.js';
+import { localApiPattern } from '../src/lib/meu-dinheiro-host.js';
 import { closeTestBrowser, launchTestBrowser } from './browser-helpers.js';
+import { defined } from './defined.js';
 
 // Regression: `auth login --browser` hung when the authenticated /api/ traffic
 // came from a tab other than the first one (the listener was page-scoped).
@@ -43,8 +44,7 @@ describe('setupAuthCapture', () => {
   test('captures auth headers sent from a tab opened after the login page', async () => {
     const context = await browser.newContext();
     const captured: Array<{ authorization?: string; mdapikey: string; mduid: string }> = [];
-    // eslint-disable-next-line local/no-brand-cast -- the test serves the API on a local port, which no constant of the host owner names.
-    setupAuthCapture(context, (h) => captured.push(h), `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
+    setupAuthCapture(context, (h) => captured.push(h), localApiPattern(defined(server.port, 'the server port')));
 
     const loginPage = await context.newPage();
     await loginPage.goto(`http://127.0.0.1:${server.port}/`);
