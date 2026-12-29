@@ -160,7 +160,7 @@ describe('entries summary', () => {
     );
   });
 
-  test('the table nests the own value and the subcategories under the parent', async () => {
+  test('the table nests the own value and the subcategories under the parent, only when there are any', async () => {
     const result = await runCli(['entries', 'summary', ...PERIOD], { home, api });
 
     expect(result.exitCode).toBe(0);
@@ -169,15 +169,11 @@ describe('entries summary', () => {
       ' Category', ' Alimentação', '   Alimentação (own value)', '   Alimentação/Mercado', ' (no category)', ' Salário', ' Total',
     ]);
     expect(result.stdout).toContain('the grand total counts each entry once');
-  });
 
-  test('without subcategories the table has no nested line and no note about them', async () => {
-    const result = await runCli(['entries', 'summary', ...PERIOD, '-x', 'Alimentação/Mercado'], { home, api });
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('Alimentação');
-    expect(result.stdout).not.toContain('(own value)');
-    expect(result.stdout).not.toContain('counts each entry once');
+    const flat = await runCli(['entries', 'summary', ...PERIOD, '-x', 'Alimentação/Mercado'], { home, api });
+    expect(flat.stdout).toContain('Alimentação');
+    expect(flat.stdout).not.toContain('(own value)');
+    expect(flat.stdout).not.toContain('counts each entry once');
   });
 
   test('--by month lists months in order', async () => {
