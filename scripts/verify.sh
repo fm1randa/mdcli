@@ -510,7 +510,7 @@ step "cli entries import run --edit --dry-run (mock)" import_run_edit_dry
 # The web's balances (#67): the mock sums Conta Teste's seeded entries up to --at
 # (the -45 scheduled for 2027-01-10 only in the projected one); the stale
 # bank statement (250.50) is only bankBalance.
-step "cli accounts list --at balances (mock)" expect_json 'd.find((a) => a.id === 201).balance === -1562.5 && d.find((a) => a.id === 201).projectedBalance === -1607.5 && d.find((a) => a.id === 201).bankBalance === 250.5 && d.find((a) => a.id === 202).balance === null' accounts list --json --at 2027-01-31
+step "cli accounts list --at balances (mock)" expect_json 'd.find((a) => a.id === 201).balance === -1512.5 && d.find((a) => a.id === 201).projectedBalance === -1557.5 && d.find((a) => a.id === 201).bankBalance === 250.5 && d.find((a) => a.id === 202).balance === null' accounts list --json --at 2027-01-31
 step "cli accounts list --json (mock)" bash -c '"$@" accounts list --json </dev/null | bun -e "const d=JSON.parse(await Bun.stdin.text()); if(!JSON.stringify(d).includes(\"Conta Teste\")) process.exit(1)"' _ "${CLI[@]}"
 # Writes (POST/PUT/DELETE) go through the same request() path as reads; the
 # mock checks the JSON payload, echoes it back and answers DELETE with 204.
@@ -783,6 +783,17 @@ step "cli budget --regime accrual (mock)" budget_accrual
 session_unreadable() { MDCLI_API_URL="${MDCLI_API_URL%/api}/off-api" "$@"; }
 step "cli entries summary --regime accrual sessão ilegível (mock)" session_unreadable expect_fail 'GET /v1/frontend/sessao\?uid=verify-uid\): 404' entries summary -a 204 --regime accrual
 step "cli budget --regime accrual sessão ilegível --json (mock)" session_unreadable expect_json_error 'GET /v1/frontend/sessao\?uid=verify-uid\): 404' budget --month 2026-11 --regime accrual --json
+# #532: the balance starts from the accounts' real one and carries the scheduled entries (-45 of the seeded
+# series) and the projected invoice (-180) once; the pending -60 of December counts only with --pending.
+step "cli cashflow --by month (mock)" expect_json 'd.by === "month" && d.rows.map((r) => r.net).join() === "0,-225,500" && d.rows.every((r, i) => Math.abs(r.balance - r.net - (i ? d.rows[i - 1].balance : d.openingBalance)) < 0.005) && d.closingBalance === d.rows[2].balance' cashflow --from 2026-12-01 --to 2027-02-28 --json
+cashflow_opening() {
+  local balance; balance=$("${CLI[@]}" accounts list --at 2026-11-30 --json </dev/null | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.reduce((sum, a) => sum + (a.balance ?? 0), 0));') || return 1
+  expect_json "d.openingBalance !== 0 && d.openingBalance === $balance" cashflow --from 2026-12-01 --to 2027-02-28 --json
+}
+step "cli cashflow parte do saldo de accounts list (mock)" cashflow_opening
+step "cli cashflow --pending (mock)" expect_json 'd.pending === true && d.rows.map((r) => r.net).join() === "-60,-225,500"' cashflow --from 2026-12-01 --to 2027-02-28 --pending --json
+step "cli cashflow tabela pt-BR (mock)" expect_ok_ptbr 'Saldo anterior' cashflow --month 2027-01
+step "cli cashflow --by inválido (mock)" expect_fail 'Invalid --by "week"' cashflow --by week
 step "cli entries show (mock)" expect_ok 'Repetition: Installment \(2/6\)' entries show 60
 step "cli entries show --json (mock)" expect_json 'd.id === 60 && d.notes === "parcelado" && d.seriesId === 99 && d.competenceDate === "2026-01-10"' entries show 60 --json
 step "cli entries show 60 --raw (mock)" expect_json 'd.dataEfetiva === "2026-01-10" && Object.hasOwn(d, "transferencia") === false' entries show 60 --raw

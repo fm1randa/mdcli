@@ -13,6 +13,7 @@ import { importRoute, withRecentStatement } from './mock-import.js';
 import { importCommitRoute } from './mock-import-commit.js';
 import { balancesRoute } from './mock-balances.js';
 import { budgetRoute } from './mock-budget.js';
+import { CASH_FLOW_PATH, cashFlowRoute } from './mock-cash-flow.js';
 import { GOALS_PATH, goalsRoute, withSavingsGoals } from './mock-goals.js';
 import { cardsRoute } from './mock-cards.js';
 import { sessionRoute } from './mock-session.js';
@@ -226,6 +227,7 @@ const server = Bun.serve({
     if (url.pathname === '/api/v2/lancamentos' && req.method === 'GET') {
       return url.searchParams.get('type') === 'sum' ? balancesRoute(url, isCreditCardId) : entriesListRoute(url, accountTipo);
     }
+    if (url.pathname === CASH_FLOW_PATH && req.method === 'GET') return cashFlowRoute(url, isCreditCardId);
     // duplicidade lives under /lancamentos, so it has to be claimed before that prefix.
     const imported = importRoute(req.method, url) ?? await importCommitRoute(req, url.pathname, accountTipo);
     if (imported) return imported;

@@ -4,21 +4,24 @@ import { asRecord, idOrNull, numberOrNull } from './payload.js';
 import { t } from './i18n/index.js';
 import type { WebConfig } from './web-session.js';
 
+/** What every account list of the web's contasService asks (carregarContasCaixa, PR and PagarReceber,
+ * mdb.js 4381-4410, called with K = true and no Z): active or closed, when moedaService has a currency,
+ * in that currency, and, for K, not restricted to the user. */
+export function isInWebView(account: Account, currency: number | undefined, restricted: (id: number) => boolean): boolean {
+  return (account.status || account.encerrada) && (currency === undefined || account.moeda === currency) && !restricted(account.id);
+}
+
+/** An account that is neither a card nor an investment portfolio. */
+export function holdsMoney(account: Account): boolean {
+  return account.tipo !== 'CARTAOCREDITO' && account.tipo !== 'CARTEIRA_INVEST';
+}
+
 /**
  * The accounts the web's Saldos das contas panel asks a balance for
- * (contasService.carregarContasPR, mdb.js 4392-4399, called with K = true and
- * no Z at 63450): active or closed, neither a card nor an investment
- * portfolio, when moedaService has a currency, in that currency, and, for K,
- * not restricted to the user. The others get none.
+ * (contasService.carregarContasPR, mdb.js 4392-4399, called at 63450). The others get none.
  */
 function hasWebBalance(account: Account, currency: number | undefined, restricted: (id: number) => boolean): boolean {
-  return (
-    (account.status || account.encerrada) &&
-    account.tipo !== 'CARTAOCREDITO' &&
-    account.tipo !== 'CARTEIRA_INVEST' &&
-    (currency === undefined || account.moeda === currency) &&
-    !restricted(account.id)
-  );
+  return holdsMoney(account) && isInWebView(account, currency, restricted);
 }
 
 /**
@@ -26,7 +29,7 @@ function hasWebBalance(account: Account, currency: number | undefined, restricte
  * restricted when its id is in usuario.permissoes.restricoes.contas, which may
  * hold the id as a number or a string; without that list no account is.
  */
-function accountRestriction(config: WebConfig): (id: number) => boolean {
+export function accountRestriction(config: WebConfig): (id: number) => boolean {
   const user = asRecord(config.usuario);
   const ids = asRecord(asRecord(asRecord(user?.permissoes)?.restricoes))?.contas;
   if (!Array.isArray(ids)) return () => false;
