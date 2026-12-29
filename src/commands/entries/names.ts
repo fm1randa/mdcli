@@ -8,6 +8,8 @@ import { UNLISTED_SYMBOL } from '../../utils/currency.js';
 export interface Names {
   accounts: Map<number, string>;
   categories: Map<number, string>;
+  /** The parent category ID of each subcategory. */
+  categoryParents: Map<number, number>;
   tags: Map<number, string>;
 }
 
@@ -21,6 +23,7 @@ export async function loadNames(options: { tags?: boolean; accounts?: Account[] 
   return {
     accounts: new Map(accounts.map((a) => [a.id, a.nome])),
     categories: new Map(categories.items.map((c) => [c.id, c.nome])),
+    categoryParents: new Map(categories.items.flatMap((c) => (c.pai ? [[c.id, c.pai]] : []))),
     tags: new Map(tags.map((t) => [t.id, t.nome])),
   };
 }

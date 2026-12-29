@@ -191,7 +191,7 @@ export function sessionWithUsage(settings: Record<string, unknown>): SessionResp
   };
 }
 
-function entry(id: number, conta: number, categoria: number | undefined, tipo: 'd' | 'r' | 't', valor: number, data: string, descricao = `Entry ${id}`): Entry {
+export function entry(id: number, conta: number, categoria: number | undefined, tipo: 'd' | 'r' | 't', valor: number, data: string, descricao = `Entry ${id}`): Entry {
   return { id, descricao, conta, categoria, tipo, valor, data, dataPrevista: data, status: 'conciliado' };
 }
 

@@ -318,8 +318,12 @@ mdcli entries show 12345 --raw
 # antes de gravar e dizem o campo, o esperado e o recebido. Em entries show e rules list
 # o campo aparece como Desconhecido ("unknown" no --json), com um aviso no stderr.
 
-# Receitas x despesas por categoria no mês atual (transferências ficam de fora)
+# Receitas x despesas por categoria no mês atual (transferências ficam de fora). Como na
+# web, o total da categoria pai soma as subcategorias, listadas abaixo dela; o total geral
+# conta cada lançamento uma vez. No --json, own é o valor próprio da categoria (sem as
+# subcategorias) e parent, a key da categoria pai; no --csv, as colunas own_* e parent (nome)
 mdcli entries summary --account principal,conta
+mdcli entries summary --account principal,conta --by category --json
 
 # Mês a mês em um trimestre, ou por conta; --json/--csv também funcionam aqui
 mdcli entries summary --account principal --from 2026-01-01 --to 2026-03-31 --by month

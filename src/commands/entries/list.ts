@@ -7,12 +7,13 @@ import { fetchViewCurrency, normalizeEntries } from '../../lib/api.js';
 import { accountCurrencies, loadCurrencySymbol, loadCurrencySymbols } from '../../lib/currencies.js';
 import { fetchListEntries, type FailedInvoice } from './card-entries.js';
 import { toCsv } from '../../lib/csv.js';
-import { summarize, totalRow } from '../../lib/summary.js';
+import { rollUpCategories, summarize, totalRow } from '../../lib/summary.js';
 import { type FilterOptions, resolveEntryFilters, resolveExcludedCategories } from './filters.js';
 import { formatStatus, formatType } from './format.js';
 import { formatCurrency, formatMagnitude } from '../../utils/currency.js';
 import { loadGoalNamesFor, loadNames, nameOf, tagNames, withGoalName } from './names.js';
 import { cell, truncate } from '../../utils/text.js';
+import { parseId } from '../../utils/parse.js';
 import { newTable } from '../../utils/table.js';
 import type { ApiRegime } from '../../types/index.js';
 import { regimeCode } from '../../lib/regime.js';
@@ -143,6 +144,16 @@ interface SummaryOptions extends FilterOptions {
   csv?: boolean;
 }
 
+/** Subcategories indented under their parent, whose own entries get a line of their own, as in the web (`paiPura`, mdb.js 41596). */
+function categoryTableRows(rows: ReturnType<typeof rollUpCategories>) {
+  const parents = new Set(rows.map((row) => row.parent));
+  return rows.flatMap((row) => {
+    if (row.parent !== null) return [{ ...row, label: `  ${row.label}` }];
+    if (!parents.has(row.key) || row.own.count === 0) return [row];
+    return [row, { ...row.own, label: `  ${t('summaryOwnEntries', row.label)}` }];
+  });
+}
+
 export async function summaryAction(options: SummaryOptions): Promise<void> {
   checkOutputFormat(options);
   const by = parseSummaryGrouping(options.by);
@@ -184,13 +195,36 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
   // Months read chronologically; other groupings put the biggest spending first.
   rows.sort((a, b) => (by === 'month' ? a.key.localeCompare(b.key) : a.net - b.net));
   const total = totalRow(rows);
+  const categoryRows = by === 'category'
+    ? rollUpCategories(rows, (row) => {
+        // The "no category" row has no ID, so no parent.
+        const id = parseId(row.key);
+        const parentId = id === undefined ? undefined : names?.categoryParents.get(id);
+        return parentId === undefined ? null : { key: String(parentId), label: String(nameOf(names?.categories, parentId)) };
+      })
+    : null;
 
   if (options.json) {
     console.log(
       JSON.stringify(
-        { groupBy: by, regime: regime ?? null, from: params.startDate, to: params.endDate, skippedTransfers, skippedPayments, skippedInvoices, excludedByCategory, rows, total },
+        { groupBy: by, regime: regime ?? null, from: params.startDate, to: params.endDate, skippedTransfers, skippedPayments, skippedInvoices, excludedByCategory, rows: categoryRows ?? rows, total },
         null,
         2
+      )
+    );
+    return;
+  }
+
+  if (options.csv && categoryRows) {
+    const labels = new Map(categoryRows.map((r) => [r.key, r.label]));
+    process.stdout.write(
+      toCsv(
+        [by, 'entries', 'income', 'expenses', 'net', 'own_entries', 'own_income', 'own_expenses', 'own_net', 'parent'],
+        [...categoryRows, { ...total, own: total, parent: null }].map((r) => [
+          r.label, r.count, r.income, r.expenses, r.net,
+          r.own.count, r.own.income, r.own.expenses, r.own.net,
+          r.parent === null ? '' : labels.get(r.parent),
+        ])
       )
     );
     return;
@@ -218,7 +252,7 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
     ],
     style: { head: ['cyan'] },
   });
-  for (const row of rows) {
+  for (const row of categoryRows ? categoryTableRows(categoryRows) : rows) {
     table.push([row.label, row.count, formatMagnitude(row.income, symbol), formatMagnitude(row.expenses, symbol), formatCurrency(row.net, symbol)]);
   }
   table.push([
@@ -232,6 +266,9 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
   const header = t('entriesSummaryHeader', by, params.startDate, params.endDate);
   logger.header(regime ? `${header} | ${t(regime === 'cash' ? 'summaryRegimeCash' : 'summaryRegimeAccrual')}` : header);
   console.log(table.toString());
+  if (categoryRows?.some((row) => row.parent !== null)) {
+    console.log(chalk.gray(`\n${t('entriesSummarySubcategories')}`));
+  }
   if (excludedByCategory > 0) {
     console.log(chalk.gray(`\n${t('entriesExcludedByCategory', excludedByCategory)}`));
   }
