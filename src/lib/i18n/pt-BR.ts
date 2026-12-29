@@ -13,6 +13,7 @@ import { ptBRImport } from './catalog/pt-BR/import.js';
 import { ptBRImportFields } from './catalog/pt-BR/import-fields.js';
 import { ptBRInternals } from './catalog/pt-BR/internals.js';
 import { ptBRBudget } from './catalog/pt-BR/budget.js';
+import { ptBRCashFlow } from './catalog/pt-BR/cashflow.js';
 import { ptBRGoals } from './catalog/pt-BR/goals.js';
 import { ptBRReference } from './catalog/pt-BR/reference.js';
 
@@ -36,6 +37,7 @@ export const ptBRCatalog = {
   ...ptBRImportFields,
   ...ptBRInternals,
   ...ptBRBudget,
+  ...ptBRCashFlow,
   ...ptBRGoals,
   ...ptBRReference,
 };

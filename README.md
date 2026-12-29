@@ -654,6 +654,16 @@ mdcli budget set --category Alimentação --value -800 --month 2026-11
 mdcli budget set --category 20 --value 4500 --month 2026-11 --until 2026-12 --dry-run
 mdcli budget remove --category Alimentação --month 2026-11
 
+# Fluxo de caixa, como no relatório do web: entradas, saídas, resultado e saldo acumulado por
+# período, a partir do saldo das contas na véspera (saldo anterior). O padrão é o mês atual, dia a dia.
+# --by aceita day, month ou year; sem ele, o CLI escolhe como o web, pelo tamanho do período.
+# Os lançamentos agendados e as faturas projetadas entram, então os meses futuros são projeção.
+# As compras do cartão não contam uma a uma: só a fatura, ou o pagamento dela, sai da conta.
+# Os pendentes (vencidos e não confirmados) só entram com --pending, como no web.
+mdcli cashflow
+mdcli cashflow --from 2026-11-01 --to 2027-01-31 --by month
+mdcli cashflow --month 2026-11 --pending --json
+
 # Metas de economia (só leitura): objetivo, prazo, saldo, a realizar, progresso e aplicação
 # mensal ideal (juros compostos pela taxa da meta, como no web). Sem meses restantes, a
 # aplicação ideal é o que falta; o valor do web (o objetivo inteiro) vai em
@@ -774,6 +784,15 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Saída em JSON | Pronto |
 | Definir meta (`budget set`) | Pronto |
 | Remover meta (`budget remove`) | Pronto |
+
+### Fluxo de caixa
+| Funcionalidade | Status |
+|---------|--------|
+| Entradas, saídas, resultado e saldo acumulado (`cashflow`) | Pronto |
+| Mês ou intervalo (`--month`, `--from`, `--to`) | Pronto |
+| Agrupar por dia, mês ou ano (`--by`) | Pronto |
+| Incluir pendentes (`--pending`) | Pronto |
+| Saída em JSON | Pronto |
 
 ### Metas de economia
 | Funcionalidade | Status |

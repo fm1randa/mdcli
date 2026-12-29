@@ -51,6 +51,10 @@ _Avoid_: "limit", "target" alone
 The goals of a period with their figures, per kind (expense, income, investment): goal, confirmed, projected, remaining and surplus, as `budget` prints them. It is read under a Regime.
 _Avoid_: "orçamento" (Portuguese only), "budget" for a single goal (that is a Goal)
 
+**Cash flow**:
+The web's Fluxo de caixa report, read with `cashflow` (`GET /v2/lancamentos/relatorios/fluxo_caixa`): per day, month or year, the **inflows** (entradas: income and transfers in), the **outflows** (saídas: expenses and transfers out, negative), the **result** (resultado, their sum) and the **accumulated balance** (saldo acumulado), which starts from the **opening balance** (saldo anterior, the accounts' balance on the day before the period). It adds up the Accounts with an available balance ("Considerar saldo" 1) and the payable and receivable ones, never a card: a card reaches it as the projected invoice or its payment. Scheduled Entries count, so a future period is a projection; Pending ones count only with `--pending`.
+_Avoid_: "summary" (that is `entries summary`, which has no balance and leaves transfers and invoices out)
+
 **Savings goal**:
 A target amount saved by a deadline across one or more destination Accounts (meta de economia, the web's Metas de economia screen), read with `goals list` and `goals show`. **Remaining** is target minus balance; the **ideal monthly contribution** is the web's compound-interest figure at the goal's monthly rate, and with no contribution month left the CLI shows what is still missing while `--json` keeps the web's figure (the whole target) in `webIdealMonthlyContribution`. An Entry can be linked to one (`savingsGoalId`, `savingsGoalName`).
 _Avoid_: "goal" alone (that is a budget Goal)
