@@ -768,6 +768,9 @@ step "cli entries summary --regime accrual (mock)" expect_json 'd.regime === "ac
 step "cli entries summary sem --regime (mock)" expect_json 'd.regime === null && d.total.count === 2' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --json
 step "cli entries summary --regime --csv (mock)" expect_ok '^month,entries,income,expenses,net' entries summary -a 204 -f 2026-03-01 -t 2026-03-31 --by month --regime accrual --csv
 step "cli entries summary --regime inválido (mock)" expect_fail 'Invalid regime "x"' entries summary -a 204 --regime x
+# #531: a parent category sums its subcategories; own is its own value and the total counts each entry once.
+step "cli entries summary categoria pai soma subcategorias (mock)" expect_json 'd.rows.map((r) => [r.key, r.parent, r.net, r.own.net].join(":")).join() === "10::-100:-80,11:10:-20:-20" && d.total.count === 2 && d.total.net === -100' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --by category --json
+step "cli entries summary --by category --csv (mock)" expect_ok '^Alimentação/Mercado,1,0,-20,-20,1,0,-20,-20,Alimentação' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --csv
 # #407: the mock's session has the accrual view on, so the budget sends regime co on both of its reads.
 budget_accrual() {
   local log="$MDCLI_MOCK_LOG" before=0

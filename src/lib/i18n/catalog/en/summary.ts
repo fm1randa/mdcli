@@ -13,14 +13,19 @@ const grouping = summaryGroupingMessages(
 /** Entries summary, in English. */
 export const enEntriesSummary: typeof SectionType = {
   entriesSummaryDescription: () =>
-    'Total income and expenses grouped by category, month, or account',
-  entriesSummaryByOption: () => 'Group by: category, month, or account',
+    'Total income and expenses grouped by category (a parent category includes its subcategories), month, or account',
+  entriesSummaryByOption: () =>
+    'Group by: category, month, or account. With category, a parent category\'s total includes its subcategories, ' +
+    'listed below it; --json (own) and --csv (own_*) also give its own value, without the subcategories',
   entriesSummaryIncludeTransfersOption: () =>
     'Count transfers between accounts (left out by default)',
   entriesSummaryRegimeOption: () =>
     'Totals view: cash or accrual, like the web reports',
   summaryRegimeCash: () => 'cash view',
   summaryRegimeAccrual: () => 'accrual view',
+  summaryOwnEntries: (category) => `${category} (own value)`,
+  entriesSummarySubcategories: () =>
+    'A parent category\'s total includes its subcategories; the grand total counts each entry once.',
   summaryGroupColumn: grouping.summaryGroupColumn,
   entriesSummaryHeader: grouping.entriesSummaryHeader,
   entriesExcludedByCategory: (count) =>

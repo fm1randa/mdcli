@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 1368dd0 (base: 1368dd0e36da57a2c7464a7db322a9d1a9dce193; readme-blob: bbbd351f38e7b21bda3be651119b3baeea0b97c8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ e17b595 (base: e17b5958556980f4c031d8e11bd8aef1ac7bc520; readme-blob: 4dc237a7e9a7ea03f261ebdc9e4af3a09443cdbf); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -322,8 +322,12 @@ mdcli entries show 12345 --raw
 # before saving and name the field, what was expected and what came. In entries show and
 # rules list the field shows as Unknown ("unknown" in --json), with a warning on stderr.
 
-# Income vs. expenses by category for the current month (transfers left out)
+# Income vs. expenses by category for the current month (transfers left out). As in the
+# web, a parent category's total includes its subcategories, listed below it; the grand
+# total counts each entry once. In --json, own is the category's own value (without the
+# subcategories) and parent is the parent category's key; in --csv, the own_* and parent (name) columns
 mdcli entries summary --account principal,conta
+mdcli entries summary --account principal,conta --by category --json
 
 # Month by month for a quarter, or per account; --json/--csv also work here
 mdcli entries summary --account principal --from 2026-01-01 --to 2026-03-31 --by month
