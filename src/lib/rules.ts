@@ -71,10 +71,10 @@ interface RuleNames {
   plastics: Map<number, string>;
 }
 
-/** A record a rule points to; its name is null when the registry no longer has it. */
+/** A record a rule points to; its name is undefined when the registry no longer has it. */
 export interface NamedId {
   id: number;
-  name: string | null;
+  name: string | undefined;
 }
 
 /** The records a rule points to, each ID and its name as one value: unknown together, or not at all. */
@@ -86,7 +86,7 @@ interface RuleRefs {
 }
 
 function refTo(map: Map<number, string>, id: number | null | UnknownValue): NamedId | null | UnknownValue {
-  return whenKnown(id, (known) => (known === null ? null : { id: known, name: map.get(known) ?? null }));
+  return whenKnown(id, (known) => (known === null ? null : { id: known, name: map.get(known) }));
 }
 
 function ruleRefs(rule: Decoded<Rule>, names: RuleNames): Decoded<RuleRefs> {
