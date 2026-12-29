@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 1368dd0 (base: 1368dd0e36da57a2c7464a7db322a9d1a9dce193; readme-blob: d948c4642b30c43ffc7f8e97d36a667da4dd7d83); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ e17b595 (base: e17b5958556980f4c031d8e11bd8aef1ac7bc520; readme-blob: 4dc237a7e9a7ea03f261ebdc9e4af3a09443cdbf); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -667,6 +667,17 @@ mdcli budget set --category Alimentação --value -800 --month 2026-11
 mdcli budget set --category 20 --value 4500 --month 2026-11 --until 2026-12 --dry-run
 mdcli budget remove --category Alimentação --month 2026-11
 
+# Cash flow, as in the web report: inflows, outflows, result and accumulated balance per
+# period, starting from the accounts' balance on the day before (opening balance). The default
+# is the current month, day by day. --by takes day, month or year; without it, the CLI picks
+# as the web does, by the length of the period.
+# Scheduled entries and projected invoices count, so future months are a projection.
+# Card purchases do not count one by one: only the invoice, or its payment, leaves the account.
+# Pending entries (overdue and not confirmed) count only with --pending, as on the web.
+mdcli cashflow
+mdcli cashflow --from 2026-11-01 --to 2027-01-31 --by month
+mdcli cashflow --month 2026-11 --pending --json
+
 # Savings goals (read only): target, deadline, balance, remaining, progress and ideal
 # monthly contribution (compound interest at the goal's rate, as on the web). With no
 # month left, the ideal contribution is what is missing; the web's figure (the whole
@@ -787,6 +798,15 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | JSON output | Done |
 | Set a goal (`budget set`) | Done |
 | Remove a goal (`budget remove`) | Done |
+
+### Cash flow
+| Feature | Status |
+|---------|--------|
+| Inflows, outflows, result and accumulated balance (`cashflow`) | Done |
+| Month or range (`--month`, `--from`, `--to`) | Done |
+| Group by day, month or year (`--by`) | Done |
+| Include pending entries (`--pending`) | Done |
+| JSON output | Done |
 
 ### Savings goals
 | Feature | Status |

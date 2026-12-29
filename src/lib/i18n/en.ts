@@ -13,6 +13,7 @@ import { enImport } from './catalog/en/import.js';
 import { enImportFields } from './catalog/en/import-fields.js';
 import { enInternals } from './catalog/en/internals.js';
 import { enBudget } from './catalog/en/budget.js';
+import { enCashFlow } from './catalog/en/cashflow.js';
 import { enGoals } from './catalog/en/goals.js';
 import { enReference } from './catalog/en/reference.js';
 
@@ -32,6 +33,7 @@ export const enCatalog: Catalog = {
   ...enImportFields,
   ...enInternals,
   ...enBudget,
+  ...enCashFlow,
   ...enGoals,
   ...enReference,
 };

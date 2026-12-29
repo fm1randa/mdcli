@@ -18,7 +18,8 @@ export type UsageSettingKey =
   | 'projetosO'
   | 'subcategoriasObr'
   | 'senhaDelecao'
-  | 'observacoes';
+  | 'observacoes'
+  | 'residuo';
 
 /**
  * The usage settings in the session state: usuario.conta.config, which the web's configuracoesService
