@@ -14,7 +14,7 @@ const grouping = summaryGroupingMessages(
 export const enEntriesSummary: typeof SectionType = {
   entriesSummaryDescription: () =>
     'Total income and expenses grouped by category (a parent category includes its subcategories), month, or account',
-  entriesSummaryByOption: () => 
+  entriesSummaryByOption: () =>
     'Group by: category, month, or account. With category, a parent category\'s total includes its subcategories, ' +
     'listed below it; --json (own) and --csv (own_*) also give its own value, without the subcategories',
   entriesSummaryIncludeTransfersOption: () =>

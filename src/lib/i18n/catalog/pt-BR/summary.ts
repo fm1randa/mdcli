@@ -13,7 +13,7 @@ const grouping = summaryGroupingMessages(
 export const ptBREntriesSummary = {
   entriesSummaryDescription: () =>
     'Total de receitas e despesas agrupado por categoria (a categoria pai soma as subcategorias), mês ou conta',
-  entriesSummaryByOption: () => 
+  entriesSummaryByOption: () =>
     'Agrupar por: category, month ou account. Em category, o total da categoria pai inclui as subcategorias, ' +
     'listadas abaixo dela; --json (own) e --csv (own_*) trazem à parte o valor próprio, sem as subcategorias',
   entriesSummaryIncludeTransfersOption: () =>
