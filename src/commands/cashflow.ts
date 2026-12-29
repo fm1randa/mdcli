@@ -1,11 +1,11 @@
 import chalk from 'chalk';
 import { Command } from 'commander';
 import { fetchViewCurrency } from '../lib/api.js';
-import { defaultGrouping, loadCashFlow, parseCashFlowGrouping, type CashFlowReport } from '../lib/cash-flow.js';
+import { defaultGrouping, loadCashFlow, parseCashFlowGrouping, type CashFlowGrouping, type CashFlowReport } from '../lib/cash-flow.js';
 import { loadCurrencySymbol } from '../lib/currencies.js';
 import { monthRange, today } from '../lib/dates.js';
 import { t } from '../lib/i18n/index.js';
-import { action, exitWithError } from '../utils/action.js';
+import { action } from '../utils/action.js';
 import { formatCurrency } from '../utils/currency.js';
 import { logger } from '../utils/logger.js';
 import { newTable } from '../utils/table.js';
@@ -34,11 +34,15 @@ function printCashFlow(report: CashFlowReport, symbol: string): void {
   console.log(table.toString());
 }
 
+function parseBy(input: string): CashFlowGrouping {
+  const by = parseCashFlowGrouping(input);
+  if (by === undefined) throw new Error(t('errorInvalidCashflowBy', input));
+  return by;
+}
+
 async function cashflowAction(options: CashFlowOptions): Promise<void> {
   const period = parsePeriodOptions(options, monthRange(today().slice(0, 7)));
-  const by = options.by === undefined ? defaultGrouping(period) : parseCashFlowGrouping(options.by);
-  if (by === undefined) exitWithError(t('errorInvalidCashflowBy', options.by ?? ''));
-
+  const by = options.by === undefined ? defaultGrouping(period) : parseBy(options.by);
   const report = await loadCashFlow({ period, by, pending: options.pending === true });
   if (options.json) {
     console.log(JSON.stringify(report, null, 2));
