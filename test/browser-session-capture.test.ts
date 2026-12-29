@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser } from 'playwright';
 import { setupAuthCapture } from '../src/lib/browser-auth.js';
-import type { ApiUrlPattern } from '../src/lib/meu-dinheiro-host.js';
+import { localApiPattern } from '../src/lib/meu-dinheiro-host.js';
 import { closeTestBrowser, launchTestBrowser } from './browser-helpers.js';
+import { defined } from './defined.js';
 
 // Regression for auth --session: extractSessionFromBrowser used to listen on
 // the first page only (page.on('request')). It now reuses setupAuthCapture on
@@ -49,8 +50,7 @@ describe('session auth capture (setupAuthCapture)', () => {
     setupAuthCapture(context, (headers) => {
       if (apiHeadersRef.captured) return;
       apiHeadersRef.captured = headers;
-    // eslint-disable-next-line local/no-brand-cast -- the test serves the API on a local port, which no constant of the host owner names.
-    }, `127.0.0.1:${server.port}/api/` as ApiUrlPattern);
+    }, localApiPattern(defined(server.port, 'the server port')));
 
     const first = await context.newPage();
     await first.goto(`http://127.0.0.1:${server.port}/`);
