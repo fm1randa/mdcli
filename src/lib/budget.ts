@@ -1,4 +1,4 @@
-import { apiGet, fetchCategories, loadSessionPreferences } from './api.js';
+import { fetchCategories, loadSessionPreferences, readUnchecked } from './api.js';
 import { setEntriesPreferences, type EntriesPreferences } from './entries-preferences.js';
 import { regimeCode, type Regime } from './regime.js';
 import type { DateRange } from './dates.js';
@@ -104,8 +104,8 @@ export async function loadBudget(query: BudgetQuery, categories?: readonly Categ
     categories ?? fetchCategories().then((response) => response.items),
   ]);
   const [spendRows, investRows] = await Promise.all([
-    apiGet<BudgetGoalRow[]>(budgetEndpoint(query, preferences, false)),
-    apiGet<BudgetGoalRow[]>(budgetEndpoint(query, preferences, true)),
+    readUnchecked(budgetEndpoint(query, preferences, false)),
+    readUnchecked(budgetEndpoint(query, preferences, true)),
   ]);
   const rows = [
     ...spendRows.filter((row) => row.tipo !== 'i'),
@@ -114,7 +114,7 @@ export async function loadBudget(query: BudgetQuery, categories?: readonly Categ
   return { period: query.period, regime: query.regime, budgets: assemble(rows, namesOf(catalog)) };
 }
 
-function budgetEndpoint(query: BudgetQuery, preferences: EntriesPreferences, investments: boolean): string {
+function budgetEndpoint(query: BudgetQuery, preferences: EntriesPreferences, investments: boolean): `${typeof BUDGET_PATH}?${string}` {
   const params = new URLSearchParams({
     inicio: query.period.start,
     fim: query.period.end,

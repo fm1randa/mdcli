@@ -1,8 +1,8 @@
-import { apiGet, fetchSavingsGoals } from './api.js';
+import { fetchSavingsGoals, readUnchecked } from './api.js';
 import { addInterval, today, type DateRange } from './dates.js';
 import { t } from './i18n/index.js';
 import { normalizeEntry } from './normalize.js';
-import type { Entry, NormalizedEntry, SavingsGoal } from '../types/index.js';
+import type { NormalizedEntry, SavingsGoal } from '../types/index.js';
 import { roundToCents } from '../utils/currency.js';
 import { parseInteger } from '../utils/parse.js';
 
@@ -104,8 +104,8 @@ export async function loadGoalStatement(id: number, period: DateRange): Promise<
   const before = addInterval(period.start, -1, 'd');
   const query = new URLSearchParams({ inicio: period.start, fim: period.end });
   const [rows, openingBalance] = await Promise.all([
-    apiGet<Entry[]>(`${GOALS_PATH}/${id}/lancamentos?${query.toString()}`),
-    apiGet<number>(`${GOALS_PATH}/${id}/saldo?${new URLSearchParams({ data: before }).toString()}`),
+    readUnchecked(`${GOALS_PATH}/${id}/lancamentos?${query.toString()}`),
+    readUnchecked(`${GOALS_PATH}/${id}/saldo?${new URLSearchParams({ data: before }).toString()}`),
   ]);
   let balance = openingBalance;
   const entries = rows.map((row) => {

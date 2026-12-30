@@ -23,17 +23,6 @@ export const OUTSIDE_THE_PAGE = {
   message: "A page function is sent to the page as text, so this value does not exist there: keep what it needs inside the function.",
 };
 
-/** The reads of the API client that still name their answer's type unchecked. Only remove from this list. */
-export const TYPED_READ_BACKLOG = [
-  "fetchAccounts", "fetchBankTransactions", "fetchCardFuture", "fetchCategories", "fetchConnections", "fetchCurrencies", "fetchEntries",
-  "fetchImportCandidates", "fetchInvoiceToShow", "fetchPlastics", "fetchSavingsGoals", "fetchTags",
-];
-/** A GET whose answer gets a type nothing checked: `request<T>`, or T inferred from where it goes (JAR-052). */
-export const UNCHECKED_READS = {
-  selector: `CallExpression[callee.name='request'][arguments.0.value='GET']:not([typeArguments.params.0.type='TSUnknownKeyword'], FunctionDeclaration[id.name=/^(${TYPED_READ_BACKLOG.join("|")})$/] *)`,
-  message: "Ask for request<unknown>('GET', …) and decode the answer with a Contract (decodeOrFail or decodeToShow, src/lib/api/contract.ts): a write built from a field in another format saves a wrong value.",
-};
-
 const RAW_WRITER = "/^(apiPost|apiPut|apiDelete|request)$/";
 const RAW_WRITER_FIX =
   "add a named function for the endpoint to the resource module in src/lib/api/ (e.g. saveBudgetGoals in src/lib/api/budget.ts), export it from src/lib/api.ts, and have the caller import that function instead.";

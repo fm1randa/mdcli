@@ -6,10 +6,11 @@ import { decodeToShow, decodeOrFail } from './contract.js';
 import { ENTRY_CONTRACT, SERIES_LINK_CONTRACT, type SeriesLink } from './entry-contract.js';
 import { request } from './request.js';
 import { loadSessionPreferences } from './session.js';
+import { readUnchecked } from './unchecked-answers.js';
 
 /** GET /v1/lancamentos/:id as the API sent it, unchecked (`entries show --raw`). */
 export async function fetchRawEntry(id: number): Promise<unknown> {
-  return request<unknown>('GET', `/v1/lancamentos/${id}`);
+  return request('GET', `/v1/lancamentos/${id}`);
 }
 
 const entryContext = (id: number): string => `GET /v1/lancamentos/${id}`;
@@ -103,7 +104,7 @@ async function fetchEntries(params: EntriesParams): Promise<EntriesResponse> {
     queryParams.set('valor', params.value.toString());
   }
 
-  return request<EntriesResponse>('GET', `/v2/lancamentos?${queryParams.toString()}`);
+  return readUnchecked(`/v2/lancamentos?${queryParams.toString()}`);
 }
 
 export async function createEntry(payload: CreateEntryPayload): Promise<CreateEntryResponse> {

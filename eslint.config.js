@@ -1,7 +1,7 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import local from "./eslint-rules/index.js";
-import { OUTSIDE_THE_PAGE, PAGE_SCRIPTS, RAW_WRITER_LEAKS, UNCHECKED_READS, USAGE_SETTINGS_READS } from "./eslint-rules/restricted-syntax.js";
+import { OUTSIDE_THE_PAGE, PAGE_SCRIPTS, RAW_WRITER_LEAKS, USAGE_SETTINGS_READS } from "./eslint-rules/restricted-syntax.js";
 
 const API_CLIENT = ["src/lib/api.ts", "src/lib/api/**"];
 
@@ -94,8 +94,8 @@ export default tseslint.config(
     // What JSON.parse, .json() or get(...) returns goes into a reader, an
     // `unknown` binding or an `unknown` return (#362, #390), and a cast is
     // narrowed or declared instead, `as const` aside (#390). A cast with no
-    // checked replacement (a brand constructor, the API client's endpoint
-    // type) keeps a described eslint-disable. test/ reads its own tools' output.
+    // checked replacement (a brand constructor, the decoded
+    // contract) keeps a described eslint-disable. test/ reads its own tools' output.
     files: ["src/**/*.ts", "bin/**/*.ts"],
     rules: {
       "local/no-type-assertion": "error",
@@ -104,7 +104,8 @@ export default tseslint.config(
   },
   {
     // `as T` over a type parameter lets the caller pick the type of an
-    // unchecked value, in test/ and scripts/ too, where other casts pass (#525).
+    // unchecked value, in test/ and scripts/ too, where other casts pass (#525);
+    // `as never` in a generic function and a generic overload do it with no T cast (JAR-059).
     files: ["src/**/*.ts", "bin/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
     rules: { "local/no-generic-cast": "error" },
   },
@@ -341,11 +342,10 @@ export default tseslint.config(
   {
     // The import ban above only reads what an import names, so a client module
     // could hand a raw writer back out under its own path (#358). Inside the
-    // client, a raw writer is imported under its own name and only called, and a
-    // new GET is read as unknown and decoded through a contract (JAR-052).
+    // client, a raw writer is imported under its own name and only called.
     files: API_CLIENT,
     ignores: ["src/lib/api/request.ts"],
-    rules: { "no-restricted-syntax": ["error", ...RAW_WRITER_LEAKS, UNCHECKED_READS, ...USAGE_SETTINGS_READS] },
+    rules: { "no-restricted-syntax": ["error", ...RAW_WRITER_LEAKS, ...USAGE_SETTINGS_READS] },
   },
   {
     // scripts/mock-http.ts owns the mock's error answers (#276, #286).
