@@ -233,8 +233,11 @@ describe('the accounts cashflow adds up', () => {
     expect(reads().slice(2).map(({ query }) => query.get('residuo'))).toEqual(['true', 'true']);
   });
 
-  test('a row without a type counts only in the result, as on the web', async () => {
-    answers([], [{ conta: 201, data: '2026-11', projetado: -20 }]);
+  test.each([
+    ['without a type', {}],
+    ['with a null type', { tipo: null }],
+  ])('a row %s counts only in the result, as on the web', async (_, tipo) => {
+    answers([], [{ conta: 201, data: '2026-11', ...tipo, projetado: -20 }]);
 
     const { total } = await report('--month', '2026-11', '--by', 'month');
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { git } from '../scripts/git.js';
+import { exceptedFiles } from './eslint-exceptions.js';
 import { warmEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
@@ -67,8 +67,7 @@ describe('local/no-type-assertion', () => {
   // The rule accepts a described disable, so a cast tsc could check comes back with a good excuse: the
   // i18n lookup and the page globals had one each (#503). A new file here is a decision, not a copy.
   test('only the files with no checked replacement carry an exception', async () => {
-    const files = (await git(['ls-files', 'src/*.ts', 'bin/*.ts'], ROOT)).split('\n').filter((file) => file !== '');
-    const excepted = files.filter((file) => /eslint-disable.*local\/no-type-assertion/.test(readFileSync(`${ROOT}/${file}`, 'utf8')));
+    const excepted = await exceptedFiles(RULE);
     expect(excepted).toEqual([
       'src/lib/api/contract.ts',
       'src/lib/api/request.ts',

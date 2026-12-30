@@ -11,7 +11,7 @@ import {
   normalizeTerm,
   termHash,
 } from '../scripts/private-terms.js';
-import { git, revisionExists } from '../scripts/git.js';
+import { git } from '../scripts/git.js';
 import { EXCUSED_REMOVED_TERMS } from '../scripts/private-terms-excused.js';
 import { deletedLines, guardChanged, removedRunsBetween } from '../scripts/private-terms-corpus.js';
 import { commitAll } from './git-repo.js';
@@ -39,19 +39,6 @@ async function withRepo(
     rmSync(root, { recursive: true, force: true });
   }
 }
-
-/** A shallow clone cannot replay the #177 migration: it skips on a contributor's machine and fails in CI. */
-async function hasHistory(): Promise<boolean> {
-  for (const rev of ['0cf33e5', '73dc226']) {
-    if (await revisionExists(`${rev}^{commit}`)) continue;
-    if (process.env.CI) throw new Error(`Commit ${rev} is missing, so the #177 replay cannot run: check out with fetch-depth: 0`);
-    return false;
-  }
-  return true;
-}
-
-// eslint-disable-next-line local/no-inactive-test -- a local shallow clone has no #177 commits to replay; in CI hasHistory throws instead
-const replay = (await hasHistory()) ? test : test.skip;
 
 test('reports a removed value until the guard has its hash', async () => {
   await withRepo(`linha limpa\n'${TERM}'\n`, 'linha limpa\n', async (root, base, head) => {
@@ -210,11 +197,12 @@ test('skips a code identifier rename', async () => {
   });
 });
 
-replay('the #177 migration leaves no removed term without a guard hash', async () => {
+// The three #177 replays read history: a shallow clone fails here, and `git fetch --unshallow` brings the commits.
+test('the #177 migration leaves no removed term without a guard hash', async () => {
   expect(await removedRunsBetween('0cf33e5', '73dc226')).toEqual([]);
 });
 
-replay('the public hash set carries no unsalted numeric fingerprint from the #177 migration', async () => {
+test('the public hash set carries no unsalted numeric fingerprint from the #177 migration', async () => {
   const candidates = new Set<string>();
   for (const line of await deletedLines('0cf33e5', '73dc226', process.cwd())) {
     for (const token of normalizeTerm(line.text).split(' ')) {
@@ -232,7 +220,7 @@ replay('the public hash set carries no unsalted numeric fingerprint from the #17
   expect(leaked).toBe(0);
 });
 
-replay('the migration check reports a guard hash removed from the set', async () => {
+test('the migration check reports a guard hash removed from the set', async () => {
   const omitted = 'c6f0c3cf2b9f61109a022215d9f9e2e1618c6415bbc99bce799a23e2375cf9b3';
   expect(PRIVATE_TERM_HASHES.has(omitted)).toBe(true);
   const reduced = new Set([...PRIVATE_TERM_HASHES].filter((hash) => hash !== omitted));
