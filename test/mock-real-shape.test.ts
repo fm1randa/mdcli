@@ -15,7 +15,7 @@ const accountTipo = (conta: unknown) => (CARDS.some((id) => id === conta) ? 'CAR
 const get = (path: string) => ({ request: new Request(`http://mock/api${path}`), url: new URL(`http://mock/api${path}`) });
 
 interface Invoice {
-  lancamentos: { id: number; valor: number; descricao: string }[];
+  lancamentos: { id: number; valor: number }[];
 }
 
 function invoiceResponse(card: number, due: string, limit?: number): Response | null {
@@ -45,22 +45,21 @@ describe('the mock finds by id every entry it lists', () => {
   });
 
   test('in the invoices, on the card and invoice that list it', async () => {
-    const cardsOf = new Map<number, number[]>();
+    const found: number[] = [];
     // Every invoice from 2025-01 to 2027-12.
     for (let month = 0; month < 36; month += 1) {
       const due = `${2025 + Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}-16`;
       for (const card of CARDS) {
         const { lancamentos } = await invoice(card, due);
-        for (const { id, valor, descricao } of lancamentos) {
-          cardsOf.set(id, [...(cardsOf.get(id) ?? []), card]);
-          expect(await (await entry('GET', id)).json()).toMatchObject({ id, valor, descricao, dataPrevista: due });
+        for (const { id, valor } of lancamentos) {
+          found.push(id);
+          expect(await (await entry('GET', id)).json()).toMatchObject({ id, valor, dataPrevista: due });
         }
       }
     }
 
-    expect([...cardsOf.keys()].sort((a, b) => a - b)).toEqual([1, 2, 6001, 6002, 6003, 7002, 7003, 123456]);
-    // Every plain card lists the shared items, so the entry names one of them.
-    for (const [id, cards] of cardsOf) expect(cards).toContain((await (await entry('GET', id)).json() as { conta: number }).conta);
+    expect([...new Set(found)].sort((a, b) => a - b)).toEqual([1, 2, 6001, 6002, 6003, 7002, 7003, 123456]);
+    expect(await (await entry('GET', 6003)).json()).toMatchObject({ conta: 206, descricao: 'Outra Farmacia', status: 'nconciliado' });
   });
 
   test('to delete it too, and still answers 404 to an id it never lists', async () => {

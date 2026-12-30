@@ -25,4 +25,8 @@ export const EXCUSED_REMOVED_TERMS: ReadonlyMap<string, string> = new Map([
     '2b8f61f063ad383509052c866d4705706acd660cfb2b0ef157bce778c784f841',
     'TypeScript type names (Promise, Selection) from the select signature in scripts/mutants.ts (#504); not account data',
   ],
+  [
+    '9284d61c8c2ba62b951d501629da26c029eb067c27241a0e4e18d98f702c752e',
+    'the integer part of the limit left (912.5) the mock computes from a synthetic limit and purchase, in test/mock-real-shape.test.ts (#538); not account data',
+  ],
 ]);
