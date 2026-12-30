@@ -77,7 +77,7 @@ const MOVEMENT_ROW: Contract<CashFlowMovementRow> = { ...BALANCE_ROW, data: text
 
 async function fetchSum<Row>(row: Contract<Row>, params: Record<string, string>, config: Record<string, unknown>): Promise<Row[]> {
   const query = new URLSearchParams({ ...params, config: JSON.stringify(config) });
-  const body = await apiGet<unknown>(`${PATH}?${query.toString()}`);
+  const body = await apiGet(`${PATH}?${query.toString()}`);
   return decodeOrFail<{ sum: Row[] }>({ sum: listOf(object(row)) }, body, CONTEXT).sum;
 }
 

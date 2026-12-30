@@ -5,9 +5,9 @@
 // as Cfg`, which no-unchecked-parse did not see because the cast is not over
 // the parse call. So the rule names what is accepted instead of the casts it
 // saw: `as const`, which only freezes a literal. Every other `as T` or `<T>x`
-// fails; a cast that has no checked replacement (a brand constructor, the API
-// client's endpoint type, a value from the browser page) stays, with a
-// disable comment that says why after `--`.
+// fails; a cast that has no checked replacement (a brand constructor, the
+// decoded contract) stays, with a disable comment that says why after
+// `--`.
 
 function isConst(annotation) {
   return (

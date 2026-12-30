@@ -75,8 +75,7 @@ async function getRefreshedAuth(): Promise<AuthConfig> {
 
 /** Shared response handling for every request: a failure keeps the API's
  * error body in the message; an empty body (DELETE answers 204) resolves to undefined. `context` (method +
- * endpoint) goes into every error so a bad response points at its request. The
- * body stays `unknown` here: `request` is the one place that names its type. */
+ * endpoint) goes into every error so a bad response points at its request. */
 async function readResponse(response: Response, context: string): Promise<unknown> {
   if (!response.ok) {
     const errorText = await response.text();
@@ -106,15 +105,17 @@ function buildWriteHeaders(auth: AuthConfig): WriteHeaders {
   };
 }
 
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type WriteMethod = 'POST' | 'PUT' | 'DELETE';
+type HttpMethod = 'GET' | WriteMethod;
 
-/** Shared auth + fetch + 401-retry + error handling for GET/POST/PUT/DELETE. */
-export async function request<T>(method: HttpMethod, endpoint: string, body?: unknown): Promise<T> {
-  // eslint-disable-next-line local/no-generic-cast, local/no-type-assertion -- the API client is the one typed boundary: T is the endpoint's documented response type, named once per endpoint in src/lib/api/**; an endpoint with a contract (src/lib/api/contract.ts, #497) asks for unknown and decodes it.
-  return (await send(method, endpoint, body)) as T;
-}
-
-async function send(method: HttpMethod, endpoint: string, body: unknown): Promise<unknown> {
+/**
+ * Shared auth + fetch + 401-retry + error handling for GET/POST/PUT/DELETE. The answer to a GET is
+ * always `unknown`, however the method is spelled: decode it with a Contract (src/lib/api/contract.ts).
+ */
+export function request(method: 'GET', endpoint: string): Promise<unknown>;
+// eslint-disable-next-line local/no-generic-cast -- T is the documented answer to a write, named once per endpoint in src/lib/api/**; a GET never reaches this signature.
+export function request<T>(method: WriteMethod, endpoint: string, body?: unknown): Promise<T>;
+export async function request(method: HttpMethod, endpoint: string, body?: unknown): Promise<unknown> {
   const auth = getAuth();
   if (!auth) {
     throw new Error(t('errorNotAuthenticated'));
@@ -146,5 +147,5 @@ async function send(method: HttpMethod, endpoint: string, body: unknown): Promis
 }
 
 /** Authenticated GET. A module that imports only this cannot write. */
-export const apiGet = <T>(endpoint: string): Promise<T> => request<T>('GET', endpoint);
+export const apiGet = (endpoint: string): Promise<unknown> => request('GET', endpoint);
 export const apiPost = <T>(endpoint: string, body: unknown): Promise<T> => request<T>('POST', endpoint, body);

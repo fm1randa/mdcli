@@ -141,7 +141,7 @@ describe('the source of a new API read (#429)', () => {
     expect(checkProva(sourced, diff)).toMatchObject({ ok: true, unsourced: [] });
   });
 
-  test('reads the endpoint path of request and apiGet with a literal or a template, without version or query', () => {
+  test('reads the endpoint path of request, apiGet and readUnchecked with a literal or a template, without version or query', () => {
     const diff = [
       'diff --git a/src/lib/api/x.ts b/src/lib/api/x.ts',
       '--- a/src/lib/api/x.ts',
@@ -149,11 +149,11 @@ describe('the source of a new API read (#429)', () => {
       '@@ -1,1 +1,4 @@',
       "-  return request<A>('GET', '/v1/antigo');",
       "+  return request<A<B>>('GET', '/v1/novo/lista?paginate=false');",
-      '+  return apiGet<B>(`/v2/outro/${id}/itens`);',
+      "+  return [apiGet<B>(`/v2/outro/${id}/itens`), readUnchecked('/v1/sem/contrato?paginate=false')];",
       "+  return request('GET', '/v1/antigo');",
       "+  return request('POST', '/v1/escrita', body);",
     ].join('\n');
-    expect(newApiReads(diff)).toEqual(['/novo/lista', '/outro']);
+    expect(newApiReads(diff)).toEqual(['/novo/lista', '/outro', '/sem/contrato']);
   });
 
   test('does not count a GET outside src/ or one the diff only moves', () => {

@@ -70,7 +70,6 @@ describe('local/no-type-assertion', () => {
     const excepted = await exceptedFiles(RULE);
     expect(excepted).toEqual([
       'src/lib/api/contract.ts',
-      'src/lib/api/request.ts',
       'src/lib/dates.ts',
       'src/lib/entry-id-brands.ts',
       'src/lib/meu-dinheiro-host.ts',

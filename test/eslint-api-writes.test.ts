@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import * as restrictedSyntax from '../eslint-rules/restricted-syntax.js';
 import { git } from '../scripts/git.js';
 import { warmEslint } from './eslint-shared.js';
 
@@ -163,7 +162,7 @@ describe('a raw API writer handed out of the client (#358)', () => {
     const uses = [
       "import { apiPost, request } from './request.js';",
       "export const save = (body: unknown) => apiPost('/v1/x', body);",
-      "export const read = () => request<unknown>('GET', '/v1/x');",
+      "export const read = () => request('GET', '/v1/x');",
       'export const shape = { request: 1, apiPost: 2 };',
       'export const field = shape.request;',
       'export type Request = typeof request;',
@@ -184,49 +183,21 @@ describe('a raw API writer handed out of the client (#358)', () => {
   });
 });
 
-const CARDS = 'src/lib/api/cards.ts';
-
-async function uncheckedReads(code: string, filePath = CARDS): Promise<number[]> {
-  const [result] = await eslint.lintText(code, { filePath });
-  const fatal = result.messages.find((m) => m.fatal);
-  if (fatal) throw new Error(fatal.message);
-  return result.messages.flatMap((m) => (m.ruleId === 'no-restricted-syntax' && m.message.startsWith('Ask for request<unknown>') ? [m.line] : []));
-}
-
-// main when JAR-052 was filed: entries create read the closing from this invoice.
-const BEFORE_CONTRACT = '3b4b637';
-
-describe('a GET of the API client whose answer nothing checked', () => {
-  test(`fails lint on the invoice read ${CARDS} carried at ${BEFORE_CONTRACT}`, async () => {
-    const old = await git(['show', `${BEFORE_CONTRACT}:${CARDS}`], ROOT);
-    expect(old.split('\n')[24]).toContain("request<CardInvoiceResponse>('GET'");
-    expect(await uncheckedReads(old)).toEqual([25]);
-  });
-
-  test('fails a named, inferred, any or union type, in any kind of function, and passes unknown and the writes', async () => {
-    const code = [
-      "import { request } from './request.js';",
-      "export async function typed(): Promise<number> { return request<number>('GET', '/x'); }",
-      "export function inferred(): Promise<number> { return request('GET', '/x'); }",
-      "export const arrow = () => request<number | unknown[]>('GET', '/x');",
-      "export const loose = () => request<any>('GET', '/x');",
-      "export const fetchTags = () => request<number>('GET', '/x');",
-      "export const read = () => request<unknown>('GET', '/x');",
-      "export const write = () => request<number>('POST', '/x', {});",
-    ].join('\n');
-    expect(await uncheckedReads(code)).toEqual([2, 3, 4, 5, 6]);
-  });
-
-  test('excepts only the reads still in the backlog, so the list only shrinks', async () => {
-    const backlog = restrictedSyntax.TYPED_READ_BACKLOG;
-    const typed: string[] = [];
-    for (const path of CLIENT_FILES) {
+describe('the GET endpoints whose answer gets a type with no check (JAR-058)', () => {
+  // The type of request('GET', …) is test/api-reads.typecheck.ts; this keeps UncheckedAnswers from
+  // holding an endpoint nobody reads that way any more, so the list only shrinks.
+  test('each endpoint of the list has exactly one reader', async () => {
+    const owner = 'src/lib/api/unchecked-answers.ts';
+    const listed = (await Bun.file(`${ROOT}/${owner}`).text()).match(/^ {2}(?:'\/|\[\w+: `\/).*: .+;$/gm) ?? [];
+    expect(listed).toContain("  '/v1/metas/economia': SavingsGoal[];");
+    expect(listed).toContain('  [invoice: `/v1/cartoes/${number}/fatura/${string}`]: CardInvoiceResponse;');
+    const readers: string[] = [];
+    for (const path of new Bun.Glob('src/**/*.ts').scanSync(ROOT)) {
+      if (path === owner) continue;
       const code = await Bun.file(`${ROOT}/${path}`).text();
-      expect({ path, lines: await uncheckedReads(code, path) }).toEqual({ path, lines: [] });
-      for (const [, name = ''] of code.matchAll(/function (\w+)/g)) {
-        if (backlog.includes(name) && (await uncheckedReads(code.replace(`function ${name}`, `function ${name}Again`), path)).length > 0) typed.push(name);
-      }
+      // loadBudget reads the budget twice, with and without the investments.
+      readers.push(...new Set(code.match(/\breadUnchecked\([^(,]*/g)));
     }
-    expect(typed.sort()).toEqual([...backlog].sort());
+    expect(readers.length).toBe(listed.length);
   });
 });

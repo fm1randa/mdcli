@@ -81,6 +81,68 @@ describe('local/no-generic-cast', () => {
 
   // The host texts had one constructor for every brand, so a call could take a domain as an address (#538).
   test('only the API boundary carries an exception', async () => {
-    expect(await exceptedFiles(RULE)).toEqual(['src/lib/api/contract.ts', 'src/lib/api/request.ts']);
+    expect(await exceptedFiles(RULE)).toEqual(['src/lib/api/contract.ts', 'src/lib/api/request.ts', 'src/lib/api/unchecked-answers.ts']);
+  });
+
+  // JAR-059: T returned with no cast to it.
+  test('fails a cast to never inside a generic function or class, however never is spelled', async () => {
+    const code = [
+      'export function forged<T>(v: unknown): T { return v as never; }',
+      'export const held = <T,>(v: unknown): T => { const x = v as never; return x; };',
+      'export const angle = <T,>(v: unknown): T => <never>v;',
+      'export class Box<T> { read(v: unknown): T { return v as never; } }',
+      'export const outer = <Row,>(v: unknown) => (): Row => v as never;',
+      'type Nothing = never;',
+      'export const alias = <T,>(v: unknown): T => v as Nothing;',
+      'export const empty = <T,>(v: unknown): T => v as string & number;',
+    ];
+    for (const area of AREAS) expect(await lines(code, area)).toEqual([1, 2, 3, 4, 5, 7, 8]);
+    expect((await messages(code[0] ?? '', 'test/helpers.ts'))[0]?.message).toContain('Do not cast to `never`');
+  });
+
+  test('passes a cast to never where no type parameter is in reach', async () => {
+    expect(await lines([
+      'export const concrete = (v: unknown): string => v as never;',
+      'export const beside = [<T,>(v: T): T => v, (v: unknown): string => v as never];',
+      'export const other = <T,>(v: T, w: unknown) => [v, w as string];',
+    ])).toEqual([]);
+  });
+
+  test('fails an overload that returns a type parameter, of a function or a method', async () => {
+    const code = [
+      'export function pick<T>(v: unknown): T;',
+      'export function pick(v: unknown): unknown { return v; }',
+      'export function later<T>(v: unknown): Promise<T[]>;',
+      'export function later(v: unknown): Promise<unknown> { return Promise.resolve(v); }',
+      'export function first<T>(v: T[]): T;',
+      'export function first(v: unknown[]): unknown { return v.length; }',
+      'export function same<T>(v: unknown): T;',
+      'export function same<T>(v: T): T { return v; }',
+      'export class Reader { read<T>(v: unknown): T; read(v: unknown): unknown { return v; } }',
+      'export class Box<T> { read(v: unknown): T; read(v: unknown): unknown { return v; } }',
+      'export function is<T>(v: unknown): v is T;',
+      'export function is(v: unknown): boolean { return v !== null; }',
+    ];
+    for (const area of AREAS) expect(await lines(code, area)).toEqual([1, 3, 5, 7, 9, 10, 11]);
+    expect((await messages(`${code[0]}\n${code[1]}\n`, 'test/helpers.ts'))[0]?.message).toContain('Do not return `T` from an overload');
+  });
+
+  // JAR-062: the same name with another owner is not the parameter.
+  test('passes an overload whose T is another declaration, and the signatures tsc checks', async () => {
+    expect(await lines([
+      'interface T { id: number }',
+      'export const generic = <T,>(v: T): T => v;',
+      'export function named(v: string): T;',
+      'export function named(v: string | number): T { return { id: v === 1 ? 1 : 2 }; }',
+      'export function format<U>(v: U, text: (v: U) => string): string;',
+      'export function format(v: string, text: (v: string) => string): string { return text(v); }',
+      'export function maker(v: string): <U>(value: U) => U;',
+      'export function maker(_v: unknown): <U>(value: U) => U { return (value) => value; }',
+      'export class Holder<U> { held: U[] = []; constructor(v: U); constructor(v: U, w?: U) { this.held.push(v, ...(w === undefined ? [] : [w])); } }',
+      'export abstract class Source<U> { abstract read(): U; }',
+      'export interface Reader { read<U>(v: U): U }',
+      'declare function ambient<U>(v: U): U;',
+      'export const used = ambient;',
+    ])).toEqual([]);
   });
 });
