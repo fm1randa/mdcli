@@ -43,6 +43,7 @@ const CONSTANT: Record<string, string> = {
   'an empty array': 'export const r = read().catch((error: unknown) => { console.warn(error); return []; });',
   'an array of constants': 'export const r = read().catch((error: unknown) => { console.warn(error); return [null]; });',
   'an object of constants': 'export const r = read().catch((error: unknown) => { console.warn(error); return { ok: false }; });',
+  'a constant beside the reject of another Promise': 'const Promise = { reject: (error: unknown): unknown => error };\nexport const r = read().catch((error: unknown) => (known(error) ? null : Promise.reject(error)));',
   'a constant behind a cast': 'export const r = read().catch((error: unknown) => { console.warn(error); return null as unknown; });',
 };
 

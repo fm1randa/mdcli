@@ -3,6 +3,8 @@
 // ordinary PUT, which the API refuses for every invoice payment (#457). The builders now have an
 // owner (#476, #479) and eslint.config.js lists their files; anywhere else, writing a field only a
 // transfer carries, or a `transferencia` that is not the literal false, is a second copy (JAR-051).
+import path from "node:path";
+import ts from "typescript";
 import { keyName, memberName } from "./static-member.js";
 
 // `contaT` is left out: the close-invoice request names the paying account by it (cards-invoice-write.ts),
@@ -18,12 +20,28 @@ function transferField(name, value) {
   return value?.type === "Literal" && value.value === false ? undefined : name;
 }
 
+const CONTRACT_FILE = "src/lib/api/contract.ts";
+
 /**
- * `const X: Contract<T> = { … }` lists the fields of an API answer (src/lib/api/contract.ts), not a
- * body. Only its own keys do: an object nested in one is as free as any other (JAR-055).
+ * Whether a type name is the `Contract` CONTRACT_FILE declares, whatever the file calls it. Any local
+ * type called `Contract` used to pass (JAR-060); without type information none does.
  */
-const isContractKey = ({ parent: object }) =>
-  object.parent.type === "VariableDeclarator" && object.parent.id.typeAnnotation?.typeAnnotation.typeName?.name === "Contract";
+function isContract(context, typeName) {
+  const services = context.sourceCode.parserServices;
+  if (!typeName || !services?.program) return false;
+  const checker = services.program.getTypeChecker();
+  const named = checker.getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(typeName));
+  const symbol = named && named.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named;
+  if (symbol?.name !== "Contract") return false;
+  return path.relative(context.cwd, symbol.declarations[0].getSourceFile().fileName).split(path.sep).join("/") === CONTRACT_FILE;
+}
+
+/**
+ * `const X: Contract<T> = { … }` lists the fields of an API answer, not a body. Only its own keys do:
+ * an object nested in one is as free as any other (JAR-055).
+ */
+const isContractKey = (context, { parent: object }) =>
+  object.parent.type === "VariableDeclarator" && isContract(context, object.parent.id.typeAnnotation?.typeAnnotation.typeName);
 
 /** The calls that take a key as an argument: `(target, key, value)`. */
 const KEYED_WRITES = new Set(["Reflect.set", "Reflect.defineProperty", "Object.defineProperty"]);
@@ -58,7 +76,7 @@ export default {
     return {
       // A key of an ObjectPattern is a read.
       "ObjectExpression > Property"(node) {
-        if (!isContractKey(node)) check(node, keyName(node.key, node.computed), node.value);
+        if (!isContractKey(context, node)) check(node, keyName(node.key, node.computed), node.value);
       },
       // A field without a value only declares its type.
       "PropertyDefinition[value]": (node) => check(node, keyName(node.key, node.computed), node.value),

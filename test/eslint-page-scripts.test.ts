@@ -76,6 +76,64 @@ describe('local/no-raw-page-code', () => {
     expect(await hits(code, SESSION, RULE)).toEqual([9]);
   });
 
+  // JAR-061: a runner read as a value ran page code no call showed.
+  test('fails a runner that is not called in place', async () => {
+    const code = [
+      "import { hasLoginConfig } from './page-scripts.js';",
+      'declare const page: { evaluate(code: unknown): void };',
+      'page.evaluate.call(page, () => 1);',
+      'page.evaluate.apply(page, [() => 1]);',
+      'page.evaluate.bind(page)(() => 1);',
+      'Reflect.apply(page.evaluate, page, [() => 1]);',
+      "Reflect.apply(page['evaluate'], page, [hasLoginConfig]);",
+      'const run = page.evaluate;',
+      'const { evaluate } = page;',
+      "const { 'evaluate': renamed } = page;",
+      'export const other = { evaluate: 1, run, evaluate2: evaluate, renamed };',
+      'const { evaluate2 } = other;',
+      'page.evaluate(hasLoginConfig);',
+      'export const kept = evaluate2;',
+      'declare function run(code: unknown, runner: unknown): void;',
+      'run(hasLoginConfig, page.evaluate);',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 16]);
+  });
+
+  test('fails a script that holds a function turned into text, and passes one built from text', async () => {
+    const code = [
+      "import { hasLoginConfig } from './page-scripts.js';",
+      'declare const page: { evaluate(code: unknown): void };',
+      'declare const flag: boolean;',
+      'declare const maybe: (() => number) | string;',
+      'declare function script(token: string): string;',
+      'const read = (): number => 1;',
+      'const bound = `(${read.toString()})()`;',
+      "let later = '';",
+      'later = `(${read.toString()})()`;',
+      "const token = 'a';",
+      "let self = 'a';",
+      'self = `${self}b`;',
+      'page.evaluate(`(${read.toString()})()`);',
+      'page.evaluate(`(${hasLoginConfig.toString()})()`);',
+      'page.evaluate(`(${read})()`);',
+      'page.evaluate(String(read));',
+      "page.evaluate('(' + read.toString() + ')()');",
+      'page.evaluate((() => 1).toString());',
+      "page.evaluate(flag ? '1' : read.toString());",
+      'page.evaluate(`${maybe}`);',
+      'page.evaluate(`${read.toString() as string}`);',
+      'page.evaluate(bound);',
+      'page.evaluate(later);',
+      'page.evaluate(read.toString().trim());',
+      'page.evaluate(`${{ read }.read.name}`);',
+      'page.evaluate(`${script(token)} ${token.trim()} ${token.length}`);',
+      'page.evaluate(self);',
+      "page.evaluate(['a', token].join(''));",
+      'page.evaluate(`${token}${read.toString()}`);',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 29]);
+  });
+
   test('refuses in the page file what the page cannot reach, and accepts types and declared globals', async () => {
     const code = [
       "import { t } from '../i18n/index.js';",

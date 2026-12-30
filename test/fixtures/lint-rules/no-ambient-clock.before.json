@@ -4,5 +4,6 @@
   "source": "src/commands/entries/import/run.ts",
   "note": "The argument-less new Date() the rule was added to keep out of commands (#131).",
   "code": "const today = toLocalDateString(new Date());",
-  "variant": "const today = Date.now();"
+  "variant": "const today = Date.now();",
+  "namesake": "The rule accepts nothing by name: a homonym of Date is reported too, so it earns no exemption."
 }

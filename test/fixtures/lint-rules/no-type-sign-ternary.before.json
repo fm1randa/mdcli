@@ -4,5 +4,6 @@
   "source": "src/commands/entries/create.ts",
   "note": "Sign by entry type spread over three files before signForType (#145).",
   "code": "const finalValue = tipo === 'r' ? Math.abs(value) : -Math.abs(value);",
-  "variant": "const tipo = entry.tipo ?? 'd';"
+  "variant": "const tipo = entry.tipo ?? 'd';",
+  "namesake": "The rule reads the literals 'd' and 'r', not names."
 }

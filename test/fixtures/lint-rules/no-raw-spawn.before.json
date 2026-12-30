@@ -4,5 +4,10 @@
   "source": "scripts/replay-gates.ts",
   "note": "Each gate in scripts/ spawned git through its own Bun.spawnSync wrapper; replay-gates had two copies of it (#260).",
   "code": "const result = Bun.spawnSync(['git', ...args], { cwd: root, stdout: 'pipe', stderr: 'pipe' });",
-  "variant": "import { spawn } from 'node:child_process';"
+  "variant": "import { spawn } from 'node:child_process';",
+  "namesake": {
+    "name": "Bun",
+    "owned": "export const run = (): unknown => Bun.spawn(['true']);",
+    "foreign": "export const run = (Bun: { spawn(command: string[]): unknown }): unknown => Bun.spawn(['true']);"
+  }
 }

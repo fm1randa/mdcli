@@ -4,11 +4,12 @@
 // bad forms let the next form through (a ternary, `.join()`, `String()`,
 // `globalThis.Error`, #361). So the rule names what is accepted instead: the
 // message of `Error(...)` or `new Error(...)`, read from `Error` or from a
-// global object (`globalThis.Error`, `global["Error"]`), is a `t(...)` call, a
+// global object (`globalThis.Error`, `global["Error"]`), is a call of the catalog's `t`, a
 // name holding a message built elsewhere, or a ternary between two of those. An
 // absent message or `undefined` fails too: the CLI would print an empty line
 // (#474). One text cannot come from the catalogs, the one that reports a
 // catalog that did not load, so FIXED_TEXT names it. A thrown string is `@typescript-eslint/only-throw-error`'s job.
+import { I18N, isImportOf } from "./binding.js";
 import { memberName } from "./static-member.js";
 
 const GLOBALS = new Set(["globalThis", "global", "self", "window"]);
@@ -26,11 +27,11 @@ function isErrorConstructor(callee) {
   );
 }
 
-function isAcceptedMessage(node, builders) {
+function isAcceptedMessage(node, isBuilder) {
   if (!node) return false;
   if (node.type === "Identifier") return node.name !== "undefined";
-  if (node.type === "ConditionalExpression") return isAcceptedMessage(node.consequent, builders) && isAcceptedMessage(node.alternate, builders);
-  return node.type === "CallExpression" && node.callee.type === "Identifier" && builders.has(node.callee.name);
+  if (node.type === "ConditionalExpression") return isAcceptedMessage(node.consequent, isBuilder) && isAcceptedMessage(node.alternate, isBuilder);
+  return node.type === "CallExpression" && isBuilder(node.callee);
 }
 
 export default {
@@ -45,10 +46,11 @@ export default {
   },
   create(context) {
     const ownsFixedText = context.filename.replaceAll("\\", "/").endsWith(`/${FIXED_TEXT.file}`);
-    const builders = new Set(ownsFixedText ? ["t", FIXED_TEXT.builder] : ["t"]);
+    // A function of another module called `t` answers any text (JAR-062).
+    const isBuilder = (callee) => isImportOf(context, callee, I18N, "t") || (ownsFixedText && callee.name === FIXED_TEXT.builder);
     function check(node) {
       if (!isErrorConstructor(node.callee)) return;
-      if (!isAcceptedMessage(node.arguments[0], builders)) context.report({ node, messageId: "rawMessage" });
+      if (!isAcceptedMessage(node.arguments[0], isBuilder)) context.report({ node, messageId: "rawMessage" });
     }
     return { NewExpression: check, CallExpression: check };
   },

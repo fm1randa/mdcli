@@ -35,6 +35,16 @@ interface Fixture {
   code: string;
   /** The same defect as another node of the same file, so the rule cannot name only the form `code` shows. */
   variant: string;
+  /** The same name with another owner (JAR-062), or why no name decides what the rule accepts. */
+  namesake: Namesake | string;
+}
+
+interface Namesake {
+  name: string;
+  /** `name` as its real owner gives it. */
+  owned: string;
+  /** The same use, with `name` declared by something else: the rule must judge it the other way. */
+  foreign: string;
 }
 
 const fixtures = new Map<string, Fixture>();
@@ -146,6 +156,25 @@ describe('every local rule is proven against the code that motivated it', () => 
       expect(before.reports).toBeGreaterThan(0);
       expect(variant.reports).toBeGreaterThan(0);
       expect(variant.shape).not.toBe(before.shape);
+    });
+  }
+
+  // A rule that read only the name would judge both alike, and a local type or
+  // function would earn the exemption of the real one (JAR-058, JAR-060, JAR-061).
+  for (const rule of rules) {
+    test(`${rule} follows the owner of a name, not the name`, async () => {
+      const { namesake, source } = defined(fixtures.get(rule), `the before fixture of ${rule}`);
+      if (typeof namesake === 'string') {
+        expect(namesake.trim()).not.toBe('');
+        return;
+      }
+      const reported = async (code: string): Promise<boolean> => {
+        expect(code).toMatch(new RegExp(`\\b${namesake.name}\\b`));
+        const [result] = await eslint.lintText(`${code}\n`, { filePath: source });
+        expect(result.messages.filter((message) => message.fatal)).toEqual([]);
+        return result.messages.some((message) => message.ruleId === `local/${rule}`);
+      };
+      expect(await reported(namesake.foreign)).toBe(!(await reported(namesake.owned)));
     });
   }
 

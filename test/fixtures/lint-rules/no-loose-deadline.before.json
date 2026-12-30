@@ -4,5 +4,6 @@
   "source": "test/helpers.ts",
   "note": "runCliInTerminal defaulted stepTimeoutMs to 10_000, a handwritten half of TEST_TIMEOUT_MS (#303).",
   "code": "stepTimeoutMs = 10_000",
-  "variant": "await Bun.sleep(250);"
+  "variant": "await Bun.sleep(250);",
+  "namesake": "The rule accepts nothing by name: a homonym of Bun, Date or AbortSignal is reported too, so it earns no exemption."
 }

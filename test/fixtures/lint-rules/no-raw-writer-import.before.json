@@ -4,5 +4,10 @@
   "source": "src/commands/budget-write.ts",
   "note": "A command imported the raw writer and posted the budget goals itself, outside the API client (#354); the regex ban that replaced it missed a path spelled another way (#390).",
   "code": "import { fetchCategories, apiPost } from '../lib/api.js';",
-  "variant": "export * from '../lib/api/request.js';"
+  "variant": "export * from '../lib/api/request.js';",
+  "namesake": {
+    "name": "apiPost",
+    "owned": "import { apiPost } from '../lib/api/request.js';\nexport const save = apiPost;",
+    "foreign": "import { apiPost } from './other.js';\nexport const save = apiPost;"
+  }
 }

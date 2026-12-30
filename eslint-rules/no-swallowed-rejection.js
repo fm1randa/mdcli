@@ -4,6 +4,7 @@
 // The rule names what a rejection handler must do: read its error, and, when it
 // can answer a constant, also throw what it does not expect. A handler that
 // ignores the error, an empty one included, answers for errors nobody named.
+import { isGlobalName } from "./binding.js";
 import { memberName } from "./static-member.js";
 
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);
@@ -44,11 +45,12 @@ function results(value) {
   return [node];
 }
 
-const isReject = (node) =>
+const isReject = (context, node) =>
   node.type === "CallExpression" &&
   node.callee.type === "MemberExpression" &&
   node.callee.object.type === "Identifier" &&
   node.callee.object.name === "Promise" &&
+  isGlobalName(context, node.callee.object) &&
   memberName(node.callee) === "reject";
 
 /** What the handler's own body does; a nested function answers for itself. */
@@ -66,7 +68,7 @@ function outcomes(context, handler) {
   };
   if (handler.body.type === "BlockStatement") visit(handler.body);
   else returned.push(...results(handler.body));
-  return { returned, rethrows: rethrows || returned.some(isReject) };
+  return { returned, rethrows: rethrows || returned.some((node) => isReject(context, node)) };
 }
 
 function readsError(context, handler) {

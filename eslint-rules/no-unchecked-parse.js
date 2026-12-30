@@ -11,6 +11,7 @@
 // too), into a binding declared `unknown`, or out of a function declared to
 // return `unknown`. Anything else fails; a cast of the
 // `unknown` binding afterwards is local/no-type-assertion's job.
+import { isGlobalName } from "./binding.js";
 
 const UNWRAP = new Set(["AwaitExpression", "ChainExpression", "TSNonNullExpression"]);
 const UNTYPED = new Set(["any", "unknown", "Promise<any>", "Promise<unknown>"]);
@@ -51,7 +52,7 @@ function source(context, call) {
 const isUnknown = (annotation) => annotation?.typeAnnotation?.type === "TSUnknownKeyword";
 
 /** `unknown` or `Promise<unknown>`. */
-function returnsUnknown(fn) {
+function returnsUnknown(context, fn) {
   const type = fn.returnType?.typeAnnotation;
   if (type === undefined) return false;
   if (type.type === "TSUnknownKeyword") return true;
@@ -60,6 +61,7 @@ function returnsUnknown(fn) {
     type.type === "TSTypeReference" &&
     type.typeName.type === "Identifier" &&
     type.typeName.name === "Promise" &&
+    isGlobalName(context, type.typeName) &&
     args?.length === 1 &&
     args[0].type === "TSUnknownKeyword"
   );
@@ -119,9 +121,9 @@ function accepted(context, value) {
   }
   if (parent.type === "ReturnStatement") {
     const fn = enclosingFunction(parent);
-    return fn !== undefined && returnsUnknown(fn);
+    return fn !== undefined && returnsUnknown(context, fn);
   }
-  if (parent.type === "ArrowFunctionExpression" && parent.body === value) return returnsUnknown(parent);
+  if (parent.type === "ArrowFunctionExpression") return returnsUnknown(context, parent);
   return false;
 }
 

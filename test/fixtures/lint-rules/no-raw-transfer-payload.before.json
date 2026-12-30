@@ -4,5 +4,10 @@
   "source": "src/commands/entries/update.ts",
   "note": "entries update sent an invoice payment on the ordinary PUT with transferencia: true, which the API refuses with 400 (#457); buildTransferPayload owned that body.",
   "code": "  const payload: UpdateEntryPayload = {\n    ...existing,\n    id: entryId,\n    descricao: options.description ?? existing.descricao,\n    status: { confirmado: choice.confirmado, conciliado: choice.conciliado },\n    tipo: finalType,\n    valor: signed(value ?? existing.valor),\n    valorPrevisto: signed(value ?? existing.valorPrevisto ?? existing.valor),\n    valorEfetivo: signed(value ?? existing.valorEfetivo ?? existing.valor),\n    dataPrevista: options.date ?? existing.dataPrevista,\n    dataEfetiva: options.date ?? existing.dataEfetiva ?? existing.dataPrevista,\n    exibirCp: existing.exibirCp ?? true,\n    exibirCr: existing.exibirCr ?? true,\n    estorno,\n    categoria: categoryId ?? existing.categoria ?? null,\n    tags: tagIds ?? existing.tags ?? [],\n    observacoes: options.notes ?? existing.observacoes ?? '',\n    ndocumento: existing.ndocumento ?? '',\n    lembrete: existing.lembrete ?? 0,\n    automatico: existing.automatico ?? false,\n    metaEconomia: existing.metaEconomia ?? null,\n    transferencia: finalType === 'p',\n  };",
-  "variant": "payload.contaDestino = accountId;"
+  "variant": "payload.contaDestino = accountId;",
+  "namesake": {
+    "name": "Contract",
+    "owned": "import { number, type Contract } from '../../lib/api/contract.js';\nexport const body: Contract<{ valorT: number }> = { valorT: number };",
+    "foreign": "type Contract<T> = T;\ndeclare const number: number;\nexport const body: Contract<{ valorT: number }> = { valorT: number };"
+  }
 }

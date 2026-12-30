@@ -5,6 +5,7 @@
 // action() reports the same way, or returns and lets the command exit. The rule
 // names the exports that do not exit, so a new one counts as an exit until it
 // is listed here.
+import { importedAs } from "./binding.js";
 
 const ACTION_MODULE = /(^|\/)utils\/action(\.[cm]?[jt]s)?$/;
 const NON_EXITS = new Set(["action", "flushStdout"]);
@@ -18,16 +19,18 @@ function functionName(node) {
   return node.parent.type === "VariableDeclarator" && node.parent.id.type === "Identifier" ? node.parent.id.name : undefined;
 }
 
-/** `fooAction`, or the function passed to action(...). */
-function isCommand(node) {
+/** `fooAction`, or the function passed to the action(...) of ACTION_MODULE, not to another function of that name (JAR-062). */
+function isCommand(context, node) {
   if (functionName(node)?.endsWith("Action")) return true;
   const { parent } = node;
-  return parent.type === "CallExpression" && parent.arguments.includes(node) && parent.callee.type === "Identifier" && parent.callee.name === "action";
+  if (parent.type !== "CallExpression") return false;
+  const callee = importedAs(context, parent.callee);
+  return callee?.name === "action" && ACTION_MODULE.test(callee.module);
 }
 
-function insideCommand(node) {
+function insideCommand(context, node) {
   for (let current = node.parent; current; current = current.parent) {
-    if (/Function/.test(current.type) && isCommand(current)) return true;
+    if (/Function/.test(current.type) && isCommand(context, current)) return true;
   }
   return false;
 }
@@ -56,7 +59,7 @@ export default {
           for (const { identifier } of context.sourceCode.getDeclaredVariables(specifier)[0].references) {
             const { parent } = identifier;
             const called = parent.type === "CallExpression" && parent.callee === identifier;
-            if (!called || !insideCommand(identifier)) report(identifier);
+            if (!called || !insideCommand(context, identifier)) report(identifier);
           }
         }
       },
