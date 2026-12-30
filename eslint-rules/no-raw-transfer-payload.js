@@ -32,8 +32,8 @@ function isContract(context, typeName) {
   const checker = services.program.getTypeChecker();
   const named = checker.getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(typeName));
   const symbol = named && named.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named;
-  return symbol?.name === "Contract" && (symbol.declarations ?? []).some((declaration) =>
-    path.relative(context.cwd, declaration.getSourceFile().fileName).split(path.sep).join("/") === CONTRACT_FILE);
+  if (symbol?.name !== "Contract") return false;
+  return path.relative(context.cwd, symbol.declarations[0].getSourceFile().fileName).split(path.sep).join("/") === CONTRACT_FILE;
 }
 
 /**

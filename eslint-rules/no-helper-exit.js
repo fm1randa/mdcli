@@ -23,7 +23,7 @@ function functionName(node) {
 function isCommand(context, node) {
   if (functionName(node)?.endsWith("Action")) return true;
   const { parent } = node;
-  if (parent.type !== "CallExpression" || !parent.arguments.includes(node) || parent.callee.type !== "Identifier") return false;
+  if (parent.type !== "CallExpression") return false;
   const callee = importedAs(context, parent.callee);
   return callee?.name === "action" && ACTION_MODULE.test(callee.module);
 }

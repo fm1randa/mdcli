@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
+import tseslint from 'typescript-eslint';
+import local from '../eslint-rules/index.js';
 import { warmEslint } from './eslint-shared.js';
 
 // Lints snippets with the repo's real eslint.config.js. The paths must be
@@ -135,6 +138,22 @@ describe('local/no-registry-name-resolution', () => {
       expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([]);
     });
   }
+
+  test('without type information counts every nome, and nothing else, outside the accepted places', () => {
+    const code = [
+      'export const byId = items.find((a) => a.id === 1);',
+      'export const byName = items.find((a) => a.nome === input);',
+      'export const names = new Map(items.map((a) => [a.id, a.nome]));',
+      'export const sorted = items.toSorted((a, b) => (a.nome < b.nome ? -1 : 1));',
+    ].join('\n');
+    const messages = new Linter().verify(code, [{
+      files: ['**/*.ts'],
+      plugins: { local },
+      languageOptions: { parser: tseslint.parser },
+      rules: { [RULE]: 'error' },
+    }], { filename: COMMAND });
+    expect(messages.map((message) => message.line)).toEqual([2]);
+  });
 
   // JAR-062: only the t() of the catalogs and the CLI's logger show a name; a homonym may compare it.
   test('fires on a name given to another function called t or another object called logger', async () => {

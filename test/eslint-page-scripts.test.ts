@@ -93,8 +93,10 @@ describe('local/no-raw-page-code', () => {
       'const { evaluate2 } = other;',
       'page.evaluate(hasLoginConfig);',
       'export const kept = evaluate2;',
+      'declare function run(code: unknown, runner: unknown): void;',
+      'run(hasLoginConfig, page.evaluate);',
     ].join('\n');
-    expect(await hits(code, SESSION, RULE)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(await hits(code, SESSION, RULE)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 16]);
   });
 
   test('fails a script that holds a function turned into text, and passes one built from text', async () => {
@@ -127,8 +129,9 @@ describe('local/no-raw-page-code', () => {
       'page.evaluate(`${script(token)} ${token.trim()} ${token.length}`);',
       'page.evaluate(self);',
       "page.evaluate(['a', token].join(''));",
+      'page.evaluate(`${token}${read.toString()}`);',
     ].join('\n');
-    expect(await hits(code, SESSION, RULE)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
+    expect(await hits(code, SESSION, RULE)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 29]);
   });
 
   test('refuses in the page file what the page cannot reach, and accepts types and declared globals', async () => {

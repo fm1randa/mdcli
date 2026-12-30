@@ -26,7 +26,7 @@ export function isImportOf(context, node, module, name) {
 }
 
 /** Whether `identifier` names the global: nothing in the file declares or imports it. */
-export const isGlobalName = (context, identifier) => (variableOf(context, identifier)?.defs.length ?? 0) === 0;
+export const isGlobalName = (context, identifier) => !variableOf(context, identifier)?.defs.length;
 
 /** The module of `t()`, the catalog's messages. */
 export const I18N = "src/lib/i18n/index";

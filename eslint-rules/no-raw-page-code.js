@@ -25,7 +25,7 @@ function typeOf(context, node) {
 }
 
 const isText = (type) => type !== undefined && (type.flags & ts.TypeFlags.StringLike) !== 0;
-const isFunction = (type) => (type?.isUnion() ? type.types.some(isFunction) : (type?.getCallSignatures().length ?? 0) > 0);
+const isFunction = (type) => (type.isUnion() ? type.types.some(isFunction) : type.getCallSignatures().length > 0);
 
 /** Whether a function is a value anywhere in the expression that builds a script, or in what this file assigns to a name it reads. */
 function holdsFunction(context, node, seen = new Set()) {

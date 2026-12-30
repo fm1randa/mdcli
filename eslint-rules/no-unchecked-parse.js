@@ -123,7 +123,7 @@ function accepted(context, value) {
     const fn = enclosingFunction(parent);
     return fn !== undefined && returnsUnknown(context, fn);
   }
-  if (parent.type === "ArrowFunctionExpression" && parent.body === value) return returnsUnknown(context, parent);
+  if (parent.type === "ArrowFunctionExpression") return returnsUnknown(context, parent);
   return false;
 }
 
