@@ -4,5 +4,10 @@
   "source": "src/commands/entries/import/edit.ts",
   "note": "The import editor called spawnSync through a named ESM import. On Bun 1.4.2 that binding reaches the guard and the child does not start. The rule still keeps the call in src/lib/child-process.ts (#301).",
   "code": "import { spawnSync } from 'node:child_process';",
-  "variant": "const result = Bun.spawnSync(['vi', file]);"
+  "variant": "const result = Bun.spawnSync(['vi', file]);",
+  "namesake": {
+    "name": "spawnSync",
+    "owned": "import { spawnSync } from 'node:child_process';\nexport const run = spawnSync;",
+    "foreign": "import { spawnSync } from './other.js';\nexport const run = spawnSync;"
+  }
 }

@@ -4,5 +4,10 @@
   "source": "src/commands/entries/entry-id.ts",
   "note": "asEntryId branded the API's number with a loose cast; the constructors moved to src/lib/entry-id-brands.ts and the rule came in #277.",
   "code": "  if (typeof id === 'number') return Number.isInteger(id) ? (id as EntryId) : undefined;",
-  "variant": "const id = <EntryId>value;"
+  "variant": "const id = <EntryId>value;",
+  "namesake": {
+    "name": "EntryId",
+    "owned": "import type { EntryId } from '../../types/index.js';\ndeclare const value: number;\nexport const id = value as EntryId;",
+    "foreign": "type EntryId = number;\ndeclare const value: number;\nexport const id = value as EntryId;"
+  }
 }

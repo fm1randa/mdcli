@@ -47,6 +47,10 @@ const FORMS: Record<string, string> = {
   'undefined as the message': "export function f(code: string): never {\n  throw new Error(undefined, { cause: code });\n}",
   'a ternary with undefined in a branch': "import { t } from './i18n/index.js';\nexport function f(flag: boolean): never {\n  throw new Error(flag ? t('errorNotLoggedIn') : undefined);\n}",
   'the fixed text outside its file': "declare function brokenInstallText(name: string): string;\nexport function f(): never {\n  throw new Error(brokenInstallText('x'));\n}",
+  // Another function called t answers any text (JAR-062).
+  'a local t()': "const t = (text: string): string => text;\nexport function f(): never {\n  throw new Error(t('x'));\n}",
+  'the t of another module': "import { t } from './normalize.js';\nexport function f(): never {\n  throw new Error(t('x'));\n}",
+  'another export of the catalog called t': "import { setLanguage as t } from './i18n/index.js';\nexport function f(): never {\n  throw new Error(t('x'));\n}",
   'a call other than t()': "declare function say(key: string): string;\nexport function f(): never {\n  throw new Error(say('x'));\n}",
 };
 

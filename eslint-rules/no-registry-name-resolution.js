@@ -30,7 +30,9 @@
 // The owner exports `sameName` and `recordsNamed` for display code (the --edit
 // file) that needs the same matching without resolving a reference.
 import ts from "typescript";
+import { I18N, isImportOf } from "./binding.js";
 
+const LOGGER = "src/utils/logger";
 const RECORD_NAME_FILE = /[\\/]src[\\/]types[\\/]record-name\.ts$/;
 const SORTS = new Set(["sort", "toSorted"]);
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
@@ -92,22 +94,22 @@ function carries(parent, child) {
   }
 }
 
-function isMessage(node) {
-  return node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "t";
+// The t() of the catalogs and the logger of the CLI: another function of that name may compare the name it gets (JAR-062).
+function isMessage(context, node) {
+  return node.type === "CallExpression" && isImportOf(context, node.callee, I18N, "t");
 }
 
-function calleeIsShow(callee) {
-  if (callee.type === "Identifier") return callee.name === "t";
-  return callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "logger";
+function isShown(context, call) {
+  return isMessage(context, call) || (call.callee.type === "MemberExpression" && isImportOf(context, call.callee.object, LOGGER, "logger"));
 }
 
 /** The outermost node that still carries `node`; with `throughMessages`, a `t(...)` message counts as the name too. */
-function climb(node, throughMessages) {
+function climb(context, node, throughMessages) {
   let holder = node;
   for (;;) {
     const { parent } = holder;
     if (parent && carries(parent, holder)) holder = parent;
-    else if (throughMessages && parent && isMessage(parent) && parent.arguments.includes(holder)) holder = parent;
+    else if (throughMessages && parent && isMessage(context, parent) && parent.arguments.includes(holder)) holder = parent;
     else return holder;
   }
 }
@@ -138,10 +140,10 @@ function lookupPlace(holder) {
 }
 
 /** The accepted places for a member read once its carriers are stripped. */
-function acceptedPlace(holder) {
+function acceptedPlace(context, holder) {
   const { parent } = holder;
   if (parent.type === "CallExpression" && parent.arguments.includes(holder)) {
-    if (calleeIsShow(parent.callee)) return !lookupPlace(climb(parent, true));
+    if (isShown(context, parent)) return !lookupPlace(climb(context, parent, true));
     return parent.callee.type === "MemberExpression" && staticName(parent.callee) === "set" && parent.arguments.indexOf(holder) === 1;
   }
   if (parent.type === "Property" && parent.value === holder) return parent.parent.type === "ObjectExpression";
@@ -253,7 +255,7 @@ export default {
     }
 
     function checkValue(node) {
-      const holder = climb(node, true);
+      const holder = climb(context, node, true);
       const lookup = lookupPlace(holder);
       if ((!lookup && !methodArgument(holder)) || comparesParameters(node)) return;
       const type = types.typeOf(node);
@@ -289,10 +291,10 @@ export default {
       },
       MemberExpression(node) {
         if (!types) {
-          if (staticName(node) === "nome" && !acceptedPlace(climb(node, false)) && !sortComparator(node)) report(node, "owner");
+          if (staticName(node) === "nome" && !acceptedPlace(context, climb(context, node, false)) && !sortComparator(node)) report(node, "owner");
           return;
         }
-        if (comparesParameters(node) || acceptedPlace(climb(node, false))) return;
+        if (comparesParameters(node) || acceptedPlace(context, climb(context, node, false))) return;
         if (named(node)) report(node, "owner");
       },
       ObjectPattern(node) {

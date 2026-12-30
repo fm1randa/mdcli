@@ -4,5 +4,6 @@
   "source": "src/commands/entries/import/plan.ts",
   "note": "checkWrittenValue reimplemented toCents with Math.round(... * 100) (#130).",
   "code": "export function checkWrittenValue(row: BankTransactionRow, value: number | undefined): string | null {\n  if (value === undefined || row.value === null) return null;\n  if (Math.round(Math.abs(value) * 100) === Math.round(Math.abs(row.value) * 100)) return null;\n  return `value ${value} is not the bank value ${row.value}. Only the sign can change.`;\n}",
-  "variant": "const cents = Math.round((100 * value) / count);"
+  "variant": "const cents = Math.round((100 * value) / count);",
+  "namesake": "The rule accepts nothing by name: a homonym of Math is reported too, so it earns no exemption."
 }

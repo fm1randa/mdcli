@@ -4,5 +4,6 @@
   "source": "src/lib/budget-write.ts",
   "note": "A cast kept after `'conflitos' in body` had already narrowed the type; AGENTS.md banned avoidable casts only in text, and src/ and bin/ still carried 29 (#390).",
   "code": "const conflitos = (body as { conflitos?: unknown }).conflitos;",
-  "variant": "const conflitos = <Conflicts>body;"
+  "variant": "const conflitos = <Conflicts>body;",
+  "namesake": "The one accepted name is the const keyword, which cannot be redeclared as a type."
 }

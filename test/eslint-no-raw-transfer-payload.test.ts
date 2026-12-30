@@ -13,8 +13,10 @@ const OWNERS = [
   'src/commands/entries/import/transfer.ts',
 ];
 
+// The snippets import from bin/; a file of src/lib spells the same modules from its own directory.
 async function lines(code: string, filePath: string): Promise<number[]> {
-  const [result] = await eslint.lintText(code, { filePath });
+  const text = filePath.startsWith('src/lib/') ? code.replaceAll("'../src/lib/", "'./") : code;
+  const [result] = await eslint.lintText(text, { filePath });
   const fatal = result.messages.find((m) => m.fatal);
   if (fatal) throw new Error(fatal.message);
   return result.messages.flatMap((m) => (m.ruleId === RULE ? [m.line] : []));
@@ -51,7 +53,7 @@ const READS = [
   'export const ordinary = { conta: 1, transferencia: false };',
   'payload.transferencia = false;',
   'payload.valor = entry.valorT;',
-  'type Contract<T> = { [K in keyof T]: unknown };',
+  "import type { Contract } from '../src/lib/api/contract.js';",
   'export const ANSWER: Contract<{ valorT: number; transferencia: number }> = { valorT: 1, transferencia: 2 };',
 ].join('\n');
 
@@ -86,7 +88,7 @@ const KEYED_READS = [
 
 // The fields of a contract are its own keys; what is nested in one of them is not.
 const CONTRACTS = [
-  'type Contract<T> = { [K in keyof T]: unknown };',
+  "import type { Contract } from '../src/lib/api/contract.js';",
   'declare const payload: Record<string, unknown>;',
   'export const FIELDS: Contract<{ valorT: number }> = { valorT: 1 };',
   'export const NESTED: Contract<{ conta: number }> = { conta: { valorT: 1 } };',
@@ -115,6 +117,31 @@ describe('local/no-raw-transfer-payload', () => {
 
   test('exempts only the own keys of a contract, not what is nested in one', async () => {
     for (const area of AREAS) expect(await lines(CONTRACTS, area)).toEqual([4, 5]);
+  });
+
+  // JAR-060: a local type of that name described any body as an answer.
+  test('exempts the Contract of src/lib/api/contract.ts under any name, and no other type called Contract', async () => {
+    const body = '= { valorT: 1 };';
+    const answers = [
+      "import type { Contract as Answer } from '../src/lib/api/contract.js';",
+      "import type * as contracts from '../src/lib/api/contract.js';",
+      `export const RENAMED: Answer<{ valorT: number }> ${body}`,
+      `export const QUALIFIED: contracts.Contract<{ valorT: number }> ${body}`,
+    ].join('\n');
+    const impostors = [
+      "import type { Decoded as Contract } from '../src/lib/unknown-value.js';",
+      "import type { Mismatch } from '../src/lib/api/contract.js';",
+      'interface Local { Contract: { valorT: number } }',
+      `export const IMPORTED: Contract<{ valorT: number }> ${body}`,
+      `export const OTHER: Mismatch ${body}`,
+      `export function local(): unknown { type Contract<T> = T; const sent: Contract<{ valorT: number }> ${body} return sent; }`,
+      `export const MEMBER: Local['Contract'] ${body}`,
+      `export const MISSING: Undeclared ${body}`,
+    ].join('\n');
+    for (const area of AREAS) {
+      expect(await lines(answers, area)).toEqual([]);
+      expect(await lines(impostors, area)).toEqual([4, 5, 6, 7, 8]);
+    }
   });
 
   test('passes a read, a destructuring and the literal false of an ordinary entry', async () => {

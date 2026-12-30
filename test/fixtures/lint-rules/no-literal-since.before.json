@@ -4,5 +4,6 @@
   "source": "test/entries-import-list-errors.test.ts",
   "note": "A fixed --since date that expires out of the 90-day window (#131).",
   "code": "const result = await cli(['entries', 'import', 'list', '-a', 'nope', '--since', '2026-10-01', '--json']);",
-  "variant": "args.push('--since', `2026-10-01`);"
+  "variant": "args.push('--since', `2026-10-01`);",
+  "namesake": "The rule reads string literals, not names."
 }

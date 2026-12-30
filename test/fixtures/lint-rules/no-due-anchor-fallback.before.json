@@ -4,5 +4,6 @@
   "source": "src/commands/cards.ts",
   "note": "One of the three `proximoVencimento ??` fallbacks #101 consolidated in cardDueAnchor.",
   "code": "  const dueDate = options.month\n    ? dueDateInMonth(options.month, account.proximoVencimento ?? '0000-00-10')\n    : (account.proximoVencimento ?? (await fetchFirstInvoiceDate(accountId)));",
-  "variant": "const { proximoVencimento } = account;"
+  "variant": "const { proximoVencimento } = account;",
+  "namesake": "The rule accepts nothing by name: a homonym of proximoVencimento is reported too, so it earns no exemption."
 }

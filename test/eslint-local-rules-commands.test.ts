@@ -27,7 +27,7 @@ describe('local/no-registry-name-resolution', () => {
   // below passes as long as it sits in the owner.
   const RULE = 'local/no-registry-name-resolution';
   const OWNER = 'src/lib/reference.ts';
-  const declarations = "import type { Account, Category, TagsResponse } from '../types/index.js';\ndeclare const items: Account[];\ndeclare const categories: Category[];\ndeclare const tags: TagsResponse;\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;\ndeclare function nameKey(a: string): string;\ndeclare function t(key: string, ...args: unknown[]): string;\ndeclare const logger: { info(message: string): void };";
+  const declarations = "import type { Account, Category, TagsResponse } from '../types/index.js';\ndeclare const items: Account[];\ndeclare const categories: Category[];\ndeclare const tags: TagsResponse;\ndeclare const input: string;\ndeclare function sameName(a: string, b: string): boolean;\ndeclare function nameKey(a: string): string;\nimport { t } from '../lib/i18n/index.js';\nimport { logger } from '../utils/logger.js';";
 
   const copies = {
     // #77/#172/#182: entries and categories --move-to filtered by status and name.
@@ -135,6 +135,15 @@ describe('local/no-registry-name-resolution', () => {
       expect(await localRules(`${declarations}\n${code}`, COMMAND)).toEqual([]);
     });
   }
+
+  // JAR-062: only the t() of the catalogs and the CLI's logger show a name; a homonym may compare it.
+  test('fires on a name given to another function called t or another object called logger', async () => {
+    const own = "import type { Account } from '../types/index.js';\ndeclare const items: Account[];\n";
+    const translate = "const t = (key: string, name?: string): boolean => name === key;\nexport const hit = t('Lazer', items[0]?.nome);";
+    const log = "const logger = { info: (name?: string): boolean => name === 'Lazer' };\nexport const hit = logger.info(items[0]?.nome);";
+    expect(await localRules(own + translate, COMMAND)).toEqual([RULE]);
+    expect(await localRules(own + log, COMMAND)).toEqual([RULE]);
+  });
 
   // #413: only the comparator itself is a sort; a function nested in it compares names like any other code.
   test('fires on both names compared in a function nested in a sort comparator', async () => {
