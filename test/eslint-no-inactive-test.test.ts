@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { exceptedFiles } from './eslint-exceptions.js';
 import { warmEslint } from './eslint-shared.js';
 
 // Lints snippets with the repo's real eslint.config.js.
@@ -60,5 +61,10 @@ describe('local/no-inactive-test', () => {
     }
     expect(await lines('const names = (test: { skip: string }): string => test.skip;')).toEqual([]);
     expect(await lines("import { expect as check } from 'bun:test';\nconst alias = check;")).toEqual([]);
+  });
+
+  // The #177 replay was skipped without a word in a shallow clone (#538). A platform without the behavior is the one reason left.
+  test('only the POSIX file modes carry an exception', async () => {
+    expect(await exceptedFiles('local/no-inactive-test')).toEqual(['test/config-permissions.test.ts']);
   });
 });

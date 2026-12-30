@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { git } from '../scripts/git.js';
+import { exceptedFiles } from './eslint-exceptions.js';
 import { warmEslint } from './eslint-shared.js';
 
 // Lints with the repo's real eslint.config.js; the paths must be files of the
@@ -76,5 +77,10 @@ describe('local/no-generic-cast', () => {
   // A value named like the parameter does not hide it: the two live in separate spaces.
   test('fails when a value of the same name is closer than the parameter', async () => {
     expect(await lines(['export function shadow<T>(v: unknown) { { const T = 1; return [T, v as T]; } }'])).toEqual([1]);
+  });
+
+  // The host texts had one constructor for every brand, so a call could take a domain as an address (#538).
+  test('only the API boundary carries an exception', async () => {
+    expect(await exceptedFiles(RULE)).toEqual(['src/lib/api/contract.ts', 'src/lib/api/request.ts']);
   });
 });
