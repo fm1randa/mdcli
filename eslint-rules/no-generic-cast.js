@@ -71,10 +71,10 @@ export default {
       return undefined;
     }
 
-    /** `never`, however it is spelled when the types are known. */
+    /** `never`, however it is spelled; only the type says so. */
     function isNever(type) {
       const services = sourceCode.parserServices;
-      if (!services?.program) return type.type === "TSNeverKeyword";
+      if (!services?.program) return false;
       return (services.getTypeAtLocation(type).flags & ts.TypeFlags.Never) !== 0;
     }
 
