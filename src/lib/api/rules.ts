@@ -22,7 +22,7 @@ const RULE_CONTRACT: Contract<Rule> = {
 const RULES_CONTEXT = 'GET /v1/regras';
 
 async function fetchRuleRecords(): Promise<unknown[]> {
-  const body = await request<unknown>('GET', '/v1/regras?paginate=false');
+  const body = await request('GET', '/v1/regras?paginate=false');
   if (!Array.isArray(body)) throw new Error(t('errorApiUnexpectedBody', RULES_CONTEXT));
   const records: unknown[] = body;
   return records;

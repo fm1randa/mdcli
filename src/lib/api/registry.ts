@@ -1,10 +1,11 @@
 import type { CategoriesResponse, Category, CreateCategoryPayload, UpdateCategoryPayload, AccountsResponse, TagsResponse, CardPlastic, Account, CreateAccountPayload, UpdateAccountPayload, CreateTagPayload, CreateTagResponse, Currency } from '../../types/index.js';
 import { request } from './request.js';
+import { readUnchecked } from './unchecked-answers.js';
 
 // Cadastros: categories, accounts, tags and card plastics.
 
 export async function fetchCategories(): Promise<CategoriesResponse> {
-  return request<CategoriesResponse>('GET', '/v1/cadastros/categorias?meta=true&paginate=false');
+  return readUnchecked('/v1/cadastros/categorias?meta=true&paginate=false');
 }
 
 export async function createCategory(payload: CreateCategoryPayload): Promise<Category> {
@@ -20,7 +21,7 @@ export async function deleteCategory(id: number, moveEntriesToId: number): Promi
 }
 
 export async function fetchAccounts(): Promise<AccountsResponse> {
-  return request<AccountsResponse>('GET', '/v1/cadastros/contas?meta=true&paginate=false');
+  return readUnchecked('/v1/cadastros/contas?meta=true&paginate=false');
 }
 
 export async function createAccount(payload: CreateAccountPayload): Promise<Account> {
@@ -37,7 +38,7 @@ export async function deleteAccount(id: number): Promise<void> {
 
 /** The currencies an account can use; the web loads them once (moedaService.carregarDisponiveis). */
 export async function fetchCurrencies(): Promise<Currency[]> {
-  return request<Currency[]>('GET', '/v1/cadastros/contas/moedas');
+  return readUnchecked('/v1/cadastros/contas/moedas');
 }
 
 export function isCreditCard(account: Account): boolean {
@@ -45,7 +46,7 @@ export function isCreditCard(account: Account): boolean {
 }
 
 export async function fetchTags(): Promise<TagsResponse> {
-  return request<TagsResponse>('GET', '/v1/cadastros/tags?paginate=false');
+  return readUnchecked('/v1/cadastros/tags?paginate=false');
 }
 
 export async function createTag(payload: CreateTagPayload): Promise<CreateTagResponse> {
@@ -62,5 +63,5 @@ export async function deleteTag(id: number): Promise<void> {
 
 /** Every plastic of every card (the web app loads them with paginate=false). */
 export async function fetchPlastics(): Promise<CardPlastic[]> {
-  return request<CardPlastic[]>('GET', '/v1/cadastros/plasticos?paginate=false');
+  return readUnchecked('/v1/cadastros/plasticos?paginate=false');
 }

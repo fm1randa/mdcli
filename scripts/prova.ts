@@ -56,9 +56,9 @@ export function parseProva(body: string): ProvaStatus {
 
 const SRC_PATH = /^src(?:\/|$)/;
 
-// request<T>('GET', '/v1/x?y') or apiGet<T>(`/v2/x/${id}`): the endpoint a src/ line reads. A call
-// split over lines is text only.
-const API_GET = /\b(?:request(?:<[^(]*>)?\(\s*'GET'\s*,\s*|apiGet(?:<[^(]*>)?\(\s*)(?:'([^']*)'|`([^`]*)`)/g;
+// request('GET', '/v1/x?y'), apiGet(`/v2/x/${id}`) or readUnchecked('/v1/x'): the endpoint a src/ line
+// reads. A call split over lines is text only.
+const API_GET = /\b(?:request(?:<[^(]*>)?\(\s*'GET'\s*,\s*|(?:apiGet|readUnchecked)(?:<[^(]*>)?\(\s*)(?:'([^']*)'|`([^`]*)`)/g;
 
 /** `/v1/usuarios/configuracoes?x=1` → `/usuarios/configuracoes`: the path the web's $http names, up to the first query or `${`. */
 function endpointPath(literal: string): string {

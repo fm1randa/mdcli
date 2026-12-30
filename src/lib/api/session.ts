@@ -12,7 +12,7 @@ let webConfig: Promise<WebConfig> | null = null;
 
 /** The web's window.mdconfig; rejects when the session state cannot give it (src/lib/web-session.ts). */
 export function fetchWebConfig(): Promise<WebConfig> {
-  return (webConfig ??= loadWebConfig((endpoint) => request<unknown>('GET', endpoint), getAuth()?.uid));
+  return (webConfig ??= loadWebConfig((endpoint) => request('GET', endpoint), getAuth()?.uid));
 }
 
 let entriesPreferences: Promise<EntriesPreferences> | null = null;
@@ -22,7 +22,7 @@ export const loadSessionPreferences = (accounts?: Promise<Account[]>): Promise<E
 
 /** The web's account balances (src/lib/account-balances.ts); `accounts`: every account of the user. */
 export const fetchAccountBalances = (accounts: Account[], end: string): Promise<AccountBalanceSum[]> =>
-  fetchWebBalances((endpoint) => request<unknown>('GET', endpoint), accounts, end, () => loadSessionPreferences(Promise.resolve(accounts)), fetchWebConfig);
+  fetchWebBalances((endpoint) => request('GET', endpoint), accounts, end, () => loadSessionPreferences(Promise.resolve(accounts)), fetchWebConfig);
 
 /** The user's default currency, which the web's new account form starts with (mdb.js 8548), else BRL. */
 export const fetchDefaultCurrency = async (): Promise<number> => (await userCurrency(fetchWebConfig())) ?? DEFAULT_CURRENCY;

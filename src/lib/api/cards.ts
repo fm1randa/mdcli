@@ -1,6 +1,7 @@
 import type { CardInvoiceResponse, CardFutureResponse, CloseInvoiceRequest, CloseInvoiceResponse, FirstInvoiceResponse, ReopenInvoiceRequest } from '../../types/index.js';
 import { anything, decodeOrFail, date, nullable, number, optional, type Contract } from './contract.js';
 import { request } from './request.js';
+import { readUnchecked } from './unchecked-answers.js';
 
 /** Every invoice of the card, and the due date a purchase is saved with, is counted from this date; without one the caller refuses. */
 type FirstInvoiceAnchor = Partial<Pick<FirstInvoiceResponse, 'vencimento'>>;
@@ -21,20 +22,19 @@ const IMPORT_CONTRACT: Contract<InvoiceToImport> = { fechamento: nullable(date),
 
 /** The card's first invoice: an object (issue #266), whose vencimento anchors its invoices. null: an empty answer. */
 export async function fetchFirstInvoice(cardId: number): Promise<FirstInvoiceAnchor | null> {
-  const body = await request<unknown>('GET', `/v1/cartoes/${cardId}/primeiraFatura?id=${cardId}`);
+  const body = await request('GET', `/v1/cartoes/${cardId}/primeiraFatura?id=${cardId}`);
   return body == null ? null : decodeOrFail(FIRST_INVOICE_CONTRACT, body, `GET /v1/cartoes/${cardId}/primeiraFatura`);
 }
 
-const invoiceEndpoint = (cardId: number, dueDate: string): string => `/v1/cartoes/${cardId}/fatura/${dueDate}?id=${cardId}&vencimento=${dueDate}`;
+const invoiceEndpoint = (cardId: number, dueDate: string) => `/v1/cartoes/${cardId}/fatura/${dueDate}?id=${cardId}&vencimento=${dueDate}` as const;
 
-/** To show only: nothing checks its format. A command that writes reads the invoice through one of the contracts below. */
 export async function fetchInvoiceToShow(cardId: number, dueDate: string): Promise<CardInvoiceResponse> {
-  return request<CardInvoiceResponse>('GET', invoiceEndpoint(cardId, dueDate));
+  return readUnchecked(invoiceEndpoint(cardId, dueDate));
 }
 
 async function invoiceToWrite<T>(contract: Contract<T>, cardId: number, dueDate: string): Promise<T> {
   const endpoint = invoiceEndpoint(cardId, dueDate);
-  return decodeOrFail(contract, await request<unknown>('GET', endpoint), `GET ${endpoint}`);
+  return decodeOrFail(contract, await request('GET', endpoint), `GET ${endpoint}`);
 }
 
 export const fetchInvoiceToClose = (cardId: number, dueDate: string): Promise<InvoiceToClose> => invoiceToWrite(CLOSE_CONTRACT, cardId, dueDate);
@@ -45,7 +45,7 @@ export const fetchInvoiceClosing = async (cardId: number, dueDate: string): Prom
 export const fetchInvoiceToImport = (cardId: number, dueDate: string): Promise<InvoiceToImport> => invoiceToWrite(IMPORT_CONTRACT, cardId, dueDate);
 
 export async function fetchCardFuture(cardId: number): Promise<CardFutureResponse> {
-  return request<CardFutureResponse>('GET', `/v1/cartoes/${cardId}/parcelasFuturas?id=${cardId}`);
+  return readUnchecked(`/v1/cartoes/${cardId}/parcelasFuturas?id=${cardId}`);
 }
 
 /** Closes the card's proximoVencimento invoice, like the web's "Fechar fatura" (POST /cartoes/:id/pagar). */
