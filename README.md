@@ -337,6 +337,16 @@ mdcli entries summary --account principal,conta --exclude-category "Pagamento de
 # visão da competência ligada na conta, e no --by month agrupa pela data de competência
 mdcli entries summary --account principal --by month --regime accrual
 
+# Evolução por Categoria, como no relatório da web: uma linha por categoria (subcategorias
+# somadas no pai), uma coluna por mês, Média e Total, com receitas e despesas em blocos separados.
+# Sem --from/--to, os últimos 12 meses com o atual. Média = Total dividido por todos os meses do
+# período: mês sem lançamento conta como zero, e o atual e os futuros contam inteiros, com os
+# pendentes e agendados. Sem --account, entram todas as contas, inclusive as inativas; sem
+# --regime, visão de caixa. No --json, key e parent são os IDs da categoria e do pai e own é o
+# valor próprio; no --csv, as colunas category_id, parent_id e own_*
+mdcli entries summary --by category-month
+mdcli entries summary --by category-month --from 2026-01-01 --to 2026-12-31 --regime accrual --csv > evolucao.csv
+
 # Cria um lançamento. O tipo (-T, despesa por padrão) e a categoria têm de
 # combinar: a web só lista categorias do tipo do lançamento, então uma
 # categoria de outro tipo é recusada antes de chamar a API
@@ -834,6 +844,7 @@ Os testes em `test/` executam a CLI real como subprocesso contra um mock local d
 | Exportação para CSV | Pronto |
 | Todas as páginas (sem o limite de 200 lançamentos) | Pronto |
 | Resumo por categoria/mês/conta | Pronto |
+| Evolução por categoria, mês a mês, com Média e Total (`--by category-month`) | Pronto |
 | Excluir categorias do resumo (`--exclude-category`) | Pronto |
 | Suporte a alias (conta/categoria/tag) | Pronto |
 | Filtrar por repetição (`--repetition single,installment,fixed`) | Pronto |

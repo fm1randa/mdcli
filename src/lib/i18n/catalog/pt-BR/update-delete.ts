@@ -63,6 +63,6 @@ export const ptBREntriesUpdateDelete = {
   entriesListHeader: (count: number, total: MoneyText) => `Lançamentos (${count}) | Total: ${total}`,
   errorAccrualViewOff: () =>
     'A visão da competência está desligada nesta conta. Ative-a nas configurações da web ou use --regime cash.',
-  errorInvalidBy: (value: string) => `--by inválido "${value}". Use category, month ou account.`,
+  errorInvalidBy: (value: string) => `--by inválido "${value}". Use category, month, account ou category-month.`,
   labelNoCategory: () => '(sem categoria)',
 };

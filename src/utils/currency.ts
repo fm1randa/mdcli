@@ -50,7 +50,10 @@ export function toCents(value: number): number {
   return Math.round(Math.abs(value) * 100);
 }
 
-/** The signed value rounded to cents, for totals: 0.1 + 0.2 is 0.3. */
+/**
+ * The signed value rounded to cents, for totals: 0.1 + 0.2 is 0.3. A rest such as -2.7e-17 is 0, not
+ * the -0 that prints as "-R$ 0,00".
+ */
 export function roundToCents(value: number): number {
-  return Math.round(value * 100) / 100;
+  return Math.round(value * 100) / 100 + 0;
 }

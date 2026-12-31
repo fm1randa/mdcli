@@ -61,6 +61,6 @@ export const enEntriesUpdateDelete: typeof SectionType = {
   entriesListHeader: (count, total) => `Entries (${count}) | Total: ${total}`,
   errorAccrualViewOff: () =>
     'The accrual view is off for this account. Turn it on in the web settings or use --regime cash.',
-  errorInvalidBy: (value) => `Invalid --by "${value}". Use category, month, or account.`,
+  errorInvalidBy: (value) => `Invalid --by "${value}". Use category, month, account, or category-month.`,
   labelNoCategory: () => '(no category)',
 };

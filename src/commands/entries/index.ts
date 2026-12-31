@@ -26,6 +26,7 @@ addFilterOptions(
   .option('--include-transfers', t('entriesSummaryIncludeTransfersOption'))
   .option('--json', t('jsonOption'))
   .option('--csv', t('csvOption'))
+  .addHelpText('after', () => `\n${t('entriesSummaryHelp')}`)
   .action(action(summaryAction));
 
 entriesCommand

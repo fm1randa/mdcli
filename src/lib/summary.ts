@@ -27,9 +27,9 @@ interface CategoryRow extends SummaryRow {
  * Groups entries and totals them. Values are signed (expenses negative), so
  * income sums the positive values and expenses the negative ones.
  */
-export function summarize(
-  entries: NormalizedEntry[],
-  groupOf: (entry: NormalizedEntry) => SummaryGroup
+export function summarize<E extends Pick<NormalizedEntry, 'value'>>(
+  entries: readonly E[],
+  groupOf: (entry: E) => SummaryGroup
 ): SummaryRow[] {
   const groups = new Map<string, SummaryRow>();
 
@@ -76,7 +76,7 @@ function figuresOf({ count, income, expenses, net }: SummaryFigures): SummaryFig
  * gets a row too. Biggest spending first, at both levels. `rows` holds each entry once, so the grand
  * total comes from it, never from the result.
  */
-export function rollUpCategories(rows: SummaryRow[], parentOf: (row: SummaryRow) => SummaryGroup | null): CategoryRow[] {
+export function rollUpCategories(rows: SummaryRow[], parentOf: (row: SummaryRow) => SummaryGroup | null | undefined): CategoryRow[] {
   const families = new Map<string, { group: SummaryGroup; own: SummaryRow[]; children: SummaryRow[] }>();
   for (const row of rows) {
     const parent = parentOf(row);

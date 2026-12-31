@@ -13,6 +13,7 @@ import { importRoute, withRecentStatement } from './mock-import.js';
 import { importCommitRoute } from './mock-import-commit.js';
 import { balancesRoute } from './mock-balances.js';
 import { budgetRoute } from './mock-budget.js';
+import { categoryEvolutionRoute, isCategoryEvolution } from './mock-category-evolution.js';
 import { CASH_FLOW_PATH, cashFlowRoute } from './mock-cash-flow.js';
 import { GOALS_PATH, goalsRoute, withSavingsGoals } from './mock-goals.js';
 import { cardsRoute } from './mock-cards.js';
@@ -225,6 +226,7 @@ const server = Bun.serve({
       if (card) return card;
     }
     if (url.pathname === '/api/v2/lancamentos' && req.method === 'GET') {
+      if (isCategoryEvolution(url)) return categoryEvolutionRoute(url, (id) => categoryOf(id)?.pai);
       return url.searchParams.get('type') === 'sum' ? balancesRoute(url, isCreditCardId) : entriesListRoute(url, accountTipo);
     }
     if (url.pathname === CASH_FLOW_PATH && req.method === 'GET') return cashFlowRoute(url, isCreditCardId);

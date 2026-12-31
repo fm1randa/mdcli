@@ -1,4 +1,4 @@
-const SUMMARY_GROUPINGS = ['category', 'month', 'account'] as const;
+const SUMMARY_GROUPINGS = ['category', 'month', 'account', 'category-month'] as const;
 
 export type SummaryGrouping = (typeof SUMMARY_GROUPINGS)[number];
 
@@ -17,8 +17,8 @@ export interface GroupNoun {
 
 export type GroupNouns = Record<SummaryGrouping, GroupNoun>;
 
-export function groupNouns(category: GroupNoun, month: GroupNoun, account: GroupNoun): GroupNouns {
-  return { category, month, account };
+export function groupNouns(category: GroupNoun, month: GroupNoun, account: GroupNoun, categoryMonth: GroupNoun): GroupNouns {
+  return { category, month, account, 'category-month': categoryMonth };
 }
 
 export interface SummaryGroupingMessages {
