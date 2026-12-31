@@ -239,4 +239,14 @@ describe('entries summary --by category-month', () => {
 
     expect(result.stdout).toContain('Average = Total divided by every month of the period');
   });
+
+  // #545: this report counts every account, the other groupings only the active ones.
+  test.each([
+    ['en', 'The other --by values count only the active accounts, so their total can differ from this one'],
+    ['pt-BR', 'Os outros --by somam só as contas ativas, então o total deles pode ser diferente deste'],
+  ])('--help in %s warns that the other --by values count only the active accounts', async (lang, warning) => {
+    const result = await runCli(['--lang', lang, 'entries', 'summary', '--help'], { home, api });
+
+    expect(result.stdout.replace(/\s+/g, ' ')).toContain(warning);
+  });
 });
