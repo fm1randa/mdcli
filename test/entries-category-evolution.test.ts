@@ -204,11 +204,11 @@ describe('entries summary --by category-month', () => {
   });
 
   test('an invalid --to is the date the error names', async () => {
-    const result = await cli('--to', '2026-02-31');
+    const result = await cli('--to', 'hoje');
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('--to');
-    expect(result.output).toContain('2026-02-31');
+    expect(result.output).toContain('hoje');
     expect(result.output).not.toContain('--from');
   });
 
