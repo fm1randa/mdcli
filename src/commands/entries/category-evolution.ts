@@ -32,7 +32,7 @@ function evolutionPeriod({ from, to }: EvolutionOptions) {
   const current = monthRange(today().slice(0, 7));
   const last = to !== undefined && isCalendarDate(to) ? to : current.end;
   const start = shiftDueDate(`${last.slice(0, 7)}-01`, 1 - DEFAULT_MONTHS);
-  return parsePeriodOptions({ from: from ?? start, to: to ?? current.end }, current);
+  return parsePeriodOptions({ from: from ?? start, to }, current);
 }
 
 /** The filters the web's report does not have: applying them to its sums could give a total that ignores them. */
@@ -97,7 +97,7 @@ export async function evolutionSummary(options: EvolutionOptions): Promise<void>
   const regime: Regime = options.regime === undefined ? 'cash' : await parseRegimeOption(options.regime);
   const { params, accounts } = await resolveEntryFilters({ ...options, from: start, to: end });
   const entryType = (params.entryType ?? INCOME_AND_EXPENSES) & INCOME_AND_EXPENSES;
-  if (entryType === 0) throw new Error(t('errorEvolutionFilter', `--type ${options.type ?? ''}`));
+  if (entryType === 0) throw new Error(t('errorEvolutionFilter', '--type'));
   const excluded = await resolveExcludedCategories(options.excludeCategory);
   const names = await loadNames({ accounts });
   const evolution = await loadCategoryEvolution(

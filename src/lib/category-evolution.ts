@@ -109,7 +109,7 @@ function buildBlock(sums: readonly Sum[], months: readonly string[], nameOf: (ca
   const parents = new Map(sums.map(({ categoryId, parentId }) => [groupOf(categoryId).key, parentId === null ? null : groupOf(parentId)]));
   const rollUp = (own: readonly Sum[]) => {
     const rows = summarize(own, ({ categoryId }) => groupOf(categoryId));
-    return { rows: rollUpCategories(rows, ({ key }) => parents.get(key) ?? null), total: totalRow(rows).net };
+    return { rows: rollUpCategories(rows, ({ key }) => parents.get(key)), total: totalRow(rows).net };
   };
   const period = rollUp(sums);
   const byMonth = months.map((month) => {

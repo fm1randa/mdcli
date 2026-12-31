@@ -129,6 +129,7 @@ describe('entries summary --by category-month', () => {
     { given: 'nothing', args: [], from: '2025-08-01', to: '2026-07-31', today: '2026-07-15', months: 12 },
     { given: 'only --to', args: ['--to', '2027-02-10'], from: '2026-03-01', to: '2027-02-10', today: '2026-07-15', months: 12 },
     { given: 'only --from', args: ['--from', '2026-05-20'], from: '2026-05-20', to: '2026-07-31', today: '2026-07-15', months: 3 },
+    { given: 'a --to on the first day of a month', args: ['--from', '2026-05-20', '--to', '2026-07-01'], from: '2026-05-20', to: '2026-07-01', today: '2026-07-15', months: 3 },
   ])('the period with $given', async ({ args, from, to, today, months }) => {
     api.on('GET /v2/lancamentos', { sum: [] });
 
@@ -186,7 +187,7 @@ describe('entries summary --by category-month', () => {
     { flag: '--keywords', args: ['--keywords', 'mercado'] },
     { flag: '--value', args: ['--value', '10'] },
     { flag: '--include-transfers', args: ['--include-transfers'] },
-    { flag: '--type transfer-in', args: ['--type', 'transfer-in'] },
+    { flag: '--type', args: ['--type', 'transfer-in'] },
   ])('refuses $flag, which the web report does not have, before reading any entry', async ({ flag, args }) => {
     const result = await cli(...QUARTER, ...args);
 
@@ -200,6 +201,26 @@ describe('entries summary --by category-month', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('--from 2026-11-01 is after --to 2026-10-31');
+  });
+
+  test('an invalid --to is the date the error names', async () => {
+    const result = await cli('--to', '2026-02-31');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain('--to');
+    expect(result.output).toContain('2026-02-31');
+    expect(result.output).not.toContain('--from');
+  });
+
+  test.each([
+    { to: '2026-09-30', note: 'Média = Total ÷ 1 mês do período' },
+    { to: '2026-10-31', note: 'Média = Total ÷ 2 meses do período' },
+  ])('the pt-BR note: $note', async ({ to, note }) => {
+    api.on('GET /v2/lancamentos', { sum: [] });
+
+    const result = await runCli(['entries', 'summary', '--by', 'category-month', '--from', '2026-09-01', '--to', to], { home, api, extraEnv: { MDCLI_LANG: 'pt-BR' } });
+
+    expect(result.stdout).toContain(note);
   });
 
   test('a month outside the period or a field in another format fails instead of giving a wrong total', async () => {
