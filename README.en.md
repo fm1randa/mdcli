@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 2157b7e (base: 2157b7e35b89d0802e8c8cd540aa6f67f1223281; readme-blob: 88978ac52e76e750fa95420eb87d359e4b9a8c7a); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ b0024fb (base: b0024fb723ac930d4de9fe91c2f8868d74b53a69; readme-blob: 5105b596e4ed5ab66cd1912140ba3e936cca7945); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -346,8 +346,9 @@ mdcli entries summary --account principal --by month --regime accrual
 # Without --from/--to, the last 12 months with the current one. Average = Total divided by every month
 # of the period: a month without entries counts as zero, and the current and future ones count whole,
 # with pending and scheduled entries. Without --account, every account counts, inactive ones included;
-# without --regime, the cash view. In --json, key and parent are the category's and the parent's IDs and
-# own is its own value; in --csv, the columns category_id, parent_id and own_*
+# the other --by values count only the active accounts, so their total can differ from this one. Without
+# --regime, the cash view. In --json, key and parent are the category's and the parent's IDs and own is
+# its own value; in --csv, the columns category_id, parent_id and own_*
 mdcli entries summary --by category-month
 mdcli entries summary --by category-month --from 2026-01-01 --to 2026-12-31 --regime accrual --csv > evolucao.csv
 

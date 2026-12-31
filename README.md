@@ -341,9 +341,10 @@ mdcli entries summary --account principal --by month --regime accrual
 # somadas no pai), uma coluna por mês, Média e Total, com receitas e despesas em blocos separados.
 # Sem --from/--to, os últimos 12 meses com o atual. Média = Total dividido por todos os meses do
 # período: mês sem lançamento conta como zero, e o atual e os futuros contam inteiros, com os
-# pendentes e agendados. Sem --account, entram todas as contas, inclusive as inativas; sem
-# --regime, visão de caixa. No --json, key e parent são os IDs da categoria e do pai e own é o
-# valor próprio; no --csv, as colunas category_id, parent_id e own_*
+# pendentes e agendados. Sem --account, entram todas as contas, inclusive as inativas; os outros
+# --by somam só as contas ativas, então o total deles pode ser diferente deste. Sem --regime,
+# visão de caixa. No --json, key e parent são os IDs da categoria e do pai e own é o valor
+# próprio; no --csv, as colunas category_id, parent_id e own_*
 mdcli entries summary --by category-month
 mdcli entries summary --by category-month --from 2026-01-01 --to 2026-12-31 --regime accrual --csv > evolucao.csv
 
