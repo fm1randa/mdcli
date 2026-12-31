@@ -771,6 +771,15 @@ step "cli entries summary --regime inválido (mock)" expect_fail 'Invalid regime
 # #531: a parent category sums its subcategories; own is its own value and the total counts each entry once.
 step "cli entries summary categoria pai soma subcategorias (mock)" expect_json 'd.rows.map((r) => [r.key, r.parent, r.net, r.own.net].join(":")).join() === "10::-100:-80,11:10:-20:-20" && d.total.count === 2 && d.total.net === -100' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --by category --json
 step "cli entries summary --by category --csv (mock)" expect_ok '^Alimentação/Mercado,1,0,-20,-20,1,0,-20,-20,Alimentação' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --csv
+# #543: the web's Evolução por Categoria. Seeds 73 (category 10) and 74 (its subcategory 11) are both of March in accrual;
+# cards 206 and 207 have purchases made the month before their invoice is due. Average = total / months of the period.
+step "cli entries summary --by category-month (mock)" expect_json 'd.regime === "cash" && d.months.join() === "2026-03,2026-04,2026-05" && d.expenses.rows.map((r) => [r.key, r.parent, Object.values(r.months).join("/"), r.average, r.total, r.own.total].join(":")).join() === "10::-20/-80/0:-33.33:-100:-80,11:10:-20/0/0:-6.67:-20:-20" && d.expenses.total.total === -100 && d.income.rows.length === 0' entries summary -a 204 -f 2026-03-01 -t 2026-05-31 --by category-month --json
+step "cli entries summary --by category-month --regime accrual (mock)" expect_json 'd.regime === "accrual" && Object.values(d.expenses.total.months).join() === "-100,0,0"' entries summary -a 204 -f 2026-03-01 -t 2026-05-31 --by category-month --regime accrual --json
+step "cli entries summary --by category-month cartão em caixa (mock)" expect_json 'Object.values(d.expenses.total.months).join() === "0,-65,-345"' entries summary -a 206,207 -f 2026-01-01 -t 2026-03-31 --by category-month --json
+step "cli entries summary --by category-month cartão em competência (mock)" expect_json 'Object.values(d.expenses.total.months).join() === "-20,-90,-300"' entries summary -a 206,207 -f 2026-01-01 -t 2026-03-31 --by category-month --regime accrual --json
+step "cli entries summary --by category-month --csv (mock)" expect_ok '^expense,11,Alimentação/Mercado,10,Alimentação,-20,0,-10,-20,-20,0,-10,-20' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --by category-month --csv
+step "cli entries summary --by category-month tabela pt-BR (mock)" expect_ok_ptbr 'Média = Total ÷ 2 meses' entries summary -a 204 -f 2026-03-01 -t 2026-04-30 --by category-month
+step "cli entries summary --by category-month --include-transfers (mock)" expect_fail 'does not apply to --by category-month' entries summary --by category-month --include-transfers
 # #407: the mock's session has the accrual view on, so the budget sends regime co on both of its reads.
 budget_accrual() {
   local log="$MDCLI_MOCK_LOG" before=0

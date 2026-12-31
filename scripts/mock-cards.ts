@@ -121,6 +121,14 @@ export function invoiceEntry(id: number): Entry | undefined {
   return undefined;
 }
 
+/** Every seeded purchase, dated by the due date of its invoice. */
+export function seededPurchases(): Entry[] {
+  return SEEDED_INVOICES.flatMap(([cardId, due]) => invoiceOf(cardId, due).lancamentos).flatMap(({ id, tipo }) => {
+    const purchase = tipo === 'p' || typeof id !== 'number' ? undefined : invoiceEntry(id);
+    return purchase ? [purchase] : [];
+  });
+}
+
 /** The card requests of a mock server, or null for any other request. */
 export function cardsRoute(
   req: Request,

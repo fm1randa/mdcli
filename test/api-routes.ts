@@ -10,6 +10,7 @@ import type {
   CashFlowBalanceRow,
   CashFlowMovementRow,
   CategoriesResponse,
+  CategoryEvolutionSumRow,
   CloseInvoiceResponse,
   Category,
   ConnectionsResponse,
@@ -70,7 +71,7 @@ export interface ApiResponses {
   [route: `GET /v1/integracao/account/${number}/transactions`]: BankStatementResponse;
   [route: `PUT /v1/integracao/connection/update/${number}`]: SyncRequestResponse | null;
   'POST /v1/integracao/transactions/markImported': unknown;
-  'GET /v2/lancamentos': EntriesPage | AccountBalancesResponse;
+  'GET /v2/lancamentos': EntriesPage | AccountBalancesResponse | { sum: CategoryEvolutionSumRow[] };
   'GET /v2/lancamentos/relatorios/fluxo_caixa': { sum: CashFlowBalanceRow[] | CashFlowMovementRow[] };
   'GET /v2/lancamentos/metasorcamento': BudgetGoalRow[];
   /** The web save. The CLI does not read the success body. */

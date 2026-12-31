@@ -115,13 +115,7 @@ function totalsOf(rows: readonly CashFlowMovementRow[]): CashFlowTotals {
     if (isOutflow(tipo)) expenses += projetado;
     else income += projetado;
   }
-  return { income: cents(income), expenses: cents(expenses), net: cents(net) };
-}
-
-/** Whole cents, where a rest such as -2.7e-17 is 0 and not the -0 that prints as "-R$ 0,00". */
-function cents(value: number): number {
-  const rounded = roundToCents(value);
-  return rounded === 0 ? 0 : rounded;
+  return { income: roundToCents(income), expenses: roundToCents(expenses), net: roundToCents(net) };
 }
 
 export async function loadCashFlow(query: CashFlowQuery): Promise<CashFlowReport> {
@@ -155,11 +149,11 @@ export async function loadCashFlow(query: CashFlowQuery): Promise<CashFlowReport
 
   const counted = movements.filter(isShown);
   const byKey = Map.groupBy(counted, (row) => movementKey(row.data, by));
-  const openingBalance = cents(opening.filter(isShown).reduce((sum, row) => sum + row.projetado, 0));
+  const openingBalance = roundToCents(opening.filter(isShown).reduce((sum, row) => sum + row.projetado, 0));
   let balance = openingBalance;
   const rows = periodKeys(query).map((key): CashFlowRow => {
     const totals = totalsOf(byKey.get(key) ?? []);
-    balance = cents(balance + totals.net);
+    balance = roundToCents(balance + totals.net);
     return { key, ...totals, balance };
   });
   return { ...query, openingBalance, rows, total: totalsOf(counted), closingBalance: balance };

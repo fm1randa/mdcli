@@ -27,9 +27,9 @@ interface CategoryRow extends SummaryRow {
  * Groups entries and totals them. Values are signed (expenses negative), so
  * income sums the positive values and expenses the negative ones.
  */
-export function summarize(
-  entries: NormalizedEntry[],
-  groupOf: (entry: NormalizedEntry) => SummaryGroup
+export function summarize<E extends Pick<NormalizedEntry, 'value'>>(
+  entries: readonly E[],
+  groupOf: (entry: E) => SummaryGroup
 ): SummaryRow[] {
   const groups = new Map<string, SummaryRow>();
 

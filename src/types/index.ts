@@ -3,6 +3,7 @@ export type * from './budget.js';
 export type * from './api.js';
 export type * from './card.js';
 export type * from './cash-flow.js';
+export type * from './category-evolution.js';
 export type * from './category.js';
 export type * from './config.js';
 export type * from './entry.js';

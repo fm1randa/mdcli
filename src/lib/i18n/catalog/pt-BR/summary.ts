@@ -5,6 +5,7 @@ const grouping = summaryGroupingMessages(
     { column: 'Categoria', header: 'categoria' },
     { column: 'Mês', header: 'mês' },
     { column: 'Conta', header: 'conta' },
+    { column: 'Categoria', header: 'categoria e mês' },
   ),
   (noun, from, to) => `Resumo por ${noun} | ${from} a ${to}`,
 );
@@ -12,10 +13,28 @@ const grouping = summaryGroupingMessages(
 /** Entries summary and filter, in Brazilian Portuguese. */
 export const ptBREntriesSummary = {
   entriesSummaryDescription: () =>
-    'Total de receitas e despesas agrupado por categoria (a categoria pai soma as subcategorias), mês ou conta',
+    'Total de receitas e despesas agrupado por categoria (a categoria pai soma as subcategorias), mês ou conta, ou a evolução das categorias mês a mês',
   entriesSummaryByOption: () =>
-    'Agrupar por: category, month ou account. Em category, o total da categoria pai inclui as subcategorias, ' +
-    'listadas abaixo dela; --json (own) e --csv (own_*) trazem à parte o valor próprio, sem as subcategorias',
+    'Agrupar por: category, month, account ou category-month. Em category, o total da categoria pai inclui as subcategorias, ' +
+    'listadas abaixo dela; --json (own) e --csv (own_*) trazem à parte o valor próprio, sem as subcategorias. ' +
+    'category-month é a Evolução por Categoria da web: veja abaixo',
+  entriesSummaryHelp: () =>
+    [
+      '--by category-month (Evolução por Categoria da web):',
+      '  - uma linha por categoria e uma coluna por mês, depois Média e Total; receitas e despesas em blocos separados;',
+      '  - sem --from, os 12 meses que terminam em --to ou no mês atual;',
+      '  - Média = Total dividido por todos os meses do período. Um mês sem lançamento conta como zero, e o mês atual',
+      '    e os futuros contam como meses inteiros, com o que já está lançado, pendentes e agendados incluídos;',
+      '  - sem --account, entram todas as contas, como na web; sem --regime, visão de caixa;',
+      '  - transferências, pagamentos de cartão e projeções de fatura nunca entram (--no-invoices não muda nada);',
+      '  - não aceita --keywords, --value nem --include-transfers, que o relatório da web não tem.',
+    ].join('\n'),
+  entriesEvolutionNote: (months: number) =>
+    `Média = Total ÷ ${months} ${months === 1 ? 'mês' : 'meses'} do período, incluindo meses sem lançamento, o atual e os futuros. ` +
+    'O total de uma categoria pai inclui as subcategorias.',
+  errorEvolutionFilter: (flag: string) =>
+    `${flag} não vale com --by category-month: a Evolução por Categoria da web só soma receitas e despesas e não tem esse filtro.`,
+  labelAverage: () => 'Média',
   entriesSummaryIncludeTransfersOption: () =>
     'Contar as transferências entre contas (deixadas de fora por padrão)',
   entriesSummaryRegimeOption: () =>

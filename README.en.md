@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ e17b595 (base: e17b5958556980f4c031d8e11bd8aef1ac7bc520; readme-blob: 4dc237a7e9a7ea03f261ebdc9e4af3a09443cdbf); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 2157b7e (base: 2157b7e35b89d0802e8c8cd540aa6f67f1223281; readme-blob: 88978ac52e76e750fa95420eb87d359e4b9a8c7a); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -340,6 +340,16 @@ mdcli entries summary --account principal,conta --exclude-category "Pagamento de
 # Cash or accrual view, as in the web reports; accrual needs the competence
 # view on for the account, and with --by month it groups by the competence date
 mdcli entries summary --account principal --by month --regime accrual
+
+# Evolução por Categoria, as in the web's report: one row per category (subcategories added to
+# the parent), one column per month, Average and Total, with income and expenses in separate blocks.
+# Without --from/--to, the last 12 months with the current one. Average = Total divided by every month
+# of the period: a month without entries counts as zero, and the current and future ones count whole,
+# with pending and scheduled entries. Without --account, every account counts, inactive ones included;
+# without --regime, the cash view. In --json, key and parent are the category's and the parent's IDs and
+# own is its own value; in --csv, the columns category_id, parent_id and own_*
+mdcli entries summary --by category-month
+mdcli entries summary --by category-month --from 2026-01-01 --to 2026-12-31 --regime accrual --csv > evolucao.csv
 
 # Create an entry. The type (-T, expense by default) and the category have to
 # match: the web app only lists categories of the entry's type, so a category
@@ -844,6 +854,7 @@ The tests in `test/` run the real CLI as a subprocess against a local mock of th
 | CSV export | Done |
 | All pages (no 200-entry cap) | Done |
 | Summary by category/month/account | Done |
+| Categories month by month, with Average and Total (`--by category-month`) | Done |
 | Exclude categories (`--exclude-category`) | Done |
 | Alias support (account/category/tag) | Done |
 | Filter by repetition (`--repetition single,installment,fixed`) | Done |

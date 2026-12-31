@@ -8,6 +8,7 @@ import { accountCurrencies, loadCurrencySymbol, loadCurrencySymbols } from '../.
 import { fetchListEntries, type FailedInvoice } from './card-entries.js';
 import { toCsv } from '../../lib/csv.js';
 import { rollUpCategories, summarize, totalRow } from '../../lib/summary.js';
+import { evolutionSummary } from './category-evolution.js';
 import { type FilterOptions, resolveEntryFilters, resolveExcludedCategories } from './filters.js';
 import { formatStatus, formatType } from './format.js';
 import { formatCurrency, formatMagnitude } from '../../utils/currency.js';
@@ -160,6 +161,7 @@ export async function summaryAction(options: SummaryOptions): Promise<void> {
   if (by === undefined) {
     exitWithError(t('errorInvalidBy', options.by ?? ''));
   }
+  if (by === 'category-month') return evolutionSummary(options);
 
   const regime = options.regime === undefined ? undefined : await parseRegimeOption(options.regime);
   const { params, accounts, entries: filtered, excludedByCategory } = await loadEntries(options, regime && regimeCode(regime));
