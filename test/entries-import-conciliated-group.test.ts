@@ -127,6 +127,13 @@ describe('entries import list: a transaction a reconciled group records', () => 
     expect(row.conciliatedGroup).toBeUndefined();
   });
 
+  test('a group without a value does not record a transaction of value zero', async () => {
+    mockStatement(api, [bank(TX1, { valor: 0 })]);
+    api.on('GET /v2/lancamentos', offContract({ list: [{ ...group(), valor: null }], meta: { total: 1, page: 1, pageSize: 500 } }));
+
+    expect(await rows()).toEqual([expect.objectContaining(NEW)]);
+  });
+
   test('one group records one transaction: an identical one is still new', async () => {
     mockStatement(api, [bank(TX1), bank(TX2)]);
 
