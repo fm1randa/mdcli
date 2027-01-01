@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHome, MANUAL_AUTH, mutations, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
+import { createHome, MANUAL_AUTH, mutations, offContract, runCli, startMockApi, type MockApi, type TestHome } from './helpers.js';
 import { ACCOUNTS_RESPONSE, CATEGORIES_RESPONSE } from './fixtures.js';
 import { mockStatement, SINCE } from './import-harness.js';
 
@@ -74,6 +74,20 @@ describe('entries import run: linking a card item of another value', () => {
       sobrescrever: false,
       lancamentos: [{ data: '2026-10-07', valor: -10.5, descricao: 'Assinatura Ficticia', ids: [801] }],
     });
+  });
+
+  test('a bank row without a value changes nothing, as the request sends none', async () => {
+    api.on('GET /v1/integracao/account/302/transactions', offContract({
+      inicio: '2026-10-01',
+      fim: '2026-10-10',
+      saldo: 0,
+      lancamentos: [{ integrationId: TX, descricao: 'Assinatura Ficticia', data: '2026-10-07', moeda: 1 }],
+    }));
+
+    const result = await link(801, ['--dry-run', '--json', '--no-overwrite']);
+
+    expect(JSON.parse(result.stdout).conciliated).toMatchObject([{ before: { value: -10 }, after: { value: -10 } }]);
+    expect(result.stderr).toBe('');
   });
 
   test('an item of the same value gives no warning', async () => {

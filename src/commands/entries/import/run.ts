@@ -240,7 +240,8 @@ function listCommand(options: ImportRunOptions): string {
 /** A duplicate the listing would skip opens as import (or without a category) instead. A linked one stays linked, and one a group records stays skipped. */
 function includeDuplicates(document: ImportDocument): void {
   for (const row of document.transactions) {
-    if (row.duplicateOf === null || row.action !== 'skip' || row.conciliatedGroup !== undefined) continue;
+    if (row.duplicateOf === null || row.action !== 'skip') continue;
+    if (row.conciliatedGroup !== undefined) continue;
     row.action = 'import';
   }
 }

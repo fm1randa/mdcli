@@ -89,17 +89,23 @@ export function readExisting(rows: readonly unknown[], source: 'entry' | 'invoic
 
 /** The reconciled groups among the rows `readExisting` leaves out for having no Entry id. */
 export function readReconciledGroups(rows: readonly unknown[], source: 'entry' | 'invoice'): ReconciledGroup[] {
-  return rows.flatMap((row) => {
+  const groups: ReconciledGroup[] = [];
+  for (const row of rows) {
     const record = asRecord(row);
-    const groupId = textOrNull(record?.id);
-    const value = numberOrNull(record?.valor);
-    if (record === null || groupId === null || !GROUP_ID.test(groupId) || record.status !== 'conciliado' || value === null) return [];
+    if (record === null) continue;
+    const groupId = groupIdOrNull(record.id);
+    const value = numberOrNull(record.valor);
     const date = rowDate(record, source);
-    if (date === null) return [];
+    if (groupId === null || record.status !== 'conciliado' || value === null || date === null) continue;
     // The value is a sum the server made, so its float rest would miss the bank value.
     const candidate = { date, value: roundToCents(value) };
-    return [{ groupId, candidate, reconciled: true, ndocumento: nonEmptyTextOrNull(record.ndocumento), integrationId: null }];
-  });
+    groups.push({ groupId, candidate, reconciled: true, ndocumento: nonEmptyTextOrNull(record.ndocumento), integrationId: null });
+  }
+  return groups;
+}
+
+function groupIdOrNull(value: unknown): string | null {
+  return typeof value === 'string' && GROUP_ID.test(value) ? value : null;
 }
 
 /**

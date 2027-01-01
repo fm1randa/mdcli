@@ -200,8 +200,8 @@ async function fillCandidates(
   }));
   const linked = automaticLinks(banked.map(({ bank }) => bank), existing, groups, preferences.autoLink.value);
   banked.forEach(({ bankTransaction, bank }, index) => {
-    const link = linked[index] ?? null;
-    const id = link === null || 'groupId' in link ? null : link.candidate.id;
+    const link = linked[index];
+    const id = link == null || 'groupId' in link ? null : link.candidate.id;
     const matched = candidatesFor(bank, existing, card);
     bankTransaction.candidates = matched
       .filter((item) => !item.reconciled || item.candidate.id === id)
@@ -210,7 +210,7 @@ async function fillCandidates(
     bankTransaction.entry = id;
     bankTransaction.alreadyConciliated = link?.reconciled === true;
     if (id !== null) bankTransaction.action = 'conciliate';
-    if (link !== null && 'groupId' in link) {
+    if (link != null && 'groupId' in link) {
       bankTransaction.conciliatedGroup = link.groupId;
       bankTransaction.action = 'skip';
     }
