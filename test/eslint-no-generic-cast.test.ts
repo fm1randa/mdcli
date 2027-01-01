@@ -100,6 +100,35 @@ describe('local/no-generic-cast', () => {
     expect((await messages(code[0] ?? '', 'test/helpers.ts'))[0]?.message).toContain('Do not cast to `never`');
   });
 
+  // JAR-068: the type parameter comes from where the function is written, with none of its own.
+  test('fails a cast to never in a function its context types as generic', async () => {
+    const code = [
+      'type Load = <T>(v: unknown) => T;',
+      'declare function register(load: Load): void;',
+      'export const typed: <T>(v: unknown) => T = (v) => v as never;',
+      'export const annotated: Load = (v: unknown) => v as never;',
+      'export const expression: Load = function (v) { return v as never; };',
+      'export const method: { load: Load } = { load(v) { return v as never; } };',
+      'export const property: { load: Load } = { load: (v: unknown) => <never>v };',
+      'register((v) => v as never);',
+      'export class Reader { load: Load = (v) => v as never; }',
+      'export const checked = ((v: unknown) => v as never) satisfies Load;',
+      'export const inner: Load = (v) => [1].map(() => v as never)[0] as never;',
+      'export const annotatedMethod: { load: Load } = { load(v: unknown) { return v as never; } };',
+      'export const optional: { load?: Load; read?: Load } = { load: (v) => v as never, read(v: unknown) { return v as never; } };',
+    ];
+    for (const area of AREAS) expect(await lines(code, area)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12, 13, 13]);
+  });
+
+  test('passes a cast to never in a function its context types with no type parameter', async () => {
+    expect(await lines([
+      'type Load<T> = (v: unknown) => T;',
+      'export const concrete: Load<string> = (v) => v as never;',
+      'export const method: { load: Load<string> } = { load(v) { return v as never; } };',
+      'export const beside: [<T>(v: T) => T, Load<string>] = [(v) => v, (v) => v as never];',
+    ])).toEqual([]);
+  });
+
   test('passes a cast to never where no type parameter is in reach', async () => {
     expect(await lines([
       'export const concrete = (v: unknown): string => v as never;',

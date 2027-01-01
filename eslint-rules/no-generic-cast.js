@@ -11,6 +11,10 @@
 // overload with its implementation only loosely, so one that returns `unknown`
 // fits an overload that promises T: such an overload is refused whatever its
 // parameters are, since nothing checks that the T it returns came from them.
+//
+// A function may also take its type parameters from where it is written, with
+// none of its own (`const load: <T>(v: unknown) => T = (v) => v as never`), so
+// the cast to `never` asks the contextual type too (JAR-068).
 
 import ts from "typescript";
 
@@ -24,6 +28,8 @@ const OWNERS = new Set([
   "TSDeclareFunction",
   "TSEmptyBodyFunctionExpression",
 ]);
+
+const FUNCTION_VALUES = new Set(["ArrowFunctionExpression", "FunctionExpression"]);
 
 export default {
   meta: {
@@ -78,7 +84,22 @@ export default {
       return (services.getTypeAtLocation(type).flags & ts.TypeFlags.Never) !== 0;
     }
 
-    const inGeneric = (node) => sourceCode.getAncestors(node).some((outer) => OWNERS.has(outer.type) && outer.typeParameters);
+    /** Whether the place a function is written in types it as generic: `const load: <T>(v: unknown) => T = (v) => ...`. */
+    function genericByContext(node) {
+      const services = sourceCode.parserServices;
+      if (!FUNCTION_VALUES.has(node.type)) return false;
+      const checker = services.program.getTypeChecker();
+      const written = services.esTreeNodeToTSNodeMap.get(node);
+      // A method of an object literal is no expression: the property it fills types it.
+      const filled = ts.isMethodDeclaration(written)
+        ? checker.getContextualType(written.parent)?.getProperty(written.name.getText())
+        : undefined;
+      const type = filled ? checker.getTypeOfSymbolAtLocation(filled, written) : checker.getContextualType(written);
+      return (type ? checker.getNonNullableType(type).getCallSignatures() : []).some((signature) => signature.typeParameters);
+    }
+
+    const inGeneric = (node) =>
+      sourceCode.getAncestors(node).some((outer) => OWNERS.has(outer.type) && (outer.typeParameters || genericByContext(outer)));
 
     function checkCast(node) {
       const name = callerChosen(node.typeAnnotation, new Set());

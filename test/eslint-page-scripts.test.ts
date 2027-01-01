@@ -111,8 +111,8 @@ describe('local/no-raw-page-code', () => {
       "let later = '';",
       'later = `(${read.toString()})()`;',
       "const token = 'a';",
-      "let self = 'a';",
-      'self = `${self}b`;',
+      "const self = `${token}b`;",
+      '',
       'page.evaluate(`(${read.toString()})()`);',
       'page.evaluate(`(${hasLoginConfig.toString()})()`);',
       'page.evaluate(`(${read})()`);',
@@ -132,6 +132,86 @@ describe('local/no-raw-page-code', () => {
       'page.evaluate(`${token}${read.toString()}`);',
     ].join('\n');
     expect(await hits(code, SESSION, RULE)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 29]);
+  });
+
+  // JAR-066: the text of a function came in through a name whose value the rule could not read.
+  test('fails a script that reads a name other than a const of the file', async () => {
+    const code = [
+      "import { SCRIPT } from './scripts.js';",
+      'declare const page: { evaluate(code: unknown): void; url(): string };',
+      'declare function script(...parts: unknown[]): string;',
+      'declare const ambient: string;',
+      "let later = '1';",
+      'export function direct(code: string): void { page.evaluate(code); }',
+      'export function template(code: string): void { page.evaluate(`(${code})()`); }',
+      'export function member(options: { code: string }): void { page.evaluate(options.code); }',
+      'export function bound(options: { code: string }): void { const { code } = options; page.evaluate(code); }',
+      'export function argument(code: string): void { page.evaluate(script(code)); }',
+      'export function created(code: string): void { page.evaluate(script(new String(code))); }',
+      "export function list(codes: string[]): void { page.evaluate(codes.join('')); }",
+      'export function each(codes: string[]): void { for (const code of codes) page.evaluate(code); }',
+      'export function callback(make: () => number): void { page.evaluate(script(make)); }',
+      'export function union(code: string | (() => number)): void { page.evaluate(script(code)); }',
+      'export class Reader { code = "1"; read(): void { page.evaluate(this.code); } }',
+      "export function fallback(code: string): void { const { kept = code } = { kept: '1' }; page.evaluate(kept); }",
+      'page.evaluate(SCRIPT);',
+      'page.evaluate(ambient);',
+      'page.evaluate(later);',
+      "later = '2';",
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  });
+
+  test('passes a script built from literals and consts, and the objects its calls work with', async () => {
+    const code = [
+      "import Solver from '2captcha';",
+      'interface Site { url(): string; frame: { url(): string } }',
+      'declare const page: { evaluate(code: unknown): void };',
+      'declare function script(...parts: unknown[]): string;',
+      'declare function read(site: Site): string;',
+      "const KEY = 'a';",
+      "const { nested } = { nested: 'b' };",
+      'page.evaluate(KEY);',
+      'page.evaluate(`${KEY}${nested}`);',
+      "page.evaluate(script({ key: KEY, 'other': 1 }));",
+      'export function outer(site: Site): void {',
+      '  const url = site.url();',
+      '  const solver = new Solver.Solver(url);',
+      '  page.evaluate(script(url, read(site), site.frame.url(), solver));',
+      '}',
+      'export class Owner { url(): string { return KEY; } run(): void { page.evaluate(script(this.url())); } }',
+      'const first: string = second;',
+      'const second: string = first;',
+      'page.evaluate(first);',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([]);
+  });
+
+  // JAR-067: three more Playwright methods run code inside the page.
+  test('fails page code given to $eval, $$eval and addScriptTag, and passes the accepted forms', async () => {
+    const code = [
+      "import { hasLoginConfig } from './page-scripts.js';",
+      'declare const page: Record<"$eval" | "$$eval" | "addScriptTag", (...args: unknown[]) => void>;',
+      'declare const args: unknown[];',
+      'const read = (): number => 1;',
+      "page.$eval('a', () => 1);",
+      "page.$$eval('a', read);",
+      'page.$eval(...args);',
+      "page.$eval('a', ...args);",
+      'page.addScriptTag({ content: read.toString() });',
+      "page.addScriptTag({ url: 'https://example.com/a.js' });",
+      "page.addScriptTag({ content: '1', path: 'a.js' });",
+      'page.addScriptTag({ ...args });',
+      'const run = page.$eval;',
+      'const { addScriptTag, $$eval } = page;',
+      "page.$eval('a', hasLoginConfig, ...args);",
+      "page.$$eval('a', 'document.title');",
+      "page.addScriptTag({ content: '1 + 1' });",
+      "page.$eval('a');",
+      'page.addScriptTag();',
+      'export const kept = [run, addScriptTag, $$eval];',
+    ].join('\n');
+    expect(await hits(code, SESSION, RULE)).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14]);
   });
 
   test('refuses in the page file what the page cannot reach, and accepts types and declared globals', async () => {

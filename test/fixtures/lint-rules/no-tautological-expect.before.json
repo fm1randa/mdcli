@@ -5,5 +5,9 @@
   "note": "Issue #186: #152 wrote expect(true).toBe(true) to 'prove' the fix. The squash merge removed that line from main's history, so this regression test keeps the exact line that motivated the rule. Anchored to the commit that added the rule and the test: the original branch commit was deleted with its branch, so CI could not resolve it.",
   "code": "expect(true).toBe(true);",
   "variant": "expect(readFileSync('src/program.ts', 'utf8')).toContain('preprocessShortOptions');",
-  "namesake": "The rule accepts nothing by name: a homonym of expect or readFileSync is reported too, so it earns no exemption."
+  "namesake": {
+    "name": "expect",
+    "owned": "import { expect } from 'bun:test';\nexpect(true).toBe(true);",
+    "foreign": "import { expect } from './helpers.js';\nexpect(true).toBe(true);"
+  }
 }

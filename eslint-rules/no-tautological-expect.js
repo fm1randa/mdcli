@@ -2,8 +2,18 @@
 // repeated in this repo: a literal compared to itself (#152 wrote
 // `expect(true).toBe(true)`) and an assertion over the text of a src/ or bin/
 // file (#152 also asserted that "preprocessShortOptions" appeared in
-// bin/cli.ts). Assert observable behavior through the CLI instead.
+// bin/cli.ts). Assert observable behavior through the CLI instead. The calls are
+// found by what they reach, so an alias of expect or readFileSync is one too, and
+// a function of the file that borrows the name is not (JAR-069).
+import { originOf, variableOf } from "./binding.js";
+import { memberName } from "./static-member.js";
+
 const SAME_VALUE_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
+// What originOf() answers for each; a name nothing in the file declares is read as the real one.
+const EXPECT = /^(bun:test\.|globalThis\.)?expect$/;
+const READ_FILE = /^((node:)?fs(\/promises)?\.(default\.)?(promises\.)?)?readFile(Sync)?$/;
+const BUN_FILE = /^(globalThis\.Bun|Bun|bun|bun\.default)\.file$/;
+const JOIN = /^((node:)?path\.(default\.)?)?join$/;
 const SOURCE_PATH = /(^|\/)(src|bin)\//;
 
 /** The value of a primitive literal (or `undefined`), else null. */
@@ -26,57 +36,29 @@ function sameLiteral(left, right) {
   return a !== null && b !== null && Object.is(a.value, b.value);
 }
 
-/** True for a string literal (or a join() segment) that names a src/ or bin/ file. */
-function namesSourceFile(node) {
-  const text = staticText(node);
-  if (text !== null) return SOURCE_PATH.test(text);
-  if (node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "join") {
-    return node.arguments.some(namesSourceFile);
-  }
-  return false;
+/** The path a file read takes, for readFileSync(path), readFile(path) and Bun.file(path).text(), else undefined. */
+function readPath(context, node) {
+  if (node?.type !== "CallExpression") return undefined;
+  const { callee } = node;
+  if (READ_FILE.test(originOf(context, callee))) return node.arguments[0];
+  if (callee.type !== "MemberExpression" || memberName(callee) !== "text" || callee.object.type !== "CallExpression") return undefined;
+  return BUN_FILE.test(originOf(context, callee.object.callee)) ? callee.object.arguments[0] : undefined;
 }
 
-/** True for readFileSync(path), readFile(path) or Bun.file(path).text() on a src/ or bin/ file. */
-function readsSourceFile(node) {
-  if (node?.type === "AwaitExpression") return readsSourceFile(node.argument);
-  if (node?.type !== "CallExpression") return false;
-  const { callee } = node;
-  if (callee.type === "Identifier" && (callee.name === "readFileSync" || callee.name === "readFile")) {
-    return namesSourceFile(node.arguments[0]);
-  }
-  if (
-    callee.type === "MemberExpression" &&
-    !callee.computed &&
-    callee.property.name === "text" &&
-    callee.object.type === "CallExpression" &&
-    callee.object.callee.type === "MemberExpression" &&
-    !callee.object.callee.computed &&
-    callee.object.callee.object.type === "Identifier" &&
-    callee.object.callee.object.name === "Bun" &&
-    callee.object.callee.property.name === "file"
-  ) {
-    return namesSourceFile(callee.object.arguments[0]);
-  }
-  return false;
+/** True for a string literal (or a join() segment) that names a src/ or bin/ file. */
+function namesSourceFile(context, node) {
+  const text = staticText(node);
+  if (text !== null) return SOURCE_PATH.test(text);
+  return node?.type === "CallExpression" && JOIN.test(originOf(context, node.callee)) && node.arguments.some((part) => namesSourceFile(context, part));
 }
 
 /** The expect() call and matcher name behind expect(...).toBe(...) / expect(...).not.toBe(...). */
-function matcherCall(node) {
-  if (node.type !== "CallExpression" || node.callee.type !== "MemberExpression") return null;
-  const { callee } = node;
-  const matcher = callee.computed
-    ? callee.property.type === "Literal"
-      ? String(callee.property.value)
-      : null
-    : callee.property.name;
-  let object = callee.object;
-  if (object.type === "MemberExpression" && !object.computed && object.property.name === "not") {
-    object = object.object;
-  }
-  if (object.type === "CallExpression" && object.callee.type === "Identifier" && object.callee.name === "expect") {
-    return { matcher, expectCall: object };
-  }
-  return null;
+function matcherCall(context, node) {
+  if (node.callee.type !== "MemberExpression") return null;
+  let { object } = node.callee;
+  if (memberName(object) === "not") object = object.object;
+  if (object.type !== "CallExpression" || !EXPECT.test(originOf(context, object.callee))) return null;
+  return { matcher: memberName(node.callee), expectCall: object };
 }
 
 export default {
@@ -91,28 +73,29 @@ export default {
     schema: [],
   },
   create(context) {
-    const sourceVariables = new Set();
+    /** True for the text of a src/ or bin/ file, or an expression built from it, under any name it is bound to. */
+    function referencesSource(node, seen = new Set()) {
+      if (!node || seen.has(node)) return false;
+      seen.add(node);
+      const references = (inner) => referencesSource(inner, seen);
+      if (node.type === "Identifier") return holdsSource(variableOf(context, node)?.defs[0]?.node, seen);
+      if (node.type === "AwaitExpression") return references(node.argument);
+      if (node.type === "TemplateLiteral") return node.expressions.some(references);
+      if (node.type === "MemberExpression") return references(node.object);
+      if (node.type !== "CallExpression") return false;
+      return namesSourceFile(context, readPath(context, node)) || references(node.callee) || node.arguments.some(references);
+    }
 
-    function referencesSource(node) {
-      if (!node) return false;
-      if (node.type === "Identifier") return sourceVariables.has(node.name);
-      if (node.type === "AwaitExpression") return referencesSource(node.argument);
-      if (node.type === "TemplateLiteral") return node.expressions.some(referencesSource);
-      if (node.type === "MemberExpression") return referencesSource(node.object);
-      if (node.type === "CallExpression") {
-        return referencesSource(node.callee) || node.arguments.some(referencesSource);
-      }
-      return false;
+    /** True for a variable that holds the text itself, or an alias of one that does; what a call makes of it is not the text. */
+    function holdsSource(declarator, seen) {
+      if (declarator?.type !== "VariableDeclarator" || declarator.id.type !== "Identifier") return false;
+      const value = declarator.init?.type === "AwaitExpression" ? declarator.init.argument : declarator.init;
+      return value?.type === "Identifier" ? referencesSource(value, seen) : namesSourceFile(context, readPath(context, value));
     }
 
     return {
-      VariableDeclarator(node) {
-        if (node.id.type === "Identifier" && readsSourceFile(node.init)) {
-          sourceVariables.add(node.id.name);
-        }
-      },
       CallExpression(node) {
-        const info = matcherCall(node);
+        const info = matcherCall(context, node);
         if (!info) return;
         const [actual] = info.expectCall.arguments;
         const [expected] = node.arguments;
@@ -120,7 +103,7 @@ export default {
           context.report({ node, messageId: "sameLiteral" });
           return;
         }
-        if (readsSourceFile(actual) || referencesSource(actual)) {
+        if (referencesSource(actual)) {
           context.report({ node, messageId: "sourceText" });
         }
       },

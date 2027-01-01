@@ -74,6 +74,30 @@ describe('local/no-raw-dash', () => {
     expect(await localRules("import chalk from 'chalk';\nexport const s = chalk.gray('Inactive');", OTHER_SRC)).toEqual([]);
     expect(await localRules("import chalk from 'chalk';\nexport const s = chalk.red('-');", OTHER_SRC)).toEqual([]);
   });
+
+  // JAR-069: the rule read the name, so an alias passed and a homonym was reported.
+  test('fires on chalk.gray under any alias, and not on another chalk', async () => {
+    const aliases = [
+      "import c from 'chalk';\nexport const s = c.gray('-');",
+      "import { default as c } from 'chalk';\nexport const s = c.gray('-');",
+      "import * as c from 'chalk';\nexport const s = c.default.gray('-');",
+      "import chalk from 'chalk';\nexport const s = chalk['gray']('-');",
+      "import chalk from 'chalk';\nconst { gray } = chalk;\nexport const s = gray('-');",
+      "import chalk from 'chalk';\nconst { gray: dim = chalk.red } = chalk;\nexport const s = dim('-');",
+      "import chalk from 'chalk';\nconst { c: { gray } } = { c: chalk };\nexport const s = [gray('-'), chalk.gray('-')];",
+      "import chalk from 'chalk';\nconst c = chalk;\nconst dash = c.gray!;\nexport const s = dash('-');",
+    ];
+    for (const code of aliases) expect({ code, hits: await localRules(code, OTHER_SRC) }).toEqual({ code, hits: ['local/no-raw-dash'] });
+    const others = [
+      "const chalk = { gray: (text: string) => text };\nexport const s = chalk.gray('-');",
+      "import { chalk } from './paint.js';\nexport const s = chalk.gray('-');",
+      "export const s = (chalk: { gray(text: string): string }) => chalk.gray('-');",
+      "import chalk from 'chalk';\nconst { gray: { bold }, ...rest } = chalk;\nexport const s = [bold('-'), rest.red('-')];",
+      "import chalk from 'chalk';\nexport const s = (key: 'red') => chalk[key]('-');",
+      "const a: (text: string) => string = b;\nconst b: (text: string) => string = a;\nexport const s = a('-');",
+    ];
+    for (const code of others) expect({ code, hits: await localRules(code, OTHER_SRC) }).toEqual({ code, hits: [] });
+  });
 });
 
 describe('local/no-loose-number', () => {
