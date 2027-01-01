@@ -31,7 +31,11 @@ export const enImport: typeof SectionType = {
     'By hand, --plan ("entries") and --edit (conciliate <prefix> <id>,<id>) link several entries of the\n' +
     'search window to one bank transaction when their values add up to the bank value (the web\'s agrupar).\n' +
     'After that the reconciled group, of the same date and value, records the bank transaction: it shows as already\n' +
-    'reconciled, with the action skip, and the group cannot be linked again.\n' +
+    'reconciled, with the action skip, and the group cannot be linked again. If the match is wrong, use --auto-link never\n' +
+    'together with --ids for that transaction only: the rest of the batch, in another run, keeps the automatic linking. Do\n' +
+    'not keep never as a fixed preference: what is already recorded shows as new again.\n' +
+    'An unreconciled group of the same date and value only gives a warning (unreconciledGroups in --json): the transaction\n' +
+    'stays new, and importing it may duplicate what the group records.\n' +
     'The linked entry takes the bank value, with or without --overwrite. Only on a card can the values differ; the run\n' +
     'warns when the value changes.\n' +
     '\nAI suggestions come from the server and may differ between runs; pin the category with\n' +

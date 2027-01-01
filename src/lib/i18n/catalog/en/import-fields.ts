@@ -33,8 +33,10 @@ export const enImportFields: typeof ptBRImportFields = {
     `the entries add up to ${sum} and the bank value is ${bank}: the web app groups only when they add up to the bank value.`,
   errorEntryLinkedTwice: (id: number, prefix: string) => `entry ${id} is already linked to ${prefix}.`,
   errorGroupAlreadyRecords: (groupId: string) =>
-    `group ${groupId} already records it (reconciled, same date and value). Skip it, or run with --auto-link never if the match is wrong.`,
+    `group ${groupId} already records it (reconciled, same date and value). Skip it or, if the match is wrong, import only it with --ids and --auto-link never.`,
   importEditConciliatedGroup: (prefix: string, groupId: string) => `# ${prefix}: already reconciled in group ${groupId}`,
+  importUnreconciledGroup: (prefix: string, groupIds: string) =>
+    `${prefix}: unreconciled group with the same date and value (${groupIds}). Importing the transaction may duplicate what it already records; check the web app first.`,
   importValueChanges: (prefix: string, entryIds: string, before: MoneyText, after: MoneyText) =>
     `${prefix}: the value of entry ${entryIds} changes from ${before} to ${after}, the bank value.`,
   errorPlanNotes: () => '"notes" must be text.',

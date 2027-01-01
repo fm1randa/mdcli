@@ -60,6 +60,7 @@ const DIAGNOSTIC_KEYS = new Set([
   'duplicateOf',
   'alreadyConciliated',
   'conciliatedGroup',
+  'unreconciledGroups',
   'candidates',
 ]);
 const ITEM_KEYS = new Set([...SELECTION_KEYS, ...DIAGNOSTIC_KEYS]);

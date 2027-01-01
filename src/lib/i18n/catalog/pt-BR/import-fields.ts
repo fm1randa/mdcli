@@ -32,8 +32,10 @@ export const ptBRImportFields = {
     `os lançamentos somam ${sum}, e o valor do banco é ${bank}: o app web só agrupa quando a soma é o valor do banco.`,
   errorEntryLinkedTwice: (id: number, prefix: string) => `o lançamento ${id} já está vinculado a ${prefix}.`,
   errorGroupAlreadyRecords: (groupId: string) =>
-    `o agrupado ${groupId} já a registra (conciliado, mesma data e valor). Pule-a (skip), ou rode com --auto-link never se a correspondência está errada.`,
+    `o agrupado ${groupId} já a registra (conciliado, mesma data e valor). Pule-a (skip) ou, se a correspondência está errada, importe só ela com --ids e --auto-link never.`,
   importEditConciliatedGroup: (prefix: string, groupId: string) => `# ${prefix}: já conciliado no agrupado ${groupId}`,
+  importUnreconciledGroup: (prefix: string, groupIds: string) =>
+    `${prefix}: agrupado não conciliado com a mesma data e valor (${groupIds}). Importar a transação pode duplicar o que ele já registra; confira no app web antes.`,
   importValueChanges: (prefix: string, entryIds: string, before: MoneyText, after: MoneyText) =>
     `${prefix}: o valor do lançamento ${entryIds} muda de ${before} para ${after}, o do banco.`,
   errorPlanNotes: () => '"notes" deve ser um texto.',

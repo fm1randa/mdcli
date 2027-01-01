@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 77574f3 (base: 77574f333e5bdcaf1439bb483538f143252b6261; readme-blob: 51c6d018f44d6a0beca66c595364955fbbfc1297); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ dcba4be (base: dcba4be930f2a7cc60fa7656e25aa100b8e671b6; readme-blob: c428ea4c7d5c1cb020071b5f38c092f1009ebfbd); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -482,7 +482,13 @@ mdcli entries import list --account principal --since 2026-10-01 --json
 # A transaction already reconciled with several entries shows as already reconciled,
 # with the action skip: Meu Dinheiro replaces the entries with one group of the same date
 # and value, with a text ID (e.g. 4242GL2026-10-08, "conciliatedGroup" in --json), which
-# cannot be linked again
+# cannot be linked again. If the match with the group is wrong, import only that transaction
+# with --ids and --auto-link never; the rest of the batch, in another run, keeps the
+# automatic linking. Do not keep never as a fixed preference: what is already recorded
+# shows as new again.
+# When an unreconciled group has the same date and value, list and run only warn on stderr
+# ("unreconciledGroups" in --json): the transaction stays new, and importing it may
+# duplicate what the group records
 mdcli entries import list --account principal --search-from 2026-10-01 --search-to 2026-10-20
 
 # Imports transactions chosen by prefix, all in one category; --reject marks

@@ -19,6 +19,8 @@ interface ImportedItem extends RunReference {
   transferAccountId: number | null;
   /** Set only when `--plan` or `--edit` writes the notes: the Entry's `observacoes`. */
   notes?: string;
+  /** The row's `unreconciledGroups`: the import may duplicate what they record. */
+  unreconciledGroups?: string[];
 }
 
 /** A linked Entry's side. With `sobrescrever` on (`applyOverwrite`), also the fields it replaces. */

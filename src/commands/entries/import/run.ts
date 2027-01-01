@@ -12,7 +12,7 @@ import { commitRun } from './commit.js';
 import { applyOverwrite, readOverwrite, resolveOverwrite } from './overwrite.js';
 import { editRun } from './edit.js';
 import { fillSuggestions, linkableOf, loadImport, statementRows, type ImportLoadOptions, type ImportSettingOptions, type LoadedImport } from './list.js';
-import { nothingNewMessage } from './list-output.js';
+import { nothingNewMessage, warnUnreconciledGroups } from './list-output.js';
 import { parseAutoLink, reportedSettings, type ImportPreferenceFlags } from './preferences.js';
 import type { ImportDocument } from './document.js';
 import { planRun, type ImportRequirements } from './plan.js';
@@ -79,6 +79,7 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
   const symbol = await loadAccountSymbol(document.account.id, account && [account]);
   if (!options.json) printRun(run, { ...context, symbol });
   warnValueChanges(run, symbol);
+  warnUnreconciledGroups(run.imported.map(({ prefix, unreconciledGroups }) => ({ id: prefix, unreconciledGroups })));
   if (!dryRun) {
     if (!options.yes && !options.json) {
       const confirmed = await promptConfirmation(t('confirmImport'));

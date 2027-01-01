@@ -31,7 +31,11 @@ export const ptBRImport = {
     'À mão, --plan ("entries") e --edit (conciliate <prefixo> <id>,<id>) vinculam vários lançamentos da\n' +
     'janela de busca a uma transação bancária quando a soma dos valores é o valor do banco (o agrupar do app web).\n' +
     'Depois disso a transação é registrada pelo agrupado conciliado, de mesma data e valor: ela aparece como já conciliada,\n' +
-    'com a ação skip, e o agrupado não pode ser vinculado de novo.\n' +
+    'com a ação skip, e o agrupado não pode ser vinculado de novo. Se a correspondência está errada, use --auto-link never\n' +
+    'junto com --ids só nessa transação: o resto do lote, em outra execução, mantém o vínculo automático. Não deixe never\n' +
+    'como preferência fixa: o que já foi registrado volta a aparecer como novo.\n' +
+    'Um agrupado não conciliado de mesma data e valor só gera um aviso (unreconciledGroups no --json): a transação continua\n' +
+    'nova, e importá-la pode duplicar o que ele registra.\n' +
     'O lançamento vinculado fica com o valor do banco, com ou sem --overwrite. Só num cartão os valores podem ser\n' +
     'diferentes; o run avisa quando o valor muda.\n' +
     '\nAs sugestões de IA vêm do servidor e podem variar entre execuções; fixe a categoria com\n' +
