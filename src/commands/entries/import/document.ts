@@ -122,6 +122,11 @@ export interface BankTransactionRow extends ImportSelectionItem {
   alreadyConciliated: boolean;
   /** The text id of the reconciled group that records the row, only when there is one. Nothing may link it again. */
   conciliatedGroup?: string;
+  /**
+   * The text ids of the groups that are not reconciled and have the row's date and value, only when there
+   * are any and nothing reconciled records the row. A warning: the action and what is written stay the same.
+   */
+  unreconciledGroups?: string[];
   candidates: ImportCandidate[];
 }
 

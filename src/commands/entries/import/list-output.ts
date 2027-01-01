@@ -1,3 +1,4 @@
+import chalk from 'chalk';
 import { t } from '../../../lib/i18n/index.js';
 import { formatCurrency } from '../../../utils/currency.js';
 import { logger } from '../../../utils/logger.js';
@@ -59,6 +60,14 @@ export function printStatement(document: ImportDocument, symbol: string): void {
   console.log(table.toString());
   if (document.ai === 'unavailable') {
     logger.warning(t('warningAiUnavailable'));
+  }
+}
+
+/** Each row an unreconciled group may already record, on stderr, so `--json` output on stdout stays clean. */
+export function warnUnreconciledGroups(rows: readonly { id: string | null; unreconciledGroups?: string[] }[]): void {
+  for (const { id, unreconciledGroups } of rows) {
+    if (unreconciledGroups === undefined) continue;
+    console.error(chalk.yellow('⚠'), t('importUnreconciledGroup', cell(id), unreconciledGroups.join(', ')));
   }
 }
 

@@ -36,13 +36,14 @@ export interface ExistingEntry {
 }
 
 /**
- * The reconciled Entry the server leaves in place of the Entries a Group linked (#554). Its id is text,
- * not an Entry id, so the CLI never offers or links it: it only tells that its Bank Transaction is recorded.
+ * The Entry the server leaves in place of the Entries a Group linked. Its id is text, not an Entry id, so
+ * the CLI never offers or links it: a reconciled one tells that its Bank Transaction is recorded (#554),
+ * and one that is not reconciled only warns (#557), though the web links it as any other Entry.
  */
-export interface ReconciledGroup {
+export interface GroupEntry {
   groupId: string;
   candidate: { date: string; value: number };
-  reconciled: true;
+  reconciled: boolean;
   ndocumento: string | null;
   /** The server sends none on a group. */
   integrationId: null;
@@ -87,19 +88,25 @@ export function readExisting(rows: readonly unknown[], source: 'entry' | 'invoic
   return existing.sort((a, b) => compareDates(a.candidate.date, b.candidate.date));
 }
 
-/** The reconciled groups among the rows `readExisting` leaves out for having no Entry id. */
-export function readReconciledGroups(rows: readonly unknown[], source: 'entry' | 'invoice'): ReconciledGroup[] {
-  const groups: ReconciledGroup[] = [];
+/** The groups among the rows `readExisting` leaves out for having no Entry id. */
+export function readGroups(rows: readonly unknown[], source: 'entry' | 'invoice'): GroupEntry[] {
+  const groups: GroupEntry[] = [];
   for (const row of rows) {
     const record = asRecord(row);
     if (record === null) continue;
     const groupId = groupIdOrNull(record.id);
     const value = numberOrNull(record.valor);
     const date = rowDate(record, source);
-    if (groupId === null || record.status !== 'conciliado' || value === null || date === null) continue;
+    if (groupId === null || value === null || date === null) continue;
     // The value is a sum the server made, so its float rest would miss the bank value.
     const candidate = { date, value: roundToCents(value) };
-    groups.push({ groupId, candidate, reconciled: true, ndocumento: nonEmptyTextOrNull(record.ndocumento), integrationId: null });
+    groups.push({
+      groupId,
+      candidate,
+      reconciled: record.status === 'conciliado',
+      ndocumento: nonEmptyTextOrNull(record.ndocumento),
+      integrationId: null,
+    });
   }
   return groups;
 }
@@ -127,16 +134,16 @@ export function candidatesFor(bank: BankSide, existing: readonly ExistingEntry[]
  * linked yet. A Reconciled Entry links only with shift 0; on another shift it is used up unlinked.
  * First, unlike the web, an Entry that carries a Bank Transaction's id links to it whatever its
  * date, and leaves the day matching (issue #281): it came from that Bank Transaction.
- * The groups match next, on the same day only, before the other Entries (the web takes them in API
+ * The groups, only the reconciled ones, match next, on the same day only, before the other Entries (the web takes them in API
  * order): an Entry still open must not take a Bank Transaction a group already records (#554).
  */
 export function automaticLinks(
   banks: readonly BankSide[],
   existing: readonly ExistingEntry[],
-  groups: readonly ReconciledGroup[],
+  groups: readonly GroupEntry[],
   mode: AutoLinkMode,
-): (ExistingEntry | ReconciledGroup | null)[] {
-  const linked: (ExistingEntry | ReconciledGroup | null)[] = banks.map(() => null);
+): (ExistingEntry | GroupEntry | null)[] {
+  const linked: (ExistingEntry | GroupEntry | null)[] = banks.map(() => null);
   if (mode === 'never') return linked;
   const byBankId = new Map<string, number>();
   banks.forEach((bank, index) => {
@@ -159,7 +166,7 @@ export function automaticLinks(
   });
 
   /** Links what matches and returns the items still left. */
-  const pass = <T extends ExistingEntry | ReconciledGroup>(items: readonly T[], shift: number, byDocument: boolean): T[] =>
+  const pass = <T extends ExistingEntry | GroupEntry>(items: readonly T[], shift: number, byDocument: boolean): T[] =>
     items.filter((item) => {
       const day = addInterval(item.candidate.date, shift, 'd');
       const key = byDocument ? `${day}_${item.candidate.value}_${item.ndocumento}` : `${day}_${item.candidate.value}`;

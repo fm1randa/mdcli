@@ -226,7 +226,7 @@ describe('entries import run: a transaction a reconciled group records', () => {
 
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain(
-        `aaaa1111: group ${GROUP} already records it (reconciled, same date and value). Skip it, or run with --auto-link never if the match is wrong.`,
+        `aaaa1111: group ${GROUP} already records it (reconciled, same date and value). Skip it or, if the match is wrong, import only it with --ids and --auto-link never.`,
       );
     }
     expect(mutations(api)).toEqual([]);

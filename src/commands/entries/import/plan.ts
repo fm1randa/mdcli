@@ -216,6 +216,7 @@ export function planImport(row: BankTransactionRow, choice: ImportChoice, run: R
     status: date <= choice.today ? 'reconciled' : 'scheduled',
     transferAccountId,
     ...(choice.notes === undefined ? {} : { notes: choice.notes }),
+    ...(row.unreconciledGroups === undefined ? {} : { unreconciledGroups: row.unreconciledGroups }),
   });
   return null;
 }

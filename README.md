@@ -478,7 +478,13 @@ mdcli entries import list --account principal --since 2026-10-01 --json
 # Uma transação já conciliada com vários lançamentos aparece como já conciliada, com
 # a ação skip: o Meu Dinheiro troca os lançamentos por um agrupado de mesma data e valor,
 # com ID em texto (ex.: 4242GL2026-10-08, "conciliatedGroup" no --json), que não pode
-# ser vinculado de novo
+# ser vinculado de novo. Se a correspondência com o agrupado está errada, importe só essa
+# transação com --ids e --auto-link never; o resto do lote, em outra execução, mantém o
+# vínculo automático. Não deixe never como preferência fixa: o que já foi registrado
+# volta a aparecer como novo.
+# Se existe um agrupado não conciliado de mesma data e valor, o list e o run só avisam no
+# stderr ("unreconciledGroups" no --json): a transação continua nova, e importá-la pode
+# duplicar o que o agrupado registra
 mdcli entries import list --account principal --search-from 2026-10-01 --search-to 2026-10-20
 
 # Importa transações escolhidas pelo prefixo, todas na mesma categoria;
