@@ -1,3 +1,4 @@
+import type { WithNulls } from './api.js';
 import type { RecordName } from './record-name.js';
 
 interface CategoryDfcDre {
@@ -34,7 +35,7 @@ interface CategoryPermissions {
     conta?: AccountCondition;
     contaOrigem?: AccountCondition;
     contaDestino?: AccountCondition;
-  };
+  } | null;
 }
 
 export interface Category {
@@ -64,7 +65,7 @@ export interface CreateCategoryPayload {
   pai: number | string;
 }
 
-export type UpdateCategoryPayload = Omit<Category, 'pai'> & Pick<CreateCategoryPayload, 'pai'>;
+export type UpdateCategoryPayload = Omit<WithNulls<Category>, 'pai'> & Pick<CreateCategoryPayload, 'pai'>;
 
 export interface NormalizedCategory {
   id: number;

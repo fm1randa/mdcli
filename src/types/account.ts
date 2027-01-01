@@ -1,3 +1,4 @@
+import type { WithNulls } from './api.js';
 import type { RecordName } from './record-name.js';
 
 interface AccountTypeMeta {
@@ -43,7 +44,7 @@ interface AccountPermissions {
     editar: boolean;
     excluir: boolean;
   };
-  lancamento?: Record<string, unknown>;
+  lancamento?: Record<string, unknown> | null;
 }
 
 export interface Account {
@@ -157,7 +158,7 @@ export interface CreateAccountPayload {
  * and in the status dialog when there is none) and encerrada is left out when
  * the web sets it to undefined (a real status change other than closing).
  */
-export type UpdateAccountPayload = Omit<Account, 'banco' | 'encerrada'> & { banco?: string | 0; encerrada?: boolean };
+export type UpdateAccountPayload = Omit<WithNulls<Account>, 'banco' | 'encerrada'> & { banco?: string | 0 | null; encerrada?: boolean };
 
 /** One currency of GET /v1/cadastros/contas/moedas, what the web's `moeda` filter reads (moedaService.disponiveis). */
 export interface Currency {

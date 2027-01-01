@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { t } from '../../../lib/i18n/index.js';
 import { runInheritedShell } from '../../../lib/child-process.js';
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ExistingEntry, ImportCandidate } from './candidates.js';
 import type { ImportDocument, BankTransactionRow, ImportPlanItem } from './document.js';
@@ -16,7 +16,7 @@ import type { ImportRequirements } from './plan.js';
 /** The edited run and the categories it imports with. */
 export interface EditedRun {
   run: RunDocument;
-  categories: Category[];
+  categories: ReadCategory[];
 }
 
 interface EditOptions {

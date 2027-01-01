@@ -81,7 +81,7 @@ describe('local/no-generic-cast', () => {
 
   // The host texts had one constructor for every brand, so a call could take a domain as an address (#538).
   test('only the API boundary carries an exception', async () => {
-    expect(await exceptedFiles(RULE)).toEqual(['src/lib/api/contract.ts', 'src/lib/api/request.ts', 'src/lib/api/unchecked-answers.ts']);
+    expect(await exceptedFiles(RULE)).toEqual(['src/lib/api/contract.ts', 'src/lib/api/request.ts']);
   });
 
   // JAR-059: T returned with no cast to it.

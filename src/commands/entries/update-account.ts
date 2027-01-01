@@ -4,7 +4,9 @@ import { inactiveRecordError, isActiveRecord } from '../../lib/reference.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { today } from '../../lib/dates.js';
-import type { Account, Entry, UpdateEntryPayload } from '../../types/index.js';
+import type { Entry, UpdateEntryPayload } from '../../types/index.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
+import { knownOrFail } from '../../lib/unknown-value.js';
 import { formCardDueDate } from './card-invoice.js';
 import { checkTransferAccounts } from './create-transfer.js';
 import { signForType } from './type.js';
@@ -12,7 +14,7 @@ import { buildEntryStatus, cardMoveFlags, statusRequest, type EntryStatusFlags }
 import { transferSides } from './update-transfer.js';
 
 /** Looks Accounts up by ID in one fetch, exiting on an ID the list lacks. */
-async function accountLookup(): Promise<(id: number) => Account> {
+async function accountLookup(): Promise<(id: number) => ReadAccount> {
   const { items } = await fetchAccounts();
   return (id) => {
     const account = items.find((a) => a.id === id);
@@ -25,7 +27,7 @@ async function accountLookup(): Promise<(id: number) => Account> {
  * Refuses an account the entry moves to that the web app would not offer. `entries update` resolves
  * -a/--to-account as a read, so naming the entry's own inactive account is not a move and passes.
  */
-function refuseUnselectableDestination(account: Account): void {
+function refuseUnselectableDestination(account: ReadAccount): void {
   if (!isActiveRecord(account)) {
     exitWithError(inactiveRecordError('accounts', account));
   }
@@ -101,7 +103,7 @@ export async function moveEntry(payload: UpdateEntryPayload, existing: Entry, ac
 async function moveToCard(
   payload: UpdateEntryPayload,
   existing: Entry,
-  card: Account,
+  card: ReadAccount,
   fromCard: boolean,
   { date, flags }: MoveContext
 ): Promise<void> {
@@ -148,12 +150,12 @@ async function cardPlastic(cardId: number, current: number | null | undefined): 
   const plastics = await fetchPlastics();
   // The field lists the card's active, visible plastics by name (mdwSelect, S).
   const listed = plastics
-    .filter((p) => p.conta === cardId && p.status !== false && (!p.permissoes || p.permissoes.visivel))
+    .filter((p) => knownOrFail(p.conta) === cardId && knownOrFail(p.status) !== false && (knownOrFail(p.permissoes)?.visivel ?? true))
     .sort((a, b) => (a.nome.toLowerCase() < b.nome.toLowerCase() ? -1 : 1));
   if (current != null && listed.some((p) => p.id === current)) return current;
   // default-values is an Angular filter: tipo contains "t", any case. With
   // none, the field clears its model (mdwSelect, M) and null is sent.
-  return listed.find((p) => p.tipo.toLowerCase().includes('t'))?.id ?? null;
+  return listed.find((p) => knownOrFail(p.tipo).toLowerCase().includes('t'))?.id ?? null;
 }
 
 function moveOffCard(payload: UpdateEntryPayload, existing: Entry, { date, flags }: MoveContext): void {

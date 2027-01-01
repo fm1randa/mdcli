@@ -1,4 +1,4 @@
-import type { Category } from '../types/index.js';
+import type { ReadCategory } from './api/registry-contract.js';
 import { resolveReferenceOrThrow } from './reference.js';
 import { t } from './i18n/index.js';
 
@@ -7,7 +7,7 @@ import { t } from './i18n/index.js';
  * offer (categoriasPai, mdb.js 7203-7212): it lists the other top-level categories of the same type,
  * and nothing when the category has subcategories. So the tree stays two levels deep, with no cycle.
  */
-export async function resolveNewParent(category: Category, input: string, categories: Category[]): Promise<Category> {
+export async function resolveNewParent(category: Pick<ReadCategory, 'id' | 'nome' | 'tipo'>, input: string, categories: ReadCategory[]): Promise<ReadCategory> {
   const parent = await resolveReferenceOrThrow('categories', input, 'write', categories);
   if (parent.id === category.id) throw new Error(t('errorCategoryParentSelf'));
   if (categories.some((other) => other.pai === category.id)) {

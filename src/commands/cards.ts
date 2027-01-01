@@ -12,6 +12,7 @@ import { cell, truncate } from '../utils/text.js';
 import { cardDueAnchor, displayDueDate } from './entries/card-invoice.js';
 import { dueDateInMonth, parseInvoiceMonth } from '../lib/dates.js';
 import { normalizeInvoiceSummary } from '../lib/invoice-summary.js';
+import { UnknownValue, whenKnown, type Decoded } from '../lib/unknown-value.js';
 import type { NormalizedInvoiceSummary } from '../types/index.js';
 import { newTable } from '../utils/table.js';
 
@@ -46,7 +47,7 @@ async function listAction(options: { json?: boolean; active?: boolean }): Promis
     table.push([
       card.id.toString(),
       card.nome,
-      cell(card.banco?.nome),
+      cell(whenKnown(card.banco, (bank) => bank?.nome)),
       cell(card.limite || null, (limit) => formatCurrency(limit, symbolOf(card.moeda))),
       cell(displayDueDate(card).nextDueDate),
       formatStatus(card.status, card.encerrada),
@@ -73,8 +74,8 @@ interface SummaryRow {
 }
 
 /** Text rows of the invoice summary; a field the API leaves out is not shown. */
-function invoiceSummaryRows(summary: NormalizedInvoiceSummary, symbol: string): SummaryRow[] {
-  const rows: Array<[string, string | number | null]> = [
+function invoiceSummaryRows(summary: Decoded<NormalizedInvoiceSummary>, symbol: string): SummaryRow[] {
+  const rows: Array<[string, string | number | UnknownValue | null]> = [
     [t('labelDueDate'), summary.dueDate],
     [t('labelClosingDate'), summary.closingDate],
     [t('labelPreviousInvoice'), summary.previousInvoice],
@@ -90,7 +91,7 @@ function invoiceSummaryRows(summary: NormalizedInvoiceSummary, symbol: string): 
     [t('labelAvailable'), summary.available],
   ];
   return rows.flatMap(([label, value]) => {
-    if (typeof value === 'string') return [{ label, value }];
+    if (typeof value === 'string' || value instanceof UnknownValue) return [{ label, value: String(value) }];
     if (typeof value === 'number') return [{ label, value: formatCurrency(value, symbol) }];
     return [];
   });
@@ -120,10 +121,10 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
   const anchor = await cardDueAnchor(account);
   const dueDate = options.month ? dueDateInMonth(options.month, anchor) : anchor;
 
-  const invoiceResponse = await fetchInvoiceToShow(account.id, dueDate);
-  if (!invoiceResponse.lancamentos) exitWithError(t('errorInvoiceNoLancamentos', account.id, dueDate));
-  const entries = normalizeCardEntries(invoiceResponse.lancamentos, invoiceResponse.vencimento);
-  const summary = normalizeInvoiceSummary(invoiceResponse, account);
+  const invoice = await fetchInvoiceToShow(account.id, dueDate);
+  if (!invoice.items) exitWithError(t('errorInvoiceNoLancamentos', account.id, dueDate));
+  const entries = normalizeCardEntries(invoice.items, invoice.dueDate);
+  const summary = normalizeInvoiceSummary(invoice, account);
 
   // --json alone stays the bare array of items (option B, 2026-10-19);
   // --summary adds the bill: { invoice, entries }.
@@ -151,8 +152,8 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
 
   // Summing the items double-counts when a payment (tipo p) is listed: use the
   // API's bill total instead (real use 2026-10-19).
-  const total = summary.total ?? invoiceResponse.valor;
-  logger.header(t('cardsInvoiceHeader', account.nome, dueDate, entries.length, formatCurrency(total, symbol)));
+  const total = whenKnown(summary.total, (value) => formatCurrency(value, symbol));
+  logger.header(t('cardsInvoiceHeader', account.nome, dueDate, entries.length, total));
   printInvoiceSummary(invoiceSummaryRows(summary, symbol));
   // --summary without --json: the summary only, no items table.
   if (options.summary) return;
@@ -190,8 +191,7 @@ invoiceCommand
 async function futureAction(options: { account: string; json?: boolean }): Promise<void> {
   const account = await resolveCardOrExit(options.account);
 
-  const futureResponse = await fetchCardFuture(account.id);
-  const installments = normalizeCardInstallments(futureResponse);
+  const installments = normalizeCardInstallments(await fetchCardFuture(account.id));
 
   if (options.json) {
     console.log(JSON.stringify(installments, null, 2));
@@ -207,11 +207,11 @@ async function futureAction(options: { account: string; json?: boolean }): Promi
 
   for (const item of installments) {
     table.push([
-      item.date,
-      truncate(item.description, FUTURE_DESCRIPTION_WIDTH),
+      cell(item.date),
+      cell(item.description, (description) => truncate(description, FUTURE_DESCRIPTION_WIDTH)),
       formatCurrency(item.value, symbol),
-      item.installment,
-      item.remaining.toString(),
+      cell(item.installment),
+      cell(item.remaining),
     ]);
   }
 

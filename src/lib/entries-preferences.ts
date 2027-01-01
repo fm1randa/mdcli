@@ -1,4 +1,4 @@
-import type { Account } from '../types/index.js';
+import type { ReadAccount } from './api/registry-contract.js';
 import { asRecord } from './payload.js';
 import type { WebConfig } from './web-session.js';
 import { usageSettingsOf } from './usage-settings.js';
@@ -50,7 +50,7 @@ export interface EntriesPreferences {
  * account that is not an investment portfolio uses it, else the first of those
  * accounts' currencies, the default one first.
  */
-function resolveEntriesPreferences(user: SessionUser, accounts: Account[]): EntriesPreferences {
+function resolveEntriesPreferences(user: SessionUser, accounts: ReadAccount[]): EntriesPreferences {
   const usage = user.usage;
   const currencies = [...new Set(accounts.filter((a) => a.status && a.tipo !== 'CARTEIRA_INVEST').map((a) => a.moeda))].sort(
     (a, b) => (a === usage.moeda ? -1 : b === usage.moeda ? 1 : a - b)
@@ -69,7 +69,7 @@ function resolveEntriesPreferences(user: SessionUser, accounts: Account[]): Entr
  * (src/lib/web-session.ts) rejects instead of giving the web's defaults (#407).
  * `accounts`, every account.
  */
-export async function loadEntriesPreferences(config: Promise<WebConfig>, accounts: Promise<Account[]>): Promise<EntriesPreferences> {
+export async function loadEntriesPreferences(config: Promise<WebConfig>, accounts: Promise<ReadAccount[]>): Promise<EntriesPreferences> {
   const [mdconfig, list] = await Promise.all([config, accounts]);
   return resolveEntriesPreferences(sessionUser(mdconfig), list);
 }

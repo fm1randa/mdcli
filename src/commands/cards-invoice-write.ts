@@ -10,7 +10,9 @@ import { closeCardInvoice, fetchInvoiceToClose, fetchInvoiceToReopen, isCreditCa
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { resolveCardOrExit } from './card-account.js';
 import { cardDueAnchor, ownDueDate } from './entries/card-invoice.js';
-import type { Account, CardInvoiceResponse, CloseInvoiceRequest, ReopenInvoiceRequest } from '../types/index.js';
+import type { CardInvoiceResponse, CloseInvoiceRequest, ReopenInvoiceRequest } from '../types/index.js';
+import type { ReadAccount } from '../lib/api/registry-contract.js';
+import { knownOrFail } from '../lib/unknown-value.js';
 
 /** -a, --month and --json belong to `cards invoice`; optsWithGlobals() merges them in. */
 interface WriteFlags {
@@ -39,10 +41,11 @@ function amountToSchedule(invoice: Pick<CardInvoiceResponse, 'valor' | 'pagament
 }
 
 /** The paying account: --from, or the card's own payment account (contada), like the web's default. */
-async function payingAccount(card: Account, from: string | undefined): Promise<number> {
+async function payingAccount(card: ReadAccount, from: string | undefined): Promise<number> {
   if (from === undefined) {
-    if (card.contada === undefined) exitWithError(t('errorInvoiceCloseNoPayingAccount', card.id));
-    return card.contada;
+    const contada = knownOrFail(card.contada);
+    if (contada === undefined) exitWithError(t('errorInvoiceCloseNoPayingAccount', card.id));
+    return contada;
   }
   const account = await resolveReferenceOrThrow('accounts', from, 'write');
   if (isCreditCard(account)) exitWithError(t('errorInvoiceClosePaidByCard', account.id));

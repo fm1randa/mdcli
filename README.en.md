@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ 1fe15de (base: 1fe15def237ae8fc286a4fdb67139096424a5a2f; readme-blob: bbc40a6de14fd162d88f00b26fe70a45da19f0d8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 77574f3 (base: 77574f333e5bdcaf1439bb483538f143252b6261; readme-blob: 51c6d018f44d6a0beca66c595364955fbbfc1297); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -319,10 +319,10 @@ mdcli entries list --account principal --keywords "mercado"
 mdcli entries show 12345
 mdcli entries show 12345 --raw
 
-# An entry, a rule or an invoice the API sends in an unexpected format does not become a
-# wrong write: entries update/delete, rules update and cards invoice close/reopen stop
-# before saving and name the field, what was expected and what came. In entries show and
-# rules list the field shows as Unknown ("unknown" in --json), with a warning on stderr.
+# A field the API sends in an unexpected format does not become a wrong write: the command
+# stops before saving and names the field, what was expected and what came. In reads, a field
+# that is only displayed shows as Unknown ("unknown" in --json and --csv), with a warning on
+# stderr; one that filters, groups or goes into a sum stops the command, to avoid a wrong result.
 
 # Income vs. expenses by category for the current month (transfers left out). As in the
 # web, a parent category's total includes its subcategories, listed below it; the grand

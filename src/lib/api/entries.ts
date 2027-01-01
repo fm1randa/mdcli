@@ -1,12 +1,11 @@
-import type { EntriesResponse, EntriesParams, CreateEntryPayload, CreateEntryResponse, UpdateEntryPayload, UpdateTransferPayload, Entry, ListedEntry } from '../../types/index.js';
+import type { EntriesParams, EntriesResponse, CreateEntryPayload, CreateEntryResponse, UpdateEntryPayload, UpdateTransferPayload, Entry } from '../../types/index.js';
 import { setEntriesPreferences } from '../entries-preferences.js';
 import { t } from '../i18n/index.js';
 import type { Decoded } from '../unknown-value.js';
-import { decodeToShow, decodeOrFail } from './contract.js';
-import { ENTRY_CONTRACT, SERIES_LINK_CONTRACT, type SeriesLink } from './entry-contract.js';
+import { anything, decodeRecords, decodeToShow, decodeOrFail, nullable, number, object, optional, type Contract } from './contract.js';
+import { ENTRY_CONTRACT, SERIES_LINK_CONTRACT, STATEMENT_COUNTED, STATEMENT_SHOWN, type ReadEntry, type SeriesLink } from './entry-contract.js';
 import { request } from './request.js';
 import { loadSessionPreferences } from './session.js';
-import { readUnchecked } from './unchecked-answers.js';
 
 /** GET /v1/lancamentos/:id as the API sent it, unchecked (`entries show --raw`). */
 export async function fetchRawEntry(id: number): Promise<unknown> {
@@ -36,19 +35,18 @@ const ENTRIES_PAGE_SIZE = 200;
 const MAX_ENTRIES_PAGES = 100;
 
 /** Fetches every page of entries matching the filters. */
-export async function fetchAllEntries(params: Omit<EntriesParams, 'page' | 'pageSize'>): Promise<ListedEntry[]> {
-  const entries: ListedEntry[] = [];
+export async function fetchAllEntries(params: Omit<EntriesParams, 'page' | 'pageSize'>): Promise<ReadEntry[]> {
+  const entries: ReadEntry[] = [];
   for (let page = 1; page <= MAX_ENTRIES_PAGES; page++) {
     const response = await fetchEntries({ ...params, page, pageSize: ENTRIES_PAGE_SIZE });
     entries.push(...response.list);
     if (response.list.length === 0) {
       return entries;
     }
-    const total = response.meta?.total;
-    if (total !== undefined) {
+    if (response.total !== undefined) {
       // The server may cap pageSize below what was requested, so a short page
       // alone does not mean the last page — only total does.
-      if (entries.length >= total) {
+      if (entries.length >= response.total) {
         return entries;
       }
     } else if (response.list.length < ENTRIES_PAGE_SIZE) {
@@ -58,7 +56,15 @@ export async function fetchAllEntries(params: Omit<EntriesParams, 'page' | 'page
   throw new Error(t('errorTooManyEntries', MAX_ENTRIES_PAGES * ENTRIES_PAGE_SIZE));
 }
 
-async function fetchEntries(params: EntriesParams): Promise<EntriesResponse> {
+interface EntriesBody {
+  list: unknown;
+  meta?: Pick<NonNullable<EntriesResponse['meta']>, 'total'> | null;
+}
+const ENTRIES_CONTRACT: Contract<EntriesBody> = { list: anything, meta: optional(nullable(object({ total: optional(number) }))) };
+const ENTRIES_CONTEXT = 'GET /v2/lancamentos';
+
+/** One page, and how many entries match; without a total, a page shorter than the requested size is the last one. */
+async function fetchEntries(params: EntriesParams): Promise<{ list: ReadEntry[]; total: number | undefined }> {
   const contas = JSON.stringify({ faturas: params.includeFaturas ?? true, ids: params.accountIds });
 
   const list = JSON.stringify({
@@ -104,7 +110,8 @@ async function fetchEntries(params: EntriesParams): Promise<EntriesResponse> {
     queryParams.set('valor', params.value.toString());
   }
 
-  return readUnchecked(`/v2/lancamentos?${queryParams.toString()}`);
+  const body = decodeOrFail(ENTRIES_CONTRACT, await request('GET', `/v2/lancamentos?${queryParams.toString()}`), ENTRIES_CONTEXT);
+  return { list: decodeRecords(STATEMENT_COUNTED, STATEMENT_SHOWN, body.list, ENTRIES_CONTEXT), total: body.meta?.total };
 }
 
 export async function createEntry(payload: CreateEntryPayload): Promise<CreateEntryResponse> {

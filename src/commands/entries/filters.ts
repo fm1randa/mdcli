@@ -4,7 +4,8 @@ import { t } from '../../lib/i18n/index.js';
 import { fetchAccounts, fetchCategories, isActiveAccount } from '../../lib/api.js';
 import { resolveReferenceListOrThrow } from '../../lib/reference.js';
 import { typeOrExpense } from '../../lib/entry-type.js';
-import type { Account, EntriesParams, Entry } from '../../types/index.js';
+import type { EntriesParams, Entry } from '../../types/index.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { getCurrentMonthRange, isCalendarDate } from '../../lib/dates.js';
 import { parseAmount, parseInteger } from '../../utils/parse.js';
 
@@ -119,7 +120,7 @@ export interface FilterOptions {
 }
 
 /** The accounts the filters select, and every account of the user, read once for the whole run. */
-async function resolveAccounts(account: string | undefined): Promise<{ accountIds: number[]; accounts: Account[] }> {
+async function resolveAccounts(account: string | undefined): Promise<{ accountIds: number[]; accounts: ReadAccount[] }> {
   if (account === undefined) {
     const { items } = await fetchAccounts();
     const ids = items.filter(isActiveAccount).map((item) => item.id);
@@ -136,7 +137,7 @@ async function resolveAccounts(account: string | undefined): Promise<{ accountId
 export type ListParams = Omit<EntriesParams, 'page' | 'pageSize'>;
 
 /** The list filters, plus every account of the user, so nothing later has to read them again. */
-export async function resolveEntryFilters(options: FilterOptions): Promise<{ params: ListParams; accounts: Account[] }> {
+export async function resolveEntryFilters(options: FilterOptions): Promise<{ params: ListParams; accounts: ReadAccount[] }> {
   checkDateRange(options.from, options.to);
   const { accountIds, accounts } = await resolveAccounts(options.account);
 

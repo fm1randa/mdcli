@@ -4,12 +4,17 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchAccountBalances, fetchAccounts, isActiveAccount, normalizeAccount } from '../../lib/api.js';
 import { calendarDay, getCurrentMonthRange, isCalendarDate } from '../../lib/dates.js';
-import type { Account, AccountWithBalance } from '../../types/index.js';
+import type { AccountWithBalance } from '../../types/index.js';
+import type { ListedAccount } from '../../lib/normalize.js';
+import { whenKnown, type Decoded } from '../../lib/unknown-value.js';
 import { formatStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { loadCurrencySymbols } from '../../lib/currencies.js';
 import { cell } from '../../utils/text.js';
 import { newTable } from '../../utils/table.js';
+
+/** A row of `accounts list`: what comes from the bank may be unknown. */
+type AccountRow = ListedAccount & Pick<AccountWithBalance, 'balance' | 'projectedBalance' | 'balanceDate'> & Decoded<Pick<AccountWithBalance, 'bankBalance' | 'bankBalanceDate'>>;
 
 export async function listAction(options: { json?: boolean; active?: boolean; at?: string }): Promise<void> {
   if (options.at !== undefined && !isCalendarDate(options.at)) {
@@ -23,7 +28,7 @@ export async function listAction(options: { json?: boolean; active?: boolean; at
   const byAccount = new Map(sums.map((s) => [s.conta, s]));
   const items = options.active ? response.items.filter(isActiveAccount) : response.items;
 
-  const rows = items.map((raw): { account: AccountWithBalance; currency: Account['moeda'] } => {
+  const rows = items.map((raw): { account: AccountRow; currency: number } => {
     const sum = byAccount.get(raw.id);
     return {
       account: {
@@ -32,7 +37,7 @@ export async function listAction(options: { json?: boolean; active?: boolean; at
         projectedBalance: sum?.projetado ?? null,
         balanceDate,
         bankBalance: raw.saldoUltimoExtrato ?? null,
-        bankBalanceDate: calendarDay(raw.dataUltimoExtrato),
+        bankBalanceDate: whenKnown(raw.dataUltimoExtrato, calendarDay),
       },
       currency: raw.moeda,
     };
@@ -69,7 +74,7 @@ export async function listAction(options: { json?: boolean; active?: boolean; at
       cell(acc.bank),
       cell(acc.balance, money),
       cell(acc.projectedBalance, money),
-      cell(acc.bankBalance, (balance) => `${money(balance)}${acc.bankBalanceDate ? chalk.gray(` (${acc.bankBalanceDate})`) : ''}`),
+      cell(acc.bankBalance, (balance) => `${money(balance)}${acc.bankBalanceDate ? chalk.gray(` (${String(acc.bankBalanceDate)})`) : ''}`),
       formatStatus(acc.active, acc.closed),
     ]);
   }

@@ -1,8 +1,9 @@
 import { fetchAccounts, fetchCategories, fetchTags } from '../../lib/api.js';
-import type { Account, NormalizedEntry } from '../../types/index.js';
+import type { NormalizedEntry } from '../../types/index.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { loadGoalNames } from '../../lib/savings-goals.js';
 import { loadAccountSymbol } from '../../lib/currencies.js';
-import { UnknownValue, type Decoded } from '../../lib/unknown-value.js';
+import { UnknownValue, whenKnown, type Decoded } from '../../lib/unknown-value.js';
 import { UNLISTED_SYMBOL } from '../../utils/currency.js';
 
 export interface Names {
@@ -14,7 +15,7 @@ export interface Names {
 }
 
 /** Account, category and (optionally) tag names, for human-readable output. `accounts`: the accounts when the caller already read them. */
-export async function loadNames(options: { tags?: boolean; accounts?: Account[] } = {}): Promise<Names> {
+export async function loadNames(options: { tags?: boolean; accounts?: ReadAccount[] } = {}): Promise<Names> {
   const [accounts, categories, tags] = await Promise.all([
     options.accounts ?? fetchAccounts().then((response) => response.items),
     fetchCategories(),
@@ -43,12 +44,11 @@ export async function loadGoalNamesFor(entries: readonly Pick<Decoded<Normalized
 }
 
 /** The entry with `savingsGoalName`: its goal's name, null without a goal or when the goal is gone. */
-export function withGoalName<E extends NormalizedEntry>(entry: E, goals: Map<number, string>): E & { savingsGoalName: string | null } {
-  const id = entry.savingsGoalId;
-  return { ...entry, savingsGoalName: id == null ? null : goals.get(id) ?? null };
+export function withGoalName<E extends Pick<Decoded<NormalizedEntry>, 'savingsGoalId'>>(entry: E, goals: Map<number, string>): E & { savingsGoalName: string | null | UnknownValue } {
+  return { ...entry, savingsGoalName: whenKnown(entry.savingsGoalId, (id) => (id == null ? null : goals.get(id) ?? null)) };
 }
 
 /** The currency symbol of an entry's account; without a known account the value shows alone. */
-export async function entrySymbol(accountId: number | UnknownValue, accounts?: Account[]): Promise<string> {
+export async function entrySymbol(accountId: number | UnknownValue, accounts?: ReadAccount[]): Promise<string> {
   return accountId instanceof UnknownValue ? UNLISTED_SYMBOL : loadAccountSymbol(accountId, accounts);
 }

@@ -14,6 +14,7 @@ import { formatStatus, formatType } from './format.js';
 import { formatCurrency, formatMagnitude } from '../../utils/currency.js';
 import { loadGoalNamesFor, loadNames, nameOf, tagNames, withGoalName } from './names.js';
 import { cell, truncate } from '../../utils/text.js';
+import { whenKnown } from '../../lib/unknown-value.js';
 import { parseId } from '../../utils/parse.js';
 import { newTable } from '../../utils/table.js';
 import type { ApiRegime } from '../../types/index.js';
@@ -93,7 +94,7 @@ export async function listAction(options: ListOptions): Promise<void> {
           e.repetition,
           e.effectiveDate,
           e.competenceDate,
-          e.transferAccountId === null ? '' : nameOf(names.accounts, e.transferAccountId),
+          whenKnown(e.transferAccountId, (id) => (id === null ? '' : nameOf(names.accounts, id))),
           tagNames(names, e.tagIds).join('; '),
           e.notes,
           e.documentNumber,
@@ -125,10 +126,10 @@ export async function listAction(options: ListOptions): Promise<void> {
       truncate(entry.description, LIST_DESCRIPTION_WIDTH),
       formatCurrency(entry.value, symbolOf(currencyOf(entry.accountId))),
       formatType(entry.type),
-      formatStatus(entry.status),
+      cell(entry.status, formatStatus),
       cell(entry.installment),
     ];
-    const goal = cell(entry.savingsGoalId, (id) => truncate(entry.savingsGoalName ?? String(id), GOAL_COL_WIDTH));
+    const goal = cell(entry.savingsGoalId, (id) => truncate(String(entry.savingsGoalName ?? id), GOAL_COL_WIDTH));
     table.push(showGoal ? [...row, goal] : row);
   }
 

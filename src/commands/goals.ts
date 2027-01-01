@@ -117,7 +117,7 @@ function printStatement(statement: GoalStatement, labels: GoalLabels): void {
       entry.date,
       truncate(entry.description, DESCRIPTION_WIDTH),
       accountName(names, entry.accountId),
-      formatStatus(entry.status),
+      cell(entry.status, formatStatus),
       formatCurrency(entry.value, symbolOf(entry.accountId)),
       formatCurrency(entry.balance, symbol),
     ]);

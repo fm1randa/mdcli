@@ -21,7 +21,7 @@ export interface CardInvoiceEntry extends EntryCore {
  * Amounts follow the API's signs (an expense bill is negative). Any field may be
  * missing, so the CLI shows only what comes back.
  */
-interface CardInvoiceSummary {
+export interface CardInvoiceSummary {
   vencimento?: string;
   fechamento?: string;
   /** Previous invoice's bill; null on part of the invoices (#522). */

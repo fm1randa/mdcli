@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { logger } from '../../utils/logger.js';
 import { action } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchAccounts } from '../../lib/api.js';
+import { fetchAccountTypes } from '../../lib/api.js';
 import { buildAliasCommand } from '../alias.js';
 import { createAccountAction } from './create.js';
 import { deleteAccountAction } from './delete.js';
@@ -26,8 +26,7 @@ accountsCommand
   .description(t('accountsTypesDescription'))
   .option('--json', t('jsonOption'))
   .action(action(async (options: { json?: boolean }) => {
-    const response = await fetchAccounts();
-    const types = response.meta.tipos;
+    const types = await fetchAccountTypes();
 
     if (options.json) {
       console.log(JSON.stringify(types, null, 2));

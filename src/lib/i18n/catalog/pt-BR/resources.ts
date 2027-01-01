@@ -1,5 +1,6 @@
 /** Categories, tags, cards, sync and aliases, in Brazilian Portuguese. */
 import type { MoneyText } from '../../../../types/index.js';
+import type { UnknownValue } from '../../../unknown-value.js';
 
 export const ptBRResources = {
   // --- Categories ----------------------------------------------------------------
@@ -127,7 +128,7 @@ export const ptBRResources = {
   cardsInvoiceSummaryOption: () =>
     'Apenas o resumo da fatura; com --json, imprime { invoice, entries } em vez da lista',
   cardsFutureDescription: () => 'Mostrar as parcelas futuras do cartão de crédito',
-  cardsInvoiceHeader: (name: string, dueDate: string, count: number, total: MoneyText) =>
+  cardsInvoiceHeader: (name: string, dueDate: string, count: number, total: MoneyText | UnknownValue) =>
     `Fatura de ${name} - ${dueDate} (${count} lançamentos) | Total: ${total}`,
   cardsFutureHeader: (name: string, count: number, total: MoneyText) =>
     `Parcelas Futuras de ${name} (${count} itens) | Total: ${total}`,

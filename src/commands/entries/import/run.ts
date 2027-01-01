@@ -2,7 +2,7 @@ import { isCreditCard } from '../../../lib/api.js';
 import { settingOn } from '../../../lib/usage-settings.js';
 import { resolveReferenceOrThrow } from '../../../lib/reference.js';
 import { today } from '../../../lib/dates.js';
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { exitAfterFlush, exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
 import { logger } from '../../../utils/logger.js';
@@ -104,7 +104,7 @@ interface PlannedRun {
   run: RunDocument;
   loaded: LoadedImport;
   /** Every category the run imports with, for the summary table. */
-  categories: Category[];
+  categories: ReadCategory[];
 }
 
 /** The run from one of the three ways to select: flags, --plan, or --edit. Null when --edit is cancelled. */

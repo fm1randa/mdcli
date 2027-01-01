@@ -2,6 +2,7 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { parseId } from '../../utils/parse.js';
 import { answeredOccurrenceId, asEntryId, asEntryIdText, asOccurrenceId } from '../../lib/entry-id-brands.js';
+import { ContractError } from '../../lib/api/contract.js';
 import { fetchAllEntries } from '../../lib/api.js';
 import { toCents } from '../../utils/currency.js';
 import { shiftDueDate } from '../../lib/dates.js';
@@ -61,7 +62,7 @@ export async function resolveCreatedEntryId(
   if (entryId !== undefined) return { ...response, id: entryId };
   const occurrenceId = answeredOccurrenceId(rawId);
   if (asOccurrenceId(rawId) !== undefined || lookup.looksUpAnyId) {
-    const ids = await lookup.find();
+    const ids = await findCreated(lookup);
     if (ids.length === 0) {
       console.error(lookup.notFound(String(rawId)));
       return { ...response, id: occurrenceId };
@@ -69,6 +70,17 @@ export async function resolveCreatedEntryId(
     return { ...response, id: ids.reduce((max, id) => (id > max ? id : max)), occurrenceId };
   }
   return { ...response, id: occurrenceId };
+}
+
+/** The IDs the lookup finds. The entry is already saved, so a list the CLI cannot read is a warning, never a failed create. */
+async function findCreated(lookup: CreatedEntryLookup): Promise<EntryId[]> {
+  try {
+    return await lookup.find();
+  } catch (error) {
+    if (!(error instanceof ContractError)) throw error;
+    console.error(error.fields);
+    return [];
+  }
 }
 
 /**

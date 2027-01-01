@@ -13,8 +13,10 @@ import { buildAliasCommand } from './alias.js';
 import { updateCategoryAction } from './categories-update.js';
 import { resolveReferenceOrThrow } from '../lib/reference.js';
 import { t } from '../lib/i18n/index.js';
-import type { Category } from '../types/index.js';
+import type { ReadCategory } from '../lib/api/registry-contract.js';
+import { knownOrFail } from '../lib/unknown-value.js';
 import { parseId } from '../utils/parse.js';
+import { cell } from '../utils/text.js';
 import { newTable } from '../utils/table.js';
 
 const TYPE_CODES = { expense: 'd', income: 'r', transfer: 't' } as const;
@@ -31,7 +33,7 @@ function parseTypeName(input: string): CategoryTypeName | null {
 
 
 /** A category a write points at (--parent, --move-to): src/lib/reference.ts refuses an inactive one. */
-function resolveCategory(input: string, categories: Category[]): Promise<Category> {
+function resolveCategory(input: string, categories: ReadCategory[]): Promise<ReadCategory> {
   return resolveReferenceOrThrow('categories', input, 'write', categories);
 }
 
@@ -90,7 +92,7 @@ async function listAction(options: { json?: boolean; active?: boolean; type?: st
       cat.name,
       formatType(cat.type),
       formatBoolean(cat.active),
-      formatBoolean(cat.system),
+      cell(cat.system, formatBoolean),
     ]);
   }
 
@@ -130,7 +132,7 @@ async function createCategoryAction(options: CreateCategoryOptions): Promise<voi
     tipo = TYPE_CODES[typeName];
   }
 
-  let parent: Category | undefined;
+  let parent: ReadCategory | undefined;
   if (options.parent) {
     parent = await resolveCategory(options.parent, (await fetchCategories()).items);
     if (parent.tipo === 't') {
@@ -200,7 +202,7 @@ async function deleteCategoryAction(id: string, options: DeleteCategoryOptions):
   if (!category) {
     exitWithError(t('errorCategoryIdNotFound', categoryId));
   }
-  if (!category.permissoes.acoes.excluir) {
+  if (!knownOrFail(category.permissoes).acoes.excluir) {
     exitWithError(t('errorCategorySystemDelete', category.nome));
   }
   if (categories.some((c) => c.pai === categoryId)) {

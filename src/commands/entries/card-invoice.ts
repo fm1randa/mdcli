@@ -2,9 +2,17 @@ import { fetchFirstInvoice, fetchInvoiceClosing } from '../../lib/api.js';
 import { t } from '../../lib/i18n/index.js';
 import { addInterval, calendarDay, dueDateInMonth, parseInvoiceMonth, shiftDueDate } from '../../lib/dates.js';
 import { parseInteger } from '../../utils/parse.js';
-import type { Account, EntryAgenda } from '../../types/index.js';
+import type { EntryAgenda } from '../../types/index.js';
+import { date, decodeToShow, decodeValue, nullable, optional, type Contract } from '../../lib/api/contract.js';
+import { ACCOUNTS_CONTEXT } from '../../lib/api/registry.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
+import { knownOrFail, whenKnown, type Decoded } from '../../lib/unknown-value.js';
 
 export const MAX_INVOICE_STEPS = 24;
+
+const DUE_DATE_CONTRACT: Contract<{ proximoVencimento: string | null | undefined }> = { proximoVencimento: optional(nullable(date)) };
+
+const whereIsCard = (card: ReadAccount): string => `[id=${card.id}].`;
 
 /**
  * The due date (YYYY-MM-DD) the card's invoices are counted from. This file
@@ -24,9 +32,9 @@ export const MAX_INVOICE_STEPS = 24;
  * (`carregarPrimeiraFatura(id).then(k => k.vencimento)`), not a date string
  * (issue #266).
  */
-export async function cardDueAnchor(account: Account): Promise<string> {
-  const own = account.proximoVencimento;
-  if (own !== undefined && own !== null) return own.slice(0, 10);
+export async function cardDueAnchor(account: ReadAccount): Promise<string> {
+  const own = knownOrFail(account.proximoVencimento);
+  if (own !== undefined && own !== null) return decodeValue(date, own, ACCOUNTS_CONTEXT, `${whereIsCard(account)}proximoVencimento`).slice(0, 10);
   const dueDate = calendarDay((await fetchFirstInvoice(account.id))?.vencimento);
   if (!dueDate) throw new Error(t('errorFirstInvoiceNoDueDate', account.id));
   return dueDate;
@@ -39,16 +47,18 @@ export async function cardDueAnchor(account: Account): Promise<string> {
  * fails the Import (decision of 2026-10-23, PR #115). From there it also walks
  * back to the closed invoices the purchases fall in (issue #281).
  */
-export function ownDueDate(account: Account): string | null {
-  return calendarDay(account.proximoVencimento);
+export function ownDueDate(account: ReadAccount): string | null {
+  return calendarDay(knownOrFail(account.proximoVencimento));
 }
 
 /** The card's next due date as the API sends it, for cards list. Display only. */
-export function displayDueDate(account: Account): { nextDueDate: string | null; dueDay: number | null } {
-  const nextDueDate = account.proximoVencimento?.slice(0, 10) ?? null;
+export function displayDueDate(account: ReadAccount): Decoded<{ nextDueDate: string | null; dueDay: number | null }> {
+  const nextDueDate = whenKnown(account.proximoVencimento, (own) =>
+    whenKnown(decodeToShow(DUE_DATE_CONTRACT, { proximoVencimento: own }, ACCOUNTS_CONTEXT, whereIsCard(account)).proximoVencimento, (day) => day?.slice(0, 10) ?? null));
   return {
     nextDueDate,
-    dueDay: nextDueDate ? (parseInteger(nextDueDate.slice(8, 10)) ?? null) : null,
+    // equivalent-mutant nullish -- the contract checked the date, so its day is always two digits
+    dueDay: whenKnown(nextDueDate, (date) => (date ? (parseInteger(date.slice(8, 10)) ?? null) : null)),
   };
 }
 
@@ -59,7 +69,7 @@ export function displayDueDate(account: Account): { nextDueDate: string | null; 
  * Every step is an offset from the anchor, so a clamped day (31 -> Feb 28)
  * never carries into later months.
  */
-export async function resolveCardDueDate(account: Account, purchaseDate: string, invoice?: string): Promise<string> {
+export async function resolveCardDueDate(account: ReadAccount, purchaseDate: string, invoice?: string): Promise<string> {
   if (invoice) parseInvoiceMonth(invoice);
 
   const anchor = await cardDueAnchor(account);
@@ -95,13 +105,13 @@ export async function resolveCardDueDate(account: Account, purchaseDate: string,
  * resolveCardDueDate, no invoice is read. For an installment series that
  * starts past installment 1, the date is moved to that installment first.
  */
-export async function formCardDueDate(card: Account, date: string, agenda?: Omit<EntryAgenda, 'primeiraData'>): Promise<string> {
+export async function formCardDueDate(card: ReadAccount, date: string, agenda?: Omit<EntryAgenda, 'primeiraData'>): Promise<string> {
   const from = agenda && agenda.quantidade > 1 && (agenda.inicial ?? 1) > 1 && isInterval(agenda.intervalo)
     ? addInterval(date, ((agenda.inicial ?? 1) - 1) * agenda.frequencia, agenda.intervalo)
     : date;
   let due = await cardDueAnchor(card);
   while (due < from) due = shiftDueDate(due, 1);
-  const closing = addInterval(due, -(card.fechamento ?? 0), 'd');
+  const closing = addInterval(due, -(knownOrFail(card.fechamento) ?? 0), 'd');
   return from < closing ? due : shiftDueDate(due, 1);
 }
 

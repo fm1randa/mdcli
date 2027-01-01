@@ -1,4 +1,4 @@
-import type { Account, Category } from '../../../types/index.js';
+import type { ReadCategory, ReadAccount } from '../../../lib/api/registry-contract.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportPlanItem } from './document.js';
 import { selectionCategories } from './selection.js';
@@ -10,9 +10,9 @@ import { selectionTransferAccounts } from './transfer.js';
  * these, so a plan cannot be made from an item whose category, transfer Account or tag was refused.
  */
 export interface ResolvedPlanItem extends Omit<ImportPlanItem, 'category' | 'transferAccount' | 'tags'> {
-  category: Category | null;
+  category: ReadCategory | null;
   /** The other Account of the transfer, read only on an `import`; the list writes the rule's account on every transfer row. */
-  transferAccount: Account | null;
+  transferAccount: ReadAccount | null;
   /** Tag ids, each once (two identifiers of one tag send it once); null keeps the suggestion. */
   tags: number[] | null;
 }
@@ -26,12 +26,12 @@ export interface ResolvedSelection {
   items: ResolvedPlanItem[];
   problems: string[];
   /** Each distinct category the items name. */
-  categories: Category[];
+  categories: ReadCategory[];
 }
 
 interface References {
-  categories: ReadonlyMap<string, Category>;
-  transferAccounts: ReadonlyMap<string, Account>;
+  categories: ReadonlyMap<string, ReadCategory>;
+  transferAccounts: ReadonlyMap<string, ReadAccount>;
   tags: ReadonlyMap<string, number>;
 }
 

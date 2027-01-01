@@ -1,9 +1,11 @@
-import { fetchCategories, loadSessionPreferences, readUnchecked } from './api.js';
+import { fetchBudgetGoals, fetchCategories, loadSessionPreferences } from './api.js';
 import { setEntriesPreferences, type EntriesPreferences } from './entries-preferences.js';
 import { regimeCode, type Regime } from './regime.js';
 import type { DateRange } from './dates.js';
-import type { BudgetGoalRow, BudgetKindCode } from '../types/budget.js';
-import type { Category } from '../types/category.js';
+import type { BudgetKindCode } from '../types/budget.js';
+import type { ReadBudgetGoal } from './api/budget.js';
+import type { ReadCategory } from './api/registry-contract.js';
+import { UnknownValue } from './unknown-value.js';
 import { roundToCents } from '../utils/currency.js';
 
 /** The kinds in report order, with their API code. Every map derives from this list. */
@@ -89,8 +91,6 @@ export interface BudgetReport {
   readonly budgets: { readonly [K in BudgetKind]?: KindBudget };
 }
 
-const BUDGET_PATH = '/v2/lancamentos/metasorcamento';
-
 /**
  * Reads budget goals the way the Orçamento screen does, plus investment rows.
  * Expense and income come from `investimentos=false`, the screen's request.
@@ -98,14 +98,14 @@ const BUDGET_PATH = '/v2/lancamentos/metasorcamento';
  * server that recounts expenses when the flag is on cannot change those numbers.
  * `categories` is the catalog when the caller already read it.
  */
-export async function loadBudget(query: BudgetQuery, categories?: readonly Category[]): Promise<BudgetReport> {
+export async function loadBudget(query: BudgetQuery, categories?: readonly ReadCategory[]): Promise<BudgetReport> {
   const [preferences, catalog] = await Promise.all([
     loadSessionPreferences(),
     categories ?? fetchCategories().then((response) => response.items),
   ]);
   const [spendRows, investRows] = await Promise.all([
-    readUnchecked(budgetEndpoint(query, preferences, false)),
-    readUnchecked(budgetEndpoint(query, preferences, true)),
+    fetchBudgetGoals(budgetQuery(query, preferences, false)),
+    fetchBudgetGoals(budgetQuery(query, preferences, true)),
   ]);
   const rows = [
     ...spendRows.filter((row) => row.tipo !== 'i'),
@@ -114,7 +114,7 @@ export async function loadBudget(query: BudgetQuery, categories?: readonly Categ
   return { period: query.period, regime: query.regime, budgets: assemble(rows, namesOf(catalog)) };
 }
 
-function budgetEndpoint(query: BudgetQuery, preferences: EntriesPreferences, investments: boolean): `${typeof BUDGET_PATH}?${string}` {
+function budgetQuery(query: BudgetQuery, preferences: EntriesPreferences, investments: boolean): URLSearchParams {
   const params = new URLSearchParams({
     inicio: query.period.start,
     fim: query.period.end,
@@ -124,13 +124,14 @@ function budgetEndpoint(query: BudgetQuery, preferences: EntriesPreferences, inv
     investimentos: String(investments),
   });
   setEntriesPreferences(params, preferences);
-  return `${BUDGET_PATH}?${params.toString()}`;
+  return params;
 }
 
 type NameOf = (id: number) => string | null;
 
-function namesOf(items: readonly Category[]): NameOf {
-  const names = new Map(items.map((item) => [item.id, item.nomeRel || item.nome]));
+/** An unknown nomeRel falls back to the whole name, as an empty one does. */
+function namesOf(items: readonly ReadCategory[]): NameOf {
+  const names = new Map(items.map((item) => [item.id, item.nomeRel instanceof UnknownValue ? item.nome : item.nomeRel || item.nome]));
   return (id) => names.get(id) ?? null;
 }
 
@@ -138,15 +139,14 @@ function categoryRef(id: number, nameOf: NameOf): CategoryRef {
   return { id, name: nameOf(id) };
 }
 
-function assemble(rows: readonly BudgetGoalRow[], nameOf: NameOf): BudgetReport['budgets'] {
-  const kept = rows.filter((row) => row.meta);
+function assemble(rows: readonly ReadBudgetGoal[], nameOf: NameOf): BudgetReport['budgets'] {
   const budgets: { [K in BudgetKind]?: KindBudget } = {};
   for (const [kind, code] of BUDGET_KINDS) {
-    const own = kept.filter((row) => row.tipo === code);
+    const own = rows.filter((row) => row.tipo === code);
     const generalRow = own.find((row) => row.categoria === undefined || row.categoria === null);
     const general = generalRow ? figuresOf(generalRow) : null;
-    const parents = new Map<number, BudgetGoalRow>();
-    const children = new Map<number, BudgetGoalRow[]>();
+    const parents = new Map<number, ReadBudgetGoal>();
+    const children = new Map<number, ReadBudgetGoal[]>();
     for (const row of own) {
       if (row.categoria == null) continue;
       const parentId = row.categoriaPai;
@@ -181,9 +181,9 @@ function assemble(rows: readonly BudgetGoalRow[], nameOf: NameOf): BudgetReport[
   return budgets;
 }
 
-function figuresOf(row: BudgetGoalRow): GoalFigures {
+function figuresOf(row: ReadBudgetGoal): GoalFigures {
   return {
-    goal: row.meta ?? 0,
+    goal: row.meta,
     confirmed: { amount: row.confirmado, remaining: row.realizarc, surplus: row.excedentec },
     projected: { amount: row.projetado, remaining: row.realizarp, surplus: row.excedentep },
   };

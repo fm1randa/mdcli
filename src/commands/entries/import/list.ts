@@ -1,5 +1,6 @@
 import { fetchBankTransactions, fetchImportCandidates, fetchImportDuplicates, isCreditCard } from '../../../lib/api.js';
-import type { Account } from '../../../types/index.js';
+import type { ReadAccount } from '../../../lib/api/registry-contract.js';
+import { knownOrFail } from '../../../lib/unknown-value.js';
 import { loadAccountSymbol } from '../../../lib/currencies.js';
 import { exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
@@ -55,7 +56,7 @@ export async function listAction(options: ImportListOptions): Promise<void> {
 
 export interface LoadedImport {
   document: ImportDocument;
-  account: Account | undefined;
+  account: ReadAccount | undefined;
   /** The raw statement payload, row for row with `document.transactions`. */
   payload: unknown;
   /** Row for row, every Entry a plan may link: the candidates plus the Reconciled ones they hide. */
@@ -97,7 +98,7 @@ export async function loadImport(options: ImportLoadOptions, flags: ImportPrefer
   // but a GET rarely has one (the web gets it from the sync PUT, which the CLI never sends on its own).
   // Without it, load what the web's import button loads: everything since a date, already imported or not.
   const summary = requested === undefined ? summaryStatement(link.summary) : null;
-  const since = summary === null ? (requested ?? defaultSince(account.dataUltimoExtrato, day)) : null;
+  const since = summary === null ? (requested ?? defaultSince(knownOrFail(account.dataUltimoExtrato), day)) : null;
   const payload: unknown = since === null ? summary : await fetchBankTransactions(connectionAccount, since);
   const preferences = resolveImportPreferences(await readImportPreferences(), flags);
   const document = toImportDocument({
@@ -174,7 +175,7 @@ async function fillDuplicates(document: ImportDocument, accountId: number): Prom
  */
 async function fillCandidates(
   document: ImportDocument,
-  account: Account | undefined,
+  account: ReadAccount | undefined,
   payload: unknown,
   preferences: ImportPreferences,
 ): Promise<Pick<LoadedImport, 'linkable' | 'existing'>> {
@@ -229,7 +230,7 @@ async function windowRows(document: ImportDocument): Promise<unknown[]> {
  * A card's candidates are its whole `proximoVencimento` invoice, like the web, plus the earlier
  * invoices the purchases fall in (issue #281): no date window.
  */
-async function invoiceRows(account: Account, document: ImportDocument): Promise<unknown[]> {
+async function invoiceRows(account: ReadAccount, document: ImportDocument): Promise<unknown[]> {
   const due = ownDueDate(account);
   if (due === null) {
     // No primeiraFatura fallback, like the web (see ownDueDate).
