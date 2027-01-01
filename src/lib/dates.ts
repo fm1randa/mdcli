@@ -147,6 +147,30 @@ export function addInterval(date: string, count: number, interval: 'd' | 'w' | '
   return toLocalDateString(new Date(year, month - 1, day + days));
 }
 
+const GROUPINGS = {
+  day: { step: 'd', keyLength: 10 },
+  month: { step: 'M', keyLength: 7 },
+  year: { step: 'y', keyLength: 4 },
+} as const;
+
+type Grouping = keyof typeof GROUPINGS;
+
+/** The day, month or year a YYYY-MM-DD date falls in: `YYYY-MM-DD`, `YYYY-MM` or `YYYY`. */
+export function periodKey(date: string, by: Grouping): string {
+  return date.slice(0, GROUPINGS[by].keyLength);
+}
+
+/** The key of every day, month or year from start to end, both included. */
+export function periodKeys(start: string, end: string, by: Grouping): string[] {
+  const last = periodKey(end, by);
+  const keys: string[] = [];
+  for (let count = 0; ; count += 1) {
+    const key = periodKey(addInterval(start, count, GROUPINGS[by].step), by);
+    if (key > last) return keys;
+    keys.push(key);
+  }
+}
+
 /** The API sends `YYYY-MM-DD` or `YYYY-MM-DDT00:00:00`; only the calendar day counts. */
 export function calendarDay(value: unknown): string | null {
   if (typeof value !== 'string') return null;
