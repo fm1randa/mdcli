@@ -2,7 +2,7 @@ import { fetchAllEntries, fetchInvoiceItems, isCreditCard, loadSessionPreference
 import { t } from '../../lib/i18n/index.js';
 import { shiftDueDate } from '../../lib/dates.js';
 import type { ReadEntry, ReadInvoiceItem } from '../../lib/api/entry-contract.js';
-import { whenKnown } from '../../lib/unknown-value.js';
+import { knownOrFail } from '../../lib/unknown-value.js';
 import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { asEntryId } from '../../lib/entry-id-brands.js';
 import type { CreatedEntryLookup } from './entry-id.js';
@@ -75,8 +75,10 @@ function inMask(mask: number | undefined, bit: number): boolean {
 function matchesFilters(entry: ReadEntry, params: ListParams): boolean {
   // The same bits the API filters the statement on (filters.ts), used
   // both for statement items and for invoice projections that stay.
-  const status = whenKnown(entry.status, statusBit);
-  if (typeof status === 'number' && !inMask(params.status, status)) return false;
+  if (params.status !== undefined) {
+    const status = statusBit(knownOrFail(entry.status));
+    if (status && !inMask(params.status, status)) return false;
+  }
   // tipoLancamento 0 lists every type on the API (docs/api-filters.md).
   if (params.entryType !== undefined && params.entryType !== 0 && !inMask(params.entryType, typeBit(entry))) return false;
   const repetitionBit = !entry.parcela ? 1 : entry.parcela === 'fixa' ? 4 : 2;

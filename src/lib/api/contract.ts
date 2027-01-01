@@ -206,8 +206,9 @@ export function decodeRecords<N, S>(needed: Contract<N>, shown: Contract<S>, bod
     const where = whereIs(item, index);
     const record = asRecord(item);
     if (record === null) refuseBody(context);
-    const known = decodeOrFail(needed, withoutNulls(needed, record), context, where);
-    const { decoded, found } = unknownFields(shown, withoutNulls(shown, record), context, where);
+    const sent = withoutNulls(shown, withoutNulls(needed, record));
+    const known = decodeOrFail(needed, sent, context, where);
+    const { decoded, found } = unknownFields(shown, sent, context, where);
     for (const [key, missed] of found) if (!warned.has(key)) warned.set(key, missed);
     return { ...known, ...decoded };
   });

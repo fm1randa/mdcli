@@ -222,6 +222,23 @@ describe('a field the command decides by stops it', () => {
   });
 });
 
+test('--status stops on an invoice item whose status it cannot read, and without it the item is listed', async () => {
+  const drift = (status: string) => api.on(`GET ${INVOICE}`, offContract({ ...cardInvoice('2026-01-16', '2026-01-08'), lancamentos: [{ ...CONTRACT_INSTALLMENT, conta: 202, dataPrevista: '2026-01-16', status }] }));
+  const ARGS = ['entries', 'list', '-a', '202', '-f', '2026-01-10', '-t', '2026-01-20', '--json'];
+  statement();
+  drift('confirmado');
+  expect(JSON.parse((await cli(...ARGS, '--status', 'pending')).stdout)).toEqual([]);
+
+  drift('arquivado');
+  const listed = await cli(...ARGS);
+  const filtered = await cli(...ARGS, '--status', 'pending');
+
+  expect(JSON.parse(listed.stdout)).toMatchObject([{ id: 60, status: 'unknown' }]);
+  expect(filtered.exitCode).toBe(1);
+  expect(filtered.stdout).toBe('');
+  expect(filtered.stderr).toContain('[id=60].status: expected one of');
+});
+
 test('null in an optional field is an absence: no warning, and the list is the same', async () => {
   const bare = { ...CONTRACT_INSTALLMENT, observacoes: undefined, tags: undefined, contaT: undefined };
   accounts(CHECKING_ACCOUNT, { ...CARD, banco: undefined, limite: undefined, contada: undefined });
