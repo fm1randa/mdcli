@@ -153,12 +153,13 @@ describe('local/no-raw-page-code', () => {
       'export function callback(make: () => number): void { page.evaluate(script(make)); }',
       'export function union(code: string | (() => number)): void { page.evaluate(script(code)); }',
       'export class Reader { code = "1"; read(): void { page.evaluate(this.code); } }',
+      "export function fallback(code: string): void { const { kept = code } = { kept: '1' }; page.evaluate(kept); }",
       'page.evaluate(SCRIPT);',
       'page.evaluate(ambient);',
       'page.evaluate(later);',
       "later = '2';",
     ].join('\n');
-    expect(await hits(code, SESSION, RULE)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(await hits(code, SESSION, RULE)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
   });
 
   test('passes a script built from literals and consts, and the objects its calls work with', async () => {

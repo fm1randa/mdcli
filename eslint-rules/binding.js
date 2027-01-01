@@ -41,11 +41,12 @@ function patternPath(pattern, name) {
 
 /**
  * What an expression reads, by its owner and under any alias: `bun:test.expect`, `chalk.default.gray`, or `Bun.file`
- * for a global. A parameter, a function of the file or a computed value has none.
+ * for a global. A parameter, a function of the file or a computed value is not one of those.
  */
 export function originOf(context, node, seen = new Set()) {
   if (node.type.startsWith("TS") && node.expression) return originOf(context, node.expression, seen);
-  const join = (base, path) => (base === undefined || path.includes(undefined) ? undefined : [base, ...path].join("."));
+  // A part nobody can name leaves an empty segment, which no owner has.
+  const join = (base, path) => [base, ...path].join(".");
   if (node.type === "MemberExpression") return join(originOf(context, node.object, seen), [memberName(node)]);
   if (node.type !== "Identifier") return undefined;
   const variable = variableOf(context, node);
@@ -58,7 +59,7 @@ export function originOf(context, node, seen = new Set()) {
     if (definition.node.type === "ImportNamespaceSpecifier") return module;
     return join(module, [importedAs(context, node)?.name ?? "default"]);
   }
-  if (definition.type !== "Variable" || !definition.node.init) return undefined;
+  if (!definition.node.init) return undefined;
   const path = patternPath(definition.node.id, definition.name);
   return path && join(originOf(context, definition.node.init, seen), path);
 }

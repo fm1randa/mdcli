@@ -56,7 +56,7 @@ function namesSourceFile(context, node) {
 function matcherCall(context, node) {
   if (node.callee.type !== "MemberExpression") return null;
   let { object } = node.callee;
-  if (object.type === "MemberExpression" && memberName(object) === "not") object = object.object;
+  if (memberName(object) === "not") object = object.object;
   if (object.type !== "CallExpression" || !EXPECT.test(originOf(context, object.callee))) return null;
   return { matcher: memberName(node.callee), expectCall: object };
 }

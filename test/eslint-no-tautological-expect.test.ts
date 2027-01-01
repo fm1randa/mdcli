@@ -53,7 +53,7 @@ describe('local/no-tautological-expect', () => {
       `import { file } from 'bun';\nconst source = await file('bin/cli.ts').text();\n${assertion}`,
       `const { file: open } = Bun;\nconst source = await open('bin/cli.ts')['text']();\n${assertion}`,
       `const text = readFileSync('src/lib/api.ts', 'utf8');\nconst source = text;\n${assertion}`,
-      "test('x', async () => { const text = Bun.file('bin/cli.ts').text(); const source = await text; expect(`${source}`).toContain('x'); });",
+      "test('x', async () => { const text = Bun.file('bin/cli.ts').text(); const source = await text; expect(`${1}${source}`).toContain('x'); });",
     ];
     for (const code of aliases) expect({ code, hits: await localRules(code, TEST_FILE) }).toEqual({ code, hits: ['local/no-tautological-expect'] });
   });
@@ -68,6 +68,7 @@ describe('local/no-tautological-expect', () => {
       "const source = readFileSync('src/a.ts', 'utf8');\nconst result = run(source);\ntest('x', () => { expect(result).toContain('x'); });",
       "const { length } = readFileSync('src/a.ts', 'utf8');\ntest('x', () => { expect(length).toBe(1); });",
       "test('x', () => { expect(Bun.file('src/a.ts').size).toBe(1); });",
+      "test('x', async () => { expect(await Bun.file('src/a.ts').exists()).toBe(true); });",
       "test('x', () => { expect(run('src/a.ts').text()).toBe('x'); });",
       "const a: string = b;\nconst b: string = a;\ntest('x', () => { expect(a).toBe('x'); });",
     ];

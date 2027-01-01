@@ -87,11 +87,11 @@ export default {
     /** Whether the place a function is written in types it as generic: `const load: <T>(v: unknown) => T = (v) => ...`. */
     function genericByContext(node) {
       const services = sourceCode.parserServices;
-      if (!FUNCTION_VALUES.has(node.type) || !services?.program) return false;
+      if (!FUNCTION_VALUES.has(node.type)) return false;
       const checker = services.program.getTypeChecker();
       const written = services.esTreeNodeToTSNodeMap.get(node);
       // A method of an object literal is no expression: the property it fills types it.
-      const filled = ts.isMethodDeclaration(written) && ts.isObjectLiteralExpression(written.parent)
+      const filled = ts.isMethodDeclaration(written)
         ? checker.getContextualType(written.parent)?.getProperty(written.name.getText())
         : undefined;
       const type = filled ? checker.getTypeOfSymbolAtLocation(filled, written) : checker.getContextualType(written);
