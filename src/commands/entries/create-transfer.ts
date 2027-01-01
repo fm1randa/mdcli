@@ -65,11 +65,11 @@ export function transferCurrencyProblem(origin: ReadAccount, destination: ReadAc
 
 /**
  * The category the web app defaults a transfer to, in the entry form and in the import (mdb.js 21282,
- * 46152): the active category of tipoL 15. Null when the catalog has none: there is nothing to default
+ * 46152): the active category of tipoL 15. Undefined when the catalog has none: there is nothing to default
  * to, so `entries create -T transfer` without --category refuses, and an import row keeps its own category.
  */
-export function findTransferCategory(categories: readonly ReadCategory[]): ReadCategory | null {
-  return categories.find((category) => knownOrFail(category.tipoL) === TRANSFER_CATEGORY_TIPO_L && isActiveRecord(category)) ?? null;
+export function findTransferCategory(categories: readonly ReadCategory[]): ReadCategory | undefined {
+  return categories.find((category) => knownOrFail(category.tipoL) === TRANSFER_CATEGORY_TIPO_L && isActiveRecord(category));
 }
 
 /** The category the web app defaults a new transfer to that destination to; exits when the catalog has none. */

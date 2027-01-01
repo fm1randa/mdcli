@@ -57,6 +57,7 @@ export function displayDueDate(account: ReadAccount): Decoded<{ nextDueDate: str
     whenKnown(decodeToShow(DUE_DATE_CONTRACT, { proximoVencimento: own }, ACCOUNTS_CONTEXT, whereIsCard(account)).proximoVencimento, (day) => day?.slice(0, 10) ?? null));
   return {
     nextDueDate,
+    // equivalent-mutant nullish -- the contract checked the date, so its day is always two digits
     dueDay: whenKnown(nextDueDate, (date) => (date ? (parseInteger(date.slice(8, 10)) ?? null) : null)),
   };
 }

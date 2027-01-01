@@ -152,7 +152,7 @@ async function invoiceAction(options: { account: string; month?: string; json?: 
 
   // Summing the items double-counts when a payment (tipo p) is listed: use the
   // API's bill total instead (real use 2026-10-19).
-  const total = whenKnown(summary.total ?? invoice.bill.valor, (value) => formatCurrency(value, symbol));
+  const total = whenKnown(summary.total, (value) => formatCurrency(value, symbol));
   logger.header(t('cardsInvoiceHeader', account.nome, dueDate, entries.length, total));
   printInvoiceSummary(invoiceSummaryRows(summary, symbol));
   // --summary without --json: the summary only, no items table.

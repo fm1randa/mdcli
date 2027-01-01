@@ -1,5 +1,4 @@
 import type { ReadAccount, ReadCurrency } from './api/registry-contract.js';
-import { UnknownValue } from './unknown-value.js';
 import { BRL_SYMBOL, UNLISTED_SYMBOL } from '../utils/currency.js';
 import { fetchAccounts, fetchCurrencies } from './api/registry.js';
 
@@ -18,8 +17,11 @@ let currencies: Promise<ReadCurrency[]> | null = null;
  */
 export async function loadCurrencySymbols(used: Iterable<number>): Promise<SymbolOf> {
   if ([...used].every((id) => id === DEFAULT_CURRENCY)) return (id) => (id === DEFAULT_CURRENCY ? BRL_SYMBOL : UNLISTED_SYMBOL);
-  const symbols = new Map((await (currencies ??= fetchCurrencies())).map(({ id, simbolo }) => [id, simbolo instanceof UnknownValue ? UNLISTED_SYMBOL : simbolo]));
-  return (id) => symbols.get(id) ?? UNLISTED_SYMBOL;
+  const symbols = new Map((await (currencies ??= fetchCurrencies())).map((c) => [c.id, c.simbolo]));
+  return (id) => {
+    const symbol = symbols.get(id);
+    return typeof symbol === 'string' ? symbol : UNLISTED_SYMBOL;
+  };
 }
 
 /** The symbol of one currency, for figures that all belong to one account. */

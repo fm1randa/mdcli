@@ -15,7 +15,7 @@ export async function fillTransferCategories(document: ImportDocument, catalog: 
   if (rows.length === 0) return;
   const categories = await catalog();
   const fallback = findTransferCategory(categories);
-  if (fallback === null) return;
+  if (fallback === undefined) return;
   for (const row of rows) {
     const suggested = categories.find((category) => category.id === row.suggestedCategory?.id);
     if (suggested?.tipo === 't') continue;

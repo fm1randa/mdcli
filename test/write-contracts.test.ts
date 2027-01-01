@@ -106,13 +106,31 @@ describe('a field that does not reach the request does not stop it', () => {
 
     api.on('POST /v1/metas/orcamento', {});
     api.on('GET /v2/lancamentos/metasorcamento', []);
-    categories(category(10, 'Casa Teste', 'd', { nomeRel: 7 }), ...BUDGET_EXTRA_CATEGORIES);
+    categories(category(10, 'Casa Teste', 'd', { nomeRel: 7 }), category(11, 'Casa Teste/Luz Teste', 'd', { pai: 10 }), ...BUDGET_EXTRA_CATEGORIES);
     const budget = await cli('budget', 'set', '--category', '10', '--value', '-100', '--month', '2026-01', '--dangerously-skip-confirmation');
     expect({ exitCode: budget.exitCode, error: budget.exitCode === 0 ? '' : budget.stderr }).toEqual({ exitCode: 0, error: '' });
     expect(budget.stdout).toContain('Casa Teste');
     expect(budget.stderr).toContain('[id=10].nomeRel');
+    const child = await cli('budget', 'set', '--category', '11', '--value', '-50', '--month', '2026-01', '--dry-run');
+    expect(child.stdout).toContain('Luz Teste');
+    expect(child.stdout).not.toContain('Casa Teste/Luz Teste');
     expect(writes()).toEqual(['PUT /v1/cadastros/tags/501', 'POST /v1/metas/orcamento']);
   });
+});
+
+test('entries update to a card without closing days takes the invoice after the one due that day, and stops on an unreadable one', async () => {
+  api.on('PUT /v1/lancamentos/60', entryAnswer(60));
+  const move = () => cli(...TO_CARD, '-D', '2026-01-16');
+  expect((await move()).exitCode).toBe(0);
+  const [withClosing] = mutations(api);
+  accounts(CHECKING_ACCOUNT, { ...CARD, fechamento: undefined });
+  expect((await move()).exitCode).toBe(0);
+  const [, without] = mutations(api);
+  expect([withClosing?.body, without?.body]).toMatchObject([{ dataPrevista: '2026-02-16' }, { dataPrevista: '2026-02-16' }]);
+
+  accounts(CHECKING_ACCOUNT, { ...CARD, fechamento: 'oito' });
+  expect((await move()).stderr).toContain('[id=202].fechamento: expected a number, received "oito"');
+  expect(writes()).toHaveLength(2);
 });
 
 describe('a read after the write', () => {
@@ -141,7 +159,7 @@ describe('a read after the write', () => {
     const result = await cli('sync', 'run', 'all', '--yes');
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('[id=201].nome: expected text, received 5 Already updated: 501.');
+    expect(result.stderr).toContain('✗ [id=201].nome: expected text, received 5 Already updated: 501.');
     expect(result.stderr).not.toContain('nothing was saved');
     expect(writes()).toEqual(['PUT /v1/integracao/connection/update/501']);
   });

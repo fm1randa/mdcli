@@ -11,7 +11,7 @@ const day = (value: string | null | undefined | UnknownValue): string | null | U
  * from md.js, resumo.setParams). Both the text summary and --json --summary
  * read it, so they cannot disagree.
  */
-export function normalizeInvoiceSummary({ bill, dueDate, summary: resumo }: InvoiceToShow, account: Pick<ReadAccount, 'limite'>): Decoded<NormalizedInvoiceSummary> {
+export function normalizeInvoiceSummary({ bill, dueDate, summary: resumo }: InvoiceToShow, account: Pick<ReadAccount, 'limite'>): Decoded<NormalizedInvoiceSummary & { total: number }> {
   return {
     id: bill.id ?? null,
     closed: whenKnown(bill.id, (id) => id !== undefined),

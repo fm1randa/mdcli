@@ -115,23 +115,23 @@ describe('a shown field in another format is unknown, with one warning', () => {
   });
 
   test('cards invoice --summary', async () => {
-    const summary = { totalFatura: '300', despesas: null, disponivel: 'x', vencimento: '16/01' };
-    api.on(`GET ${INVOICE}`, offContract({ ...cardInvoice('2026-01-16', '2026-01-08', -300), id: 'x', resumo: summary }));
+    const summary = { totalFatura: '300', pagamentosConf: null, disponivel: 'x', vencimento: '16/01' };
+    api.on(`GET ${INVOICE}`, offContract({ ...cardInvoice('2026-01-16', '', -300), fechamento: null, id: 'x', resumo: summary }));
 
     const result = await cli('cards', 'invoice', '-a', '202', '--summary', '--json');
     const table = await cli('cards', 'invoice', '-a', '202', '--summary');
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout).invoice).toMatchObject({
-      id: 'unknown', closed: 'unknown', total: 'unknown', dueDate: 'unknown', available: 'unknown', expenses: null, closingDate: '2026-01-08', limit: 1000,
+      id: 'unknown', closed: 'unknown', total: 'unknown', dueDate: 'unknown', available: 'unknown', paid: null, expenses: null, income: null, closingDate: null, limit: 1000,
     });
     expect(result.stderr).toContain('resumo.totalFatura: expected a number, received "300"');
-    expect(result.stderr).not.toContain('despesas');
+    expect(result.stderr).not.toContain('pagamentosConf');
     expect(table.stdout).toMatch(/Total: Unknown/);
   });
 
   test('entries list, in --json, --csv and the table', async () => {
-    statement({ ...CONTRACT_INSTALLMENT, status: 'arquivado', agendaId: '9', dataEfetiva: 1, metaEconomia: 'x', ndocumento: 3 }, { ...CONTRACT_TRANSFER, contaT: 'x' });
+    statement({ ...CONTRACT_INSTALLMENT, status: 'arquivado', agendaId: '9', dataEfetiva: 1, metaEconomia: 'x', ndocumento: 3 }, { ...CONTRACT_TRANSFER, contaT: 'x', metaEconomiaOrigem: 999 });
 
     const { rows, stderr } = await shown('entries', 'list', '-a', '201');
     const csv = await cli('entries', 'list', '-a', '201', '--csv');
@@ -140,13 +140,14 @@ describe('a shown field in another format is unknown, with one warning', () => {
     expect(rows[0]).toMatchObject({
       id: 60, value: -250, status: 'unknown', seriesId: 'unknown', effectiveDate: 'unknown', savingsGoalId: 'unknown', savingsGoalName: 'unknown', documentNumber: 'unknown',
     });
-    expect(rows[1]).toMatchObject({ id: 50, transferAccountId: 'unknown' });
+    expect(rows[1]).toMatchObject({ id: 50, transferAccountId: 'unknown', savingsGoalId: 999, savingsGoalName: null });
     expect(stderr).toContain('[id=60].status');
     const [, first, second] = csv.stdout.trim().split('\n');
     expect(first).toContain('unknown');
     expect(second).toContain('unknown');
     expect(table.exitCode).toBe(0);
     expect(table.stdout).toContain('Unknown');
+    expect(table.stdout).toMatch(/│ 999 +│/);
   });
 
   test('a currency symbol shows as the one of a currency the list lacks', async () => {
