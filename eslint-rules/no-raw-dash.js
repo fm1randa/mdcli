@@ -1,15 +1,11 @@
 // An empty table cell is cell(null) from src/utils/text.ts: the import and
 // sync tables repeated chalk.gray('-') next to it (Maintenance 2026-10-26).
-function isChalkGray(callee) {
-  return (
-    callee.type === "MemberExpression" &&
-    !callee.computed &&
-    callee.object.type === "Identifier" &&
-    callee.object.name === "chalk" &&
-    callee.property.type === "Identifier" &&
-    callee.property.name === "gray"
-  );
-}
+// The call is found by what it reaches, so an alias of chalk or of gray is one
+// too, and another object named chalk is not (JAR-069).
+import { originOf } from "./binding.js";
+
+/** chalk's gray; a chalk nothing in the file declares is read as the real one. */
+const GRAY = new Set(["chalk.default.gray", "chalk.gray"]);
 
 export default {
   meta: {
@@ -24,7 +20,7 @@ export default {
     return {
       CallExpression(node) {
         const [arg] = node.arguments;
-        if (isChalkGray(node.callee) && node.arguments.length === 1 && arg.type === "Literal" && arg.value === "-") {
+        if (node.arguments.length === 1 && arg.type === "Literal" && arg.value === "-" && GRAY.has(originOf(context, node.callee))) {
           context.report({ node, messageId: "rawDash" });
         }
       },
