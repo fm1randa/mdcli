@@ -77,7 +77,8 @@ export function linkedCandidate(row: BankTransactionRow): ImportCandidate | null
 }
 
 /**
- * Links the row to `entry`. `after` keeps the Entry's value and description until `applyOverwrite`.
+ * Links the row to `entry`. The server gives the Entry the bank value whatever `sobrescrever` says (#553);
+ * only a card's candidates can have another one. `after` keeps the description until `applyOverwrite`.
  * `notes`, when the plan writes them, replace the linked item's `observacoes`.
  */
 export function planConciliate(
@@ -93,12 +94,11 @@ export function planConciliate(
   // Two single links to one Entry stay as they were; a group never shares its Entries.
   const reused = groupedEntry(run, [entry.id], true);
   if (reused !== null) return reused;
-  const kept = { value: entry.value, description: entry.description };
   run.conciliated.push({
     ...reference(row),
     link: { kind: 'one', entryId: entry.id },
-    before: kept,
-    after: { ...kept },
+    before: { value: entry.value, description: entry.description },
+    after: { value: row.value ?? entry.value, description: entry.description },
     ...(notes === undefined ? {} : { notes }),
   });
   return null;
@@ -162,6 +162,10 @@ function planSelected(row: BankTransactionRow, selection: RunSelection, run: Run
   if (placed !== null) return placed;
   const linked = linkedCandidate(row);
   if (linked !== null) return planConciliate(row, linked, run);
+  if (row.conciliatedGroup !== undefined) {
+    run.skipped.push({ ...reference(row), reason: 'conciliated' });
+    return null;
+  }
   // An unlinked candidate is only a hint: it is linked by hand (conciliate with its id), never blocks import.
   if (row.duplicateOf !== null && !selection.includeDuplicates) {
     run.skipped.push({ ...reference(row), reason: 'duplicate' });

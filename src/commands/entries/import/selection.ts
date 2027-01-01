@@ -142,6 +142,7 @@ function planItem(row: BankTransactionRow, item: ResolvedPlanItem, options: Item
       if (linked !== null) {
         return t('errorEntryAlreadyRecords', linked.id);
       }
+      if (row.conciliatedGroup !== undefined) return t('errorGroupAlreadyRecords', row.conciliatedGroup);
       const value = item.value ?? row.value;
       // Money out to a card goes as any other outgoing transfer, with no invoice date and no plastico (`v()`, mdb.js 21039-21097).
       const problem = item.transferAccount === null || value === null
@@ -207,6 +208,7 @@ function planLink(
   }
   const linked = linkedCandidate(row);
   if (linked !== null) return planConciliate(row, linked, run, notes);
+  if (row.conciliatedGroup !== undefined) return t('errorGroupAlreadyRecords', row.conciliatedGroup);
   if (row.candidates.length === 0) return t('errorNoEntryMatches');
   const count = row.candidates.length;
   return t('errorEntriesMayMatch', count, formatIds(row.candidates), options.entryHint(label(row)));

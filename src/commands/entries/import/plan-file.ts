@@ -59,6 +59,7 @@ const DIAGNOSTIC_KEYS = new Set([
   'suggestedCategory',
   'duplicateOf',
   'alreadyConciliated',
+  'conciliatedGroup',
   'candidates',
 ]);
 const ITEM_KEYS = new Set([...SELECTION_KEYS, ...DIAGNOSTIC_KEYS]);

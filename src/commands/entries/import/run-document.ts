@@ -81,7 +81,7 @@ export interface RunDocument {
   imported: ImportedItem[];
   conciliated: ConciliatedItem[];
   rejected: RunReference[];
-  skipped: (RunReference & { reason: 'duplicate' | 'plan' })[];
+  skipped: (RunReference & { reason: 'duplicate' | 'conciliated' | 'plan' })[];
   markImportedError: string | null;
 }
 

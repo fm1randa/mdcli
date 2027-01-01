@@ -22,13 +22,18 @@ export const enImport: typeof SectionType = {
     'if that is earlier or missing. --since loads the statement from another date.\n' +
     '\nOn its own, each bank transaction is linked to at most one existing entry (entry), as the web does:\n' +
     'same value; an entry on the bank date first, then the day before, the day after, 2 days before,\n' +
-    '2 days after (as far as the automatic linking preference or --auto-link allows; never links nothing);\n' +
+    '2 days after (as far as the automatic linking preference or --auto-link allows; never links nothing\n' +
+    'and marks nothing as already reconciled, as the web, so the list offers again what was reconciled);\n' +
     'the same document number first. Reconciled entries are not listed as candidates and are\n' +
     'linked only on the same day, but --plan ("entry") and --edit (conciliate <prefix> <entryId>)\n' +
     'may still name one. On a credit card the candidates are the whole invoice of its next due date\n' +
     '(proximoVencimento), with no date window; a card without one cannot be imported.\n' +
     'By hand, --plan ("entries") and --edit (conciliate <prefix> <id>,<id>) link several entries of the\n' +
     'search window to one bank transaction when their values add up to the bank value (the web\'s agrupar).\n' +
+    'After that the reconciled group, of the same date and value, records the bank transaction: it shows as already\n' +
+    'reconciled, with the action skip, and the group cannot be linked again.\n' +
+    'The linked entry takes the bank value, with or without --overwrite. Only on a card can the values differ; the run\n' +
+    'warns when the value changes.\n' +
     '\nAI suggestions come from the server and may differ between runs; pin the category with\n' +
     '--category, --plan or --edit.',
   importRunDescription: () =>
@@ -187,11 +192,12 @@ export const enImport: typeof SectionType = {
   importRejectedHeader: () => 'Rejected',
   importSkippedHeader: () => 'Skipped',
   importSkipReasonDuplicate: () => 'duplicate',
+  importSkipReasonConciliated: () => 'already reconciled',
   importSkipReasonPlan: () => 'plan',
   importDryRunNote: () => 'Dry run: nothing was written.',
   importReconciledKeepsFields: (prefix, entryId) =>
     `${prefix} (entry ${entryId}) is already reconciled: ` +
-    'the web only overwrites entries that are not reconciled, so it keeps its fields.',
+    `the web only overwrites entries that are not reconciled, so it keeps its ${enImport.importOverwriteFields()}.`,
   importOverwrittenHeader: () => 'Overwritten by the bank',
   importOverwriteOn: (fields, origin) =>
     `Overwrite on${origin}: linked entries that are not reconciled take the bank transaction's ${fields}.`,

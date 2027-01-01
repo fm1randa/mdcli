@@ -19,7 +19,7 @@ import { planRun, type ImportRequirements } from './plan.js';
 import { pickBankTransactions, unmatchedPrefix } from './prefix.js';
 import { emptyRun, failOnProblems, runJson, type RunDocument } from './run-document.js';
 import { readPlanFile } from './plan-file.js';
-import { overwrittenNames, printRun } from './run-output.js';
+import { overwrittenNames, printRun, warnValueChanges } from './run-output.js';
 import { loadAccountSymbol } from '../../../lib/currencies.js';
 import { resolveSelection } from './resolved-selection.js';
 import { importCategory, planSelection } from './selection.js';
@@ -76,7 +76,9 @@ export async function runAction(options: ImportRunOptions): Promise<void> {
   };
   // The web's commit marks every row of the statement it read, so a run that only leaves rows
   // alone (skip) still commits: markImported is how the web persists "Não importar".
-  if (!options.json) printRun(run, { ...context, symbol: await loadAccountSymbol(document.account.id, account && [account]) });
+  const symbol = await loadAccountSymbol(document.account.id, account && [account]);
+  if (!options.json) printRun(run, { ...context, symbol });
+  warnValueChanges(run, symbol);
   if (!dryRun) {
     if (!options.yes && !options.json) {
       const confirmed = await promptConfirmation(t('confirmImport'));
@@ -235,10 +237,11 @@ function listCommand(options: ImportRunOptions): string {
   return args.map((arg) => (/^[\w./:@-]+$/.test(arg) ? arg : JSON.stringify(arg))).join(' ');
 }
 
-/** A duplicate the listing would skip opens as import (or without a category) instead. A linked one stays linked. */
+/** A duplicate the listing would skip opens as import (or without a category) instead. A linked one stays linked, and one a group records stays skipped. */
 function includeDuplicates(document: ImportDocument): void {
   for (const row of document.transactions) {
     if (row.duplicateOf === null || row.action !== 'skip') continue;
+    if (row.conciliatedGroup !== undefined) continue;
     row.action = 'import';
   }
 }

@@ -309,7 +309,9 @@ mdcli entries list --account principal --repetition installment,fixed
 mdcli entries list --account principal --status pending
 mdcli entries list --account principal --keywords "mercado"
 
-# Todos os campos de um lançamento; --json é o formato da listagem, --raw a resposta da API
+# Todos os campos de um lançamento; --json é o formato da listagem, --raw a resposta da API.
+# O ID em texto de um agrupado (ex.: 4242GL2026-10-08), que o entries list mostra, não é aceito
+# aqui, nem em update e delete: abra o agrupado no app web
 mdcli entries show 12345
 mdcli entries show 12345 --raw
 
@@ -472,7 +474,11 @@ mdcli entries import list --account principal --since 2026-10-01 --json
 # padrão é o período do extrato ±2 dias). Num cartão, os candidatos são a fatura
 # inteira do próximo vencimento e as faturas já fechadas em que caem as compras
 # do extrato, então uma compra já conciliada numa fatura fechada não volta como
-# nova; um cartão sem próximo vencimento não importa
+# nova; um cartão sem próximo vencimento não importa.
+# Uma transação já conciliada com vários lançamentos aparece como já conciliada, com
+# a ação skip: o Meu Dinheiro troca os lançamentos por um agrupado de mesma data e valor,
+# com ID em texto (ex.: 4242GL2026-10-08, "conciliatedGroup" no --json), que não pode
+# ser vinculado de novo
 mdcli entries import list --account principal --search-from 2026-10-01 --search-to 2026-10-20
 
 # Importa transações escolhidas pelo prefixo, todas na mesma categoria;
@@ -490,7 +496,9 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --in
 # projeto, tags e número do documento dos lançamentos vinculados não
 # conciliados) e --no-overwrite desliga; --fill-description preenche a
 # descrição vazia dos vinculados e --no-fill-description desliga. Nada é
-# gravado de volta na preferência
+# gravado de volta na preferência. Com ou sem a sobrescrita, o lançamento vinculado
+# fica com o valor do banco: num cartão, onde os valores podem ser diferentes, o run
+# mostra o valor antes e depois e avisa quando ele muda
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --overwrite --fill-description --yes
 
 # As preferências de importação do app web também valem: o modo da conciliação
@@ -499,7 +507,9 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --ov
 # Flags trocam cada uma só nesta execução, sem gravar a preferência:
 # --auto-link never|same-day|1-day|2-days, --rules/--no-rules, --ai/--no-ai
 # (list e run) e --notes-from-description/--no-notes-from-description (run).
-# O --dry-run mostra cada valor e de onde veio (preferência, flag ou padrão)
+# O --dry-run mostra cada valor e de onde veio (preferência, flag ou padrão).
+# Com never, como no app web, nada é vinculado nem marcado como já conciliado, e a
+# listagem volta a oferecer o que já foi conciliado: confira antes de importar
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
 
 # Uma ação por transação (import, conciliate, skip, reject) num arquivo JSON,

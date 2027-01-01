@@ -22,13 +22,18 @@ export const ptBRImport = {
     'se for anterior ou estiver ausente. --since carrega o extrato a partir de outra data.\n' +
     '\nSozinha, cada transação bancária é vinculada a no máximo um lançamento existente (entry), como o app web faz:\n' +
     'mesmo valor; primeiro um lançamento na data do banco, depois no dia anterior, no dia seguinte, 2 dias antes,\n' +
-    '2 dias depois (até onde a preferência de conciliação automática ou --auto-link permite; never não vincula nada);\n' +
+    '2 dias depois (até onde a preferência de conciliação automática ou --auto-link permite; never não vincula nada\n' +
+    'nem marca como já conciliado, como o app web, então a listagem volta a oferecer o que já foi conciliado);\n' +
     'primeiro o mesmo número de documento. Lançamentos conciliados não são listados como candidatos e são\n' +
     'vinculados apenas no mesmo dia, mas --plan ("entry") e --edit (conciliate <prefixo> <entryId>)\n' +
     'ainda podem nomear um. Num cartão de crédito, os candidatos são a fatura inteira da próxima data de vencimento\n' +
     '(proximoVencimento), sem janela de datas; um cartão sem ela não pode ser importado.\n' +
     'À mão, --plan ("entries") e --edit (conciliate <prefixo> <id>,<id>) vinculam vários lançamentos da\n' +
     'janela de busca a uma transação bancária quando a soma dos valores é o valor do banco (o agrupar do app web).\n' +
+    'Depois disso a transação é registrada pelo agrupado conciliado, de mesma data e valor: ela aparece como já conciliada,\n' +
+    'com a ação skip, e o agrupado não pode ser vinculado de novo.\n' +
+    'O lançamento vinculado fica com o valor do banco, com ou sem --overwrite. Só num cartão os valores podem ser\n' +
+    'diferentes; o run avisa quando o valor muda.\n' +
     '\nAs sugestões de IA vêm do servidor e podem variar entre execuções; fixe a categoria com\n' +
     '--category, --plan ou --edit.',
   importRunDescription: () =>
@@ -72,7 +77,7 @@ export const ptBRImport = {
   importRunNothingNew: (since: string) =>
     `Nenhuma transação bancária desde ${since}. Repita o --since que usou no "entries import list" para carregar essas transações.`,
   importCandidateLinked: (id: number) => `${id} (vinculado)`,
-  importCandidateAlreadyConciliated: (id: number) => `${id} (já conciliado)`,
+  importCandidateAlreadyConciliated: (id: number | string) => `${id} (já conciliado)`,
   importListSummaryHeader: (count: number, start: string, end: string) =>
     `Novas transações bancárias (${count}), extrato de ${start} a ${end}`,
   importListStatementHeader: (count: number, since: string) =>
@@ -187,11 +192,12 @@ export const ptBRImport = {
   importRejectedHeader: () => 'Rejeitados',
   importSkippedHeader: () => 'Pulados',
   importSkipReasonDuplicate: () => 'duplicado',
+  importSkipReasonConciliated: () => 'já conciliado',
   importSkipReasonPlan: () => 'planejado',
   importDryRunNote: () => 'Simulação: nada foi gravado.',
   importReconciledKeepsFields: (prefix: string, entryId: number) =>
     `${prefix} (lançamento ${entryId}) já está conciliado: ` +
-    'o app web só sobrescreve lançamentos não conciliados, então ele mantém seus campos.',
+    `o app web só sobrescreve lançamentos não conciliados, então ele mantém ${ptBRImport.importOverwriteFields()}.`,
   importOverwrittenHeader: () => 'Sobrescritos pelo banco',
   importOverwriteOn: (fields: string, origin: string) =>
     `Sobrescrita ligada${origin}: os lançamentos vinculados que não estão conciliados recebem ${fields} da transação bancária.`,

@@ -113,10 +113,12 @@ export interface Entry extends EntryCore {
 /**
  * A row of GET /v2/lancamentos. An invoice projection (projecaoFatura) comes
  * without an ID, and a row may come without its planned date, where data is
- * the date the CLI shows. GET /v1/lancamentos/:id answers a whole Entry.
+ * the date the CLI shows. Entries grouped by a conciliation come as one row
+ * whose ID is text, "<number>GL<date>" (#554). GET /v1/lancamentos/:id
+ * answers a whole Entry.
  */
 export type ListedEntry = Omit<Entry, 'id' | 'dataPrevista'> & {
-  id?: Entry['id'] | null;
+  id?: Entry['id'] | string | null;
   dataPrevista?: string | null;
 };
 
