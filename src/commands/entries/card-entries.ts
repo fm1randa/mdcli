@@ -28,7 +28,7 @@ export interface FailedInvoice {
 }
 
 type InvoiceRead =
-  | { ok: true; items: ReadInvoiceItem[] | null }
+  | { ok: true; items: ReadInvoiceItem[] }
   | { ok: false; failure: FailedInvoice };
 
 
@@ -140,7 +140,7 @@ export async function fetchListEntries(
       failedInvoices.push(read.failure);
       continue;
     }
-    for (const item of read.items ?? []) {
+    for (const item of read.items) {
       const entry = toEntry(item, card, due);
       if (seen.has(String(entry.id)) || !matchesFilters(entry, params)) continue;
       seen.add(String(entry.id));
@@ -169,7 +169,7 @@ export function cardEntryLookup(card: {
     looksUpAnyId: true,
     find: async () => {
       const items = await fetchInvoiceItems(card.id, card.dueDate);
-      return (items ?? [])
+      return items
         .filter((e) => e.descricao === card.description && toCents(e.valor) === toCents(card.value))
         .flatMap((e) => {
           const id = asEntryId(e.id);

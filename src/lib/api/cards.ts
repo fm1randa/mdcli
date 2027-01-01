@@ -80,9 +80,9 @@ export async function fetchInvoiceToShow(cardId: number, dueDate: string): Promi
   };
 }
 
-/** Only the items of an invoice, for the lists; null when the API sent no list. */
-export async function fetchInvoiceItems(cardId: number, dueDate: string): Promise<ReadInvoiceItem[] | null> {
-  return readItems(await decodeInvoice(ITEMS_CONTRACT, cardId, dueDate), `GET ${invoiceEndpoint(cardId, dueDate)}`);
+/** Only the items of an invoice, for the lists; none when the API sent no list. */
+export async function fetchInvoiceItems(cardId: number, dueDate: string): Promise<ReadInvoiceItem[]> {
+  return readItems(await decodeInvoice(ITEMS_CONTRACT, cardId, dueDate), `GET ${invoiceEndpoint(cardId, dueDate)}`) ?? [];
 }
 
 async function decodeInvoice<T>(contract: Contract<T>, cardId: number, dueDate: string): Promise<T> {

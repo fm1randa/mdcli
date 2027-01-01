@@ -291,3 +291,27 @@ test('rules list still works with the registries a rule names', async () => {
   expect(rows).toMatchObject([{ id: 71, accountName: 'Conta Teste' }]);
   expect(stderr).toContain('[id=201].limite');
 });
+
+describe('entries list with the invoice of a card', () => {
+  const ARGS = ['entries', 'list', '-a', '201,202', '-f', '2026-01-10', '-t', '2026-01-25'];
+  const purchase = { id: 78, descricao: 'Livro', valor: -40, data: '2026-01-05' };
+  const invoice = (lancamentos: unknown) => api.on(`GET ${INVOICE}`, offContract({ ...cardInvoice('2026-01-16', '2026-01-08'), lancamentos }));
+
+  test('an invoice with no list of items adds nothing', async () => {
+    statement({ ...CONTRACT_INSTALLMENT, id: 60 });
+    invoice(null);
+    expect((await shown(...ARGS)).rows.map((row) => row.id)).toEqual([60]);
+    invoice([purchase]);
+    expect((await shown(...ARGS)).rows.map((row) => row.id).sort()).toEqual([60, 78]);
+  });
+
+  test('orders by the planned date, and by the date of an entry that has none', async () => {
+    statement(
+      { ...CONTRACT_INSTALLMENT, id: 61, data: '2026-01-20', dataPrevista: null },
+      { ...CONTRACT_INSTALLMENT, id: 62, data: '2026-01-24', dataPrevista: '2026-01-12' },
+    );
+    invoice([purchase]);
+    // The purchase counts on the due date of its invoice, 2026-01-16.
+    expect((await shown(...ARGS)).rows.map((row) => row.id)).toEqual([62, 78, 61]);
+  });
+});
