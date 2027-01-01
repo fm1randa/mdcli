@@ -2,7 +2,7 @@ import type { ApiRegime, CategoryEvolutionSumRow } from '../types/index.js';
 import { roundToCents } from '../utils/currency.js';
 import { apiGet, loadSessionPreferences } from './api.js';
 import { decodeOrFail, either, listOf, nullable, number, object, oneOf, optional, text, type Contract } from './api/contract.js';
-import { addInterval } from './dates.js';
+import { periodKeys } from './dates.js';
 import { setEntriesPreferences } from './entries-preferences.js';
 import { t } from './i18n/index.js';
 import { idOrNull } from './payload.js';
@@ -29,7 +29,7 @@ export interface EvolutionQuery {
 interface MonthlyFigures {
   /** One value per month of the period, 0 without entries. */
   readonly months: Readonly<Record<string, number>>;
-  /** The total over every month of the period, current and future ones included. */
+  /** `total` divided by the number of months of the period, the current and future ones included. */
   readonly average: number;
   readonly total: number;
 }
@@ -83,16 +83,6 @@ async function fetchSums(query: EvolutionQuery): Promise<CategoryEvolutionSumRow
   return decodeOrFail<{ sum: CategoryEvolutionSumRow[] }>({ sum: listOf(object(SUM_ROW)) }, body, CONTEXT).sum;
 }
 
-function monthsOf(startDate: string, endDate: string): string[] {
-  const first = `${startDate.slice(0, 7)}-01`;
-  const months: string[] = [];
-  for (let count = 0; ; count += 1) {
-    const day = addInterval(first, count, 'M');
-    if (day > endDate) return months;
-    months.push(day.slice(0, 7));
-  }
-}
-
 interface Sum {
   readonly categoryId: number | null;
   readonly parentId: number | null;
@@ -139,7 +129,7 @@ export async function loadCategoryEvolution(
   excluded: ReadonlySet<number>,
   nameOf: (categoryId: number) => string,
 ): Promise<CategoryEvolution> {
-  const months = monthsOf(query.startDate, query.endDate);
+  const months = periodKeys(query.startDate, query.endDate, 'month');
   const sums: Record<CategoryEvolutionSumRow['tipo'], Sum[]> = { d: [], r: [] };
   for (const { categoria, categoriaPai, tipo, data, projetado } of await fetchSums(query)) {
     // A month outside the period would vanish from the columns and still weigh on the total.

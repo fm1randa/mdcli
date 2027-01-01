@@ -3,7 +3,7 @@ import { roundToCents } from '../utils/currency.js';
 import { accountRestriction, holdsMoney, isInWebView } from './account-balances.js';
 import { apiGet, fetchAccounts, fetchWebConfig, loadSessionPreferences } from './api.js';
 import { decodeOrFail, either, listOf, nullable, number, object, optional, text, type Contract } from './api/contract.js';
-import { addInterval, calendarDay, type DateRange } from './dates.js';
+import { addInterval, calendarDay, periodKey, periodKeys, type DateRange } from './dates.js';
 import { t } from './i18n/index.js';
 import { idOrNull } from './payload.js';
 import { loadUsageSettings, settingOn } from './usage-settings.js';
@@ -81,25 +81,11 @@ async function fetchSum<Row>(row: Contract<Row>, params: Record<string, string>,
   return decodeOrFail<{ sum: Row[] }>({ sum: listOf(object(row)) }, body, CONTEXT).sum;
 }
 
-const KEY_LENGTH: Record<CashFlowGrouping, number> = { day: 10, month: 7, year: 4 };
-const STEP = { day: 'd', month: 'M', year: 'y' } as const satisfies Record<CashFlowGrouping, string>;
-
-function periodKeys({ period, by }: CashFlowQuery): string[] {
-  const keyOf = (date: string): string => date.slice(0, KEY_LENGTH[by]);
-  const last = keyOf(period.end);
-  const keys: string[] = [];
-  for (let count = 0; ; count += 1) {
-    const key = keyOf(addInterval(period.start, count, STEP[by]));
-    if (key > last) return keys;
-    keys.push(key);
-  }
-}
-
 /** A row's period; the server may answer `YYYY` or `YYYY-MM` for the first day of it (J, mdb.js 44216). */
 function movementKey(data: string, by: CashFlowGrouping): string {
   const day = calendarDay(`${data}-01-01`);
   if (day === null) throw new Error(t('errorApiUnexpectedBody', CONTEXT));
-  return day.slice(0, KEY_LENGTH[by]);
+  return periodKey(day, by);
 }
 
 const isOutflow = (tipo: string): boolean => tipo === 'd' || tipo === 'ts';
@@ -151,7 +137,7 @@ export async function loadCashFlow(query: CashFlowQuery): Promise<CashFlowReport
   const byKey = Map.groupBy(counted, (row) => movementKey(row.data, by));
   const openingBalance = roundToCents(opening.filter(isShown).reduce((sum, row) => sum + row.projetado, 0));
   let balance = openingBalance;
-  const rows = periodKeys(query).map((key): CashFlowRow => {
+  const rows = periodKeys(period.start, period.end, by).map((key): CashFlowRow => {
     const totals = totalsOf(byKey.get(key) ?? []);
     balance = roundToCents(balance + totals.net);
     return { key, ...totals, balance };

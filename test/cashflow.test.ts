@@ -236,6 +236,7 @@ describe('the accounts cashflow adds up', () => {
   test.each([
     ['without a type', {}],
     ['with a null type', { tipo: null }],
+    ['with an empty type', { tipo: '' }],
   ])('a row %s counts only in the result, as on the web', async (_, tipo) => {
     answers([], [{ conta: 201, data: '2026-11', ...tipo, projetado: -20 }]);
 
