@@ -115,8 +115,9 @@ describe('local/no-generic-cast', () => {
       'export const checked = ((v: unknown) => v as never) satisfies Load;',
       'export const inner: Load = (v) => [1].map(() => v as never)[0] as never;',
       'export const annotatedMethod: { load: Load } = { load(v: unknown) { return v as never; } };',
+      'export const optional: { load?: Load; read?: Load } = { load: (v) => v as never, read(v: unknown) { return v as never; } };',
     ];
-    for (const area of AREAS) expect(await lines(code, area)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12]);
+    for (const area of AREAS) expect(await lines(code, area)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12, 13, 13]);
   });
 
   test('passes a cast to never in a function its context types with no type parameter', async () => {

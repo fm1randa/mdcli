@@ -95,7 +95,7 @@ export default {
         ? checker.getContextualType(written.parent)?.getProperty(written.name.getText())
         : undefined;
       const type = filled ? checker.getTypeOfSymbolAtLocation(filled, written) : checker.getContextualType(written);
-      return (type?.getCallSignatures() ?? []).some((signature) => signature.typeParameters);
+      return (type ? checker.getNonNullableType(type).getCallSignatures() : []).some((signature) => signature.typeParameters);
     }
 
     const inGeneric = (node) =>
