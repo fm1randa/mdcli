@@ -31,6 +31,7 @@ export function renderEditFile(document: ImportDocument, categories: readonly Re
       unusable.push(row.id ?? row.integrationId ?? '?');
       continue;
     }
+    if (row.conciliatedGroup !== undefined) out.push(t('importEditConciliatedGroup', row.id, row.conciliatedGroup));
     if (row.candidates.length > 0) {
       out.push(t('importEditCandidates', row.id));
       for (const candidate of row.candidates) {

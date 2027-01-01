@@ -46,12 +46,7 @@ export function printStatement(document: ImportDocument, symbol: string): void {
       cell(bankTransaction.suggestedDescription),
       listCell(bankTransaction.suggestedTagIds),
       cell(bankTransaction.duplicateOf),
-      listCell(bankTransaction.candidates, (item) => {
-        if (item.id !== bankTransaction.entry) return String(item.id);
-        return bankTransaction.alreadyConciliated
-          ? t('importCandidateAlreadyConciliated', item.id)
-          : t('importCandidateLinked', item.id);
-      }),
+      listCell(candidateLabels(bankTransaction)),
       actionLabel(bankTransaction),
     ]);
   }
@@ -65,6 +60,15 @@ export function printStatement(document: ImportDocument, symbol: string): void {
   if (document.ai === 'unavailable') {
     logger.warning(t('warningAiUnavailable'));
   }
+}
+
+/** The group that records the row, then each candidate, the linked one marked. */
+function candidateLabels(row: BankTransactionRow): string[] {
+  const group = row.conciliatedGroup === undefined ? [] : [t('importCandidateAlreadyConciliated', row.conciliatedGroup)];
+  return [...group, ...row.candidates.map((item) => {
+    if (item.id !== row.entry) return String(item.id);
+    return row.alreadyConciliated ? t('importCandidateAlreadyConciliated', item.id) : t('importCandidateLinked', item.id);
+  })];
 }
 
 /** The default action; `import` without a category is the old `needs-category` state. */

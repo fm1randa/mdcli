@@ -1,3 +1,4 @@
+import type { MoneyText } from '../../../../types/index.js';
 import type { ptBRImportFields } from '../pt-BR/import-fields.js';
 
 /** The `--plan` format in the help, and messages for the fields `--plan` and `--edit` write besides the action. */
@@ -31,6 +32,11 @@ export const enImportFields: typeof ptBRImportFields = {
   errorGroupSum: (sum: string, bank: string) =>
     `the entries add up to ${sum} and the bank value is ${bank}: the web app groups only when they add up to the bank value.`,
   errorEntryLinkedTwice: (id: number, prefix: string) => `entry ${id} is already linked to ${prefix}.`,
+  errorGroupAlreadyRecords: (groupId: string) =>
+    `group ${groupId} already records it (reconciled, same date and value). Skip it, or run with --auto-link never if the match is wrong.`,
+  importEditConciliatedGroup: (prefix: string, groupId: string) => `# ${prefix}: already reconciled in group ${groupId}`,
+  importValueChanges: (prefix: string, entryIds: string, before: MoneyText, after: MoneyText) =>
+    `${prefix}: the value of entry ${entryIds} changes from ${before} to ${after}, the bank value.`,
   errorPlanNotes: () => '"notes" must be text.',
   errorNotesOnlyImportOrConciliate: () => 'only import and conciliate take notes.',
   errorConciliateNotesNeedSetting: () =>

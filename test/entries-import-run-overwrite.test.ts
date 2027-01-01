@@ -280,7 +280,7 @@ describe('entries import run overwrite: before and after of the overwritten fiel
     expect(item.after).toEqual(BEFORE);
     expect(text.exitCode).toBe(0);
     expect(text.stdout).toContain(
-      'aaaa1111 (entry 4242) is already reconciled: the web only overwrites entries that are not reconciled, so it keeps its fields.'
+      'aaaa1111 (entry 4242) is already reconciled: the web only overwrites entries that are not reconciled, so it keeps its contact, category, cost center, project, tags and document number.'
     );
     expect(text.stdout).not.toContain('Document number');
   });

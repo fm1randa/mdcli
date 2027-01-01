@@ -10,7 +10,7 @@ import { categoryCatalog, type CategoryCatalog } from '../category.js';
 import { fillAiCategories } from './ai.js';
 import { fillTransferCategories } from './transfer.js';
 import { invoiceItems } from './card-invoices.js';
-import { automaticLinks, candidatesFor, readExisting, type ExistingEntry, type ImportCandidate } from './candidates.js';
+import { automaticLinks, candidatesFor, readExisting, readReconciledGroups, type ExistingEntry, type ImportCandidate } from './candidates.js';
 import { checkSearchWindow, toImportDocument, type ImportDocument, type BankTransactionRow, type SuggestedCategory } from './document.js';
 import { printStatement } from './list-output.js';
 import { aiRequest, duplicateId, loadedDateBounds } from './suggest.js';
@@ -170,7 +170,8 @@ async function fillDuplicates(document: ImportDocument, accountId: number): Prom
 /**
  * Same value inside the search window (a card: anywhere in its invoice), and the one Entry the web
  * links on its own (`entry`). A linked row conciliates, and that wins over a duplicate. Reconciled Entries stay out of
- * `candidates` unless linked, but a plan or the editor may still link one (`linkable`).
+ * `candidates` unless linked, but a plan or the editor may still link one (`linkable`). A row a reconciled
+ * group records is skipped: the group has no Entry id to link.
  */
 async function fillCandidates(
   document: ImportDocument,
@@ -183,9 +184,11 @@ async function fillCandidates(
   const card = account !== undefined && isCreditCard(account);
   const rows = card ? await invoiceRows(account, document) : await windowRows(document);
   const { from, to } = document.search;
-  const existing = readExisting(rows, card ? 'invoice' : 'entry').filter(
-    (item) => card || (from !== null && to !== null && item.candidate.date >= from && item.candidate.date <= to),
-  );
+  const source = card ? 'invoice' : 'entry';
+  const searched = (item: { candidate: { date: string } }): boolean =>
+    card || (from !== null && to !== null && item.candidate.date >= from && item.candidate.date <= to);
+  const existing = readExisting(rows, source).filter(searched);
+  const groups = readReconciledGroups(rows, source).filter(searched);
   const docs = documentNumbers(payload);
   const banked = document.transactions.map((bankTransaction, index) => ({
     bankTransaction,
@@ -196,17 +199,22 @@ async function fillCandidates(
       integrationId: bankTransaction.integrationId,
     },
   }));
-  const linked = automaticLinks(banked.map(({ bank }) => bank), existing, preferences.autoLink.value);
+  const linked = automaticLinks(banked.map(({ bank }) => bank), existing, groups, preferences.autoLink.value);
   banked.forEach(({ bankTransaction, bank }, index) => {
-    const id = linked[index] ?? null;
+    const link = linked[index];
+    const id = link == null || 'groupId' in link ? null : link.candidate.id;
     const matched = candidatesFor(bank, existing, card);
     bankTransaction.candidates = matched
       .filter((item) => !item.reconciled || item.candidate.id === id)
       .map((item) => item.candidate);
     linkable[index] = matched.map((item) => item.candidate);
     bankTransaction.entry = id;
-    bankTransaction.alreadyConciliated = id !== null && matched.some((item) => item.candidate.id === id && item.reconciled);
+    bankTransaction.alreadyConciliated = link?.reconciled === true;
     if (id !== null) bankTransaction.action = 'conciliate';
+    if (link != null && 'groupId' in link) {
+      bankTransaction.conciliatedGroup = link.groupId;
+      bankTransaction.action = 'skip';
+    }
   });
   return { linkable, existing: new Map(existing.map((item) => [item.candidate.id, item])) };
 }

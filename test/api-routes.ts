@@ -35,8 +35,11 @@ import type { SessionResponse } from './fixtures.js';
  */
 export type InvoiceProjection = Omit<Entry, 'id'> & { projecaoFatura: number };
 
-/** GET /v2/lancamentos: Entries, and the invoice projections among them. */
-export type EntriesPage = Omit<EntriesResponse, 'list'> & { list: Array<Entry | InvoiceProjection> };
+/** The one reconciled row the API sends in place of the Entries a Group linked: its id is text, `<number>GL<date>` (#554). */
+export type GroupRow = Omit<Entry, 'id'> & { id: string };
+
+/** GET /v2/lancamentos: Entries, and the invoice projections and grouped rows among them. */
+export type EntriesPage = Omit<EntriesResponse, 'list'> & { list: Array<Entry | InvoiceProjection | GroupRow> };
 
 /**
  * The body each API route answers, keyed by "METHOD /path" (no /api prefix, no

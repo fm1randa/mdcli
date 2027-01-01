@@ -1,3 +1,4 @@
+import chalk from 'chalk';
 import { fetchCategories, fetchTags } from '../../../lib/api.js';
 import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { formatCurrency } from '../../../utils/currency.js';
@@ -16,6 +17,12 @@ interface OverwrittenNames {
 }
 
 type ConciliatedItem = RunDocument['conciliated'][number];
+
+const SKIP_REASONS = {
+  duplicate: () => t('importSkipReasonDuplicate'),
+  conciliated: () => t('importSkipReasonConciliated'),
+  plan: () => t('importSkipReasonPlan'),
+} satisfies Record<RunDocument['skipped'][number]['reason'], () => string>;
 
 /** The summary of a run: statement, counts, and each item by action. */
 export function printRun(
@@ -92,13 +99,21 @@ export function printRun(
   if (run.skipped.length > 0) {
     logger.header(t('importSkippedHeader'));
     for (const item of run.skipped) {
-      const reason = item.reason === 'duplicate' ? t('importSkipReasonDuplicate') : t('importSkipReasonPlan');
-      console.log(`  ${item.prefix} (${reason})`);
+      console.log(`  ${item.prefix} (${SKIP_REASONS[item.reason]()})`);
     }
   }
   for (const note of settingNotes(run.settings)) logger.info(note);
   logger.info(t(run.settings.notes.value ? 'importSettingNotesOn' : 'importSettingNotesOff', settingOrigin(run.settings.notes.source)));
   if (run.dryRun) logger.info(t('importDryRunNote'));
+}
+
+/** Each linked Entry whose value becomes the bank's, on stderr, so `--json` output on stdout stays clean. */
+export function warnValueChanges(run: RunDocument, symbol: string): void {
+  for (const { prefix, link, before, after } of run.conciliated) {
+    if (before.value === after.value) continue;
+    const values = [formatCurrency(before.value, symbol), formatCurrency(after.value, symbol)] as const;
+    console.error(chalk.yellow('⚠'), t('importValueChanges', prefix, linkedIds(link).join(', '), ...values));
+  }
 }
 
 /**

@@ -22,9 +22,9 @@ const PAGE_SIZE = 200;
 const DEFAULT_WINDOW_DAYS = 0;
 /**
  * Statement row fields the web sends when it links a Bank Transaction (`g()`, mdb.js 21108-21119):
- * the row's own, not the linked Entry's nor the edited copy (`E.e`). The server applies them to the
- * Entry only when `sobrescrever`/`sobrescreverDescr` are on. `observacoes` comes from the edited copy
- * (`linkedNotes`). One Entry goes in `ids`; several go in `agrupar`, each as the web copies it.
+ * the row's own, not the linked Entry's nor the edited copy (`E.e`). The server applies `valor` to
+ * the Entry always (#553), and the others only when `sobrescrever`/`sobrescreverDescr` are on.
+ * `observacoes` comes from the edited copy (`linkedNotes`). One Entry goes in `ids`; several go in `agrupar`, each as the web copies it.
  */
 const LINKED_FIELDS = ['valor', 'centro', 'contato', 'projeto', 'categoria', 'ndocumento', 'descricao', 'tags'];
 

@@ -46,7 +46,8 @@ export interface OverwriteSources {
  * dialog describes it for a bank import (partials/importacao__v2-importacao-confirmar.html, line 1;
  * `tipoArquivo` is not "ofx", mdb.js 21369): `sd` fills only an Entry without a description with the
  * bank transaction's; `s` updates the Entries that are not reconciled, replacing contact, category,
- * cost center, project, tags and document number with the statement row's, never the value.
+ * cost center, project, tags and document number with the statement row's. The value is not one of
+ * them: a link changes it with `s` off too (`planConciliate`).
  * Returns the same run, now typed as one whose overwrite was read.
  */
 export function applyOverwrite(pending: RunDocument, overwrite: Overwrite, sources: OverwriteSources): OverwrittenRun {
