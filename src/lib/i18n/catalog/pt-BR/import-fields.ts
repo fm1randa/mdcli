@@ -1,3 +1,5 @@
+import type { MoneyText } from '../../../../types/index.js';
+
 /** The `--plan` format in the help, and messages for the fields `--plan` and `--edit` write besides the action. */
 export const ptBRImportFields = {
   importPlanRequiredKey: (key: string) => `${key} (obrigatória)`,
@@ -29,6 +31,11 @@ export const ptBRImportFields = {
   errorGroupSum: (sum: string, bank: string) =>
     `os lançamentos somam ${sum}, e o valor do banco é ${bank}: o app web só agrupa quando a soma é o valor do banco.`,
   errorEntryLinkedTwice: (id: number, prefix: string) => `o lançamento ${id} já está vinculado a ${prefix}.`,
+  errorGroupAlreadyRecords: (groupId: string) =>
+    `o agrupado ${groupId} já a registra (conciliado, mesma data e valor). Pule-a (skip), ou rode com --auto-link never se a correspondência está errada.`,
+  importEditConciliatedGroup: (prefix: string, groupId: string) => `# ${prefix}: já conciliado no agrupado ${groupId}`,
+  importValueChanges: (prefix: string, entryIds: string, before: MoneyText, after: MoneyText) =>
+    `${prefix}: o valor do lançamento ${entryIds} muda de ${before} para ${after}, o do banco.`,
   errorPlanNotes: () => '"notes" deve ser um texto.',
   errorNotesOnlyImportOrConciliate: () => 'só import e conciliate aceitam observações (notes).',
   errorConciliateNotesNeedSetting: () =>

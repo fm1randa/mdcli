@@ -1,4 +1,4 @@
-<!-- traduzido de README.md @ b0024fb (base: b0024fb723ac930d4de9fe91c2f8868d74b53a69; readme-blob: 5105b596e4ed5ab66cd1912140ba3e936cca7945); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
+<!-- traduzido de README.md @ 1fe15de (base: 1fe15def237ae8fc286a4fdb67139096424a5a2f; readme-blob: bbc40a6de14fd162d88f00b26fe70a45da19f0d8); ao atualizar o README.md, sincronize este arquivo e atualize o SHA e o readme-blob (git hash-object README.md) -->
 [Português (Brasil)](README.md) · **English**
 
 > The Portuguese [README.md](README.md) is the reference version; this English translation may lag behind it.
@@ -313,7 +313,9 @@ mdcli entries list --account principal --repetition installment,fixed
 mdcli entries list --account principal --status pending
 mdcli entries list --account principal --keywords "mercado"
 
-# Every field of one entry; --json is the list shape, --raw the API answer
+# Every field of one entry; --json is the list shape, --raw the API answer.
+# The text ID of a group (e.g. 4242GL2026-10-08), which entries list shows, is not accepted
+# here, nor in update and delete: open the group in the web app
 mdcli entries show 12345
 mdcli entries show 12345 --raw
 
@@ -476,7 +478,11 @@ mdcli entries import list --account principal --since 2026-10-01 --json
 # default is the statement period ±2 days). On a card, the candidates are the
 # whole invoice of the next due date and the closed invoices the statement's
 # purchases fall in, so a purchase already reconciled in a closed invoice does
-# not come back as new; a card without a next due date cannot be imported
+# not come back as new; a card without a next due date cannot be imported.
+# A transaction already reconciled with several entries shows as already reconciled,
+# with the action skip: Meu Dinheiro replaces the entries with one group of the same date
+# and value, with a text ID (e.g. 4242GL2026-10-08, "conciliatedGroup" in --json), which
+# cannot be linked again
 mdcli entries import list --account principal --search-from 2026-10-01 --search-to 2026-10-20
 
 # Imports transactions chosen by prefix, all in one category; --reject marks
@@ -494,7 +500,9 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --in
 # center, project, tags and document number of the non-reconciled linked
 # entries) and --no-overwrite turns it off; --fill-description fills the empty
 # description of linked entries and --no-fill-description turns it off. Nothing
-# is written back to the preference
+# is written back to the preference. With overwriting on or off, the linked entry takes
+# the bank value: on a card, where the values can differ, run shows the value before and
+# after and warns when it changes
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --overwrite --fill-description --yes
 
 # The web app's import preferences apply too: the automatic linking mode
@@ -503,7 +511,9 @@ mdcli entries import run --account principal --ids 1a2b3c4d --category food --ov
 # for this run only, without writing the preference:
 # --auto-link never|same-day|1-day|2-days, --rules/--no-rules, --ai/--no-ai
 # (list and run) and --notes-from-description/--no-notes-from-description (run).
-# --dry-run shows each value and where it came from (preference, flag or default)
+# --dry-run shows each value and where it came from (preference, flag or default).
+# With never, as in the web app, nothing is linked or marked as already reconciled, and
+# the listing offers again what was already reconciled: check before importing
 mdcli entries import run --account principal --ids 1a2b3c4d --category food --auto-link same-day --no-ai --dry-run
 
 # One action per transaction (import, conciliate, skip, reject) in a JSON file,

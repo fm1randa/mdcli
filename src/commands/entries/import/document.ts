@@ -118,8 +118,10 @@ export interface BankTransactionRow extends ImportSelectionItem {
   suggestedTagIds: number[];
   suggestedCategory: SuggestedCategory | null;
   duplicateOf: number | null;
-  /** The linked Entry is already reconciled, so the Bank Transaction is already conciliated. */
+  /** The linked Entry is already reconciled, or a reconciled group records the row: it is already conciliated. */
   alreadyConciliated: boolean;
+  /** The text id of the reconciled group that records the row, only when there is one. Nothing may link it again. */
+  conciliatedGroup?: string;
   candidates: ImportCandidate[];
 }
 

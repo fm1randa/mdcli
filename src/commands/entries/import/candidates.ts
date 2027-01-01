@@ -1,5 +1,6 @@
 import { addInterval, calendarDay, compareDates } from '../../../lib/dates.js';
 import { asRecord, idOrNull, nonEmptyTextOrNull, numberOrNull, textOrNull } from '../../../lib/payload.js';
+import { roundToCents } from '../../../utils/currency.js';
 import { autoLinkShifts, type AutoLinkMode } from './preferences.js';
 
 export interface ImportCandidate {
@@ -34,6 +35,22 @@ export interface ExistingEntry {
   grouped: Record<string, unknown>;
 }
 
+/**
+ * The reconciled Entry the server leaves in place of the Entries a Group linked (#554). Its id is text,
+ * not an Entry id, so the CLI never offers or links it: it only tells that its Bank Transaction is recorded.
+ */
+export interface ReconciledGroup {
+  groupId: string;
+  candidate: { date: string; value: number };
+  reconciled: true;
+  ndocumento: string | null;
+  /** The server sends none on a group. */
+  integrationId: null;
+}
+
+/** The text id of a group: `<number>GL<YYYY-MM-DD>`. */
+const GROUP_ID = /^\d+GL\d{4}-\d{2}-\d{2}$/;
+
 /** The Entry fields the web copies into each `agrupar` item, in its order. */
 const GROUPED_FIELDS = ['id', 'dataCompetencia', 'valor', 'valorT', 'descricao', 'categoria', 'contato', 'centro', 'projeto', 'contaT', 'tags'];
 
@@ -55,7 +72,7 @@ export function readExisting(rows: readonly unknown[], source: 'entry' | 'invoic
     if (record === null) continue;
     const id = idOrNull(record.id);
     const value = numberOrNull(record.valor);
-    const date = source === 'invoice' ? calendarDay(record.dataCompetencia) : entryDate(record);
+    const date = rowDate(record, source);
     if (id === null || value === null || date === null) continue;
     existing.push({
       candidate: { id, date, value, description: textOrNull(record.descricao), categoryId: idOrNull(record.categoria) },
@@ -70,6 +87,21 @@ export function readExisting(rows: readonly unknown[], source: 'entry' | 'invoic
   return existing.sort((a, b) => compareDates(a.candidate.date, b.candidate.date));
 }
 
+/** The reconciled groups among the rows `readExisting` leaves out for having no Entry id. */
+export function readReconciledGroups(rows: readonly unknown[], source: 'entry' | 'invoice'): ReconciledGroup[] {
+  return rows.flatMap((row) => {
+    const record = asRecord(row);
+    const groupId = textOrNull(record?.id);
+    const value = numberOrNull(record?.valor);
+    if (record === null || groupId === null || !GROUP_ID.test(groupId) || record.status !== 'conciliado' || value === null) return [];
+    const date = rowDate(record, source);
+    if (date === null) return [];
+    // The value is a sum the server made, so its float rest would miss the bank value.
+    const candidate = { date, value: roundToCents(value) };
+    return [{ groupId, candidate, reconciled: true, ndocumento: nonEmptyTextOrNull(record.ndocumento), integrationId: null }];
+  });
+}
+
 /**
  * Same signed value for checking accounts (the web's `mapaConciliacao` groups
  * by date + value); for credit cards (`card` true) the whole invoice is the
@@ -81,16 +113,24 @@ export function candidatesFor(bank: BankSide, existing: readonly ExistingEntry[]
 }
 
 /**
- * The Entry the web links to each Bank Transaction on its own (mdb.js `rt`), row for row with `banks`.
+ * The Entry the web links to each Bank Transaction on its own (mdb.js `rt`), row for row with `banks`,
+ * or the reconciled group that already records it.
  * `mode` is the user's setting: `never` links nothing, as the web returns before any match; the others
  * try the day shifts up to their limit (`autoLinkShifts`). For each shift, each Entry not used yet looks up the Bank Transactions on its date plus the shift
  * with its value (first also with its document number, then without) and takes the first one not
  * linked yet. A Reconciled Entry links only with shift 0; on another shift it is used up unlinked.
  * First, unlike the web, an Entry that carries a Bank Transaction's id links to it whatever its
  * date, and leaves the day matching (issue #281): it came from that Bank Transaction.
+ * The groups match next, on the same day only, before the other Entries (the web takes them in API
+ * order): an Entry still open must not take a Bank Transaction a group already records (#554).
  */
-export function automaticLinks(banks: readonly BankSide[], existing: readonly ExistingEntry[], mode: AutoLinkMode): (number | null)[] {
-  const linked: (number | null)[] = banks.map(() => null);
+export function automaticLinks(
+  banks: readonly BankSide[],
+  existing: readonly ExistingEntry[],
+  groups: readonly ReconciledGroup[],
+  mode: AutoLinkMode,
+): (ExistingEntry | ReconciledGroup | null)[] {
+  const linked: (ExistingEntry | ReconciledGroup | null)[] = banks.map(() => null);
   if (mode === 'never') return linked;
   const byBankId = new Map<string, number>();
   banks.forEach((bank, index) => {
@@ -99,7 +139,7 @@ export function automaticLinks(banks: readonly BankSide[], existing: readonly Ex
   let left = existing.filter((item) => {
     const index = item.integrationId === null ? undefined : byBankId.get(item.integrationId);
     if (index === undefined || linked[index] !== null) return true;
-    linked[index] = item.candidate.id;
+    linked[index] = item;
     return false;
   });
 
@@ -112,8 +152,9 @@ export function automaticLinks(banks: readonly BankSide[], existing: readonly Ex
     if (bank.ndocumento !== null) push(withDocument, `${key}_${bank.ndocumento}`, index);
   });
 
-  const pass = (shift: number, byDocument: boolean): void => {
-    left = left.filter((item) => {
+  /** Links what matches and returns the items still left. */
+  const pass = <T extends ExistingEntry | ReconciledGroup>(items: readonly T[], shift: number, byDocument: boolean): T[] =>
+    items.filter((item) => {
       const day = addInterval(item.candidate.date, shift, 'd');
       const key = byDocument ? `${day}_${item.candidate.value}_${item.ndocumento}` : `${day}_${item.candidate.value}`;
       const indexes = (byDocument ? withDocument : withoutDocument).get(key);
@@ -121,14 +162,13 @@ export function automaticLinks(banks: readonly BankSide[], existing: readonly Ex
       if (item.reconciled && shift !== 0) return false;
       const free = indexes.find((index) => linked[index] === null);
       if (free === undefined) return true;
-      linked[free] = item.candidate.id;
+      linked[free] = item;
       return false;
     });
-  };
+  pass(pass(groups, 0, true), 0, false);
   for (const shift of autoLinkShifts(mode)) {
     if (left.length === 0) break;
-    pass(shift, true);
-    pass(shift, false);
+    left = pass(pass(left, shift, true), shift, false);
   }
   return linked;
 }
@@ -160,6 +200,11 @@ function push(map: Map<string, number[]>, key: string, index: number): void {
   const list = map.get(key);
   if (list === undefined) map.set(key, [index]);
   else list.push(index);
+}
+
+/** The day a row matches on: the competence date on an invoice, `entryDate` elsewhere. */
+function rowDate(record: Record<string, unknown>, source: 'entry' | 'invoice'): string | null {
+  return source === 'invoice' ? calendarDay(record.dataCompetencia) : entryDate(record);
 }
 
 /** Effective date when it is a calendar day; otherwise the planned date. `data` is not a fallback. */

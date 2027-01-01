@@ -1,4 +1,5 @@
 import type { BankStatementResponse, Entry } from '../src/types/index.js';
+import type { GroupRow } from '../test/api-routes.js';
 import { json, notFound } from './mock-http.js';
 import { localDay } from '../test/helpers.js';
 import { CLOSED_INVOICE_CONNECTION_ACCOUNT, CLOSED_INVOICE_STATEMENT } from './mock-closed-invoice.js';
@@ -58,11 +59,21 @@ const DUPLICADO = {
   _ca: { c: { d: { categoria: { v: '10' } } } },
 } satisfies BankTransaction;
 
+// Already linked to several Entries: RECONCILED_GROUP records it, so the list skips it (#554).
+const AGRUPADO = {
+  integrationId: 'ffffffff-6666-4000-8000-000000000006',
+  descricao: 'Feira Ficticia',
+  valor: -33,
+  data: '2026-10-12',
+  moeda: 1,
+  _ca: { c: { d: { categoria: { v: '10' } } } },
+} satisfies BankTransaction;
+
 const STATEMENT: BankStatementResponse = {
   inicio: '2026-10-01',
   fim: '2026-10-20',
   saldo: 10.5,
-  lancamentos: [PADARIA, MERCADO, DUPLICADO],
+  lancamentos: [PADARIA, MERCADO, DUPLICADO, AGRUPADO],
 };
 
 const SERIES_AGENDA = { frequencia: 1, intervalo: 'm', quantidade: 12, primeiraData: '2026-08-15' };
@@ -135,6 +146,20 @@ export const IMPORT_CANDIDATES: Entry[] = [
   },
   ...SERIES_CANDIDATES,
 ];
+
+/** The row the candidate search (finalidade 3) returns for the Entries a Group linked: a text id and no integrationId. */
+export const RECONCILED_GROUP: GroupRow = {
+  id: '4401GL2026-10-12',
+  descricao: 'Feira parte 1, Feira parte 2',
+  valor: -33,
+  data: '2026-10-12',
+  dataPrevista: '2026-10-12',
+  dataEfetiva: '2026-10-12',
+  status: 'conciliado',
+  conciliado: true,
+  conta: 201,
+  tags: [],
+};
 
 const DUPLICATE_ENTRIES = { '2026-10-09': [{ id: 77, valor: -5 }] };
 

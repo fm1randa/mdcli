@@ -36,9 +36,10 @@ describe('the mock finds by id every entry it lists', () => {
   test('in the statement, among the import candidates and in the goal statements', async () => {
     const contas = encodeURIComponent(JSON.stringify({ ids: [201, 204, 208] }));
     const { url } = get(`/v2/lancamentos?inicio=2025-01-01&fim=2027-12-31&finalidade=3&contas=${contas}`);
-    const statement = await entriesListRoute(url, accountTipo).json() as { list: { id: number }[] };
+    const statement = await entriesListRoute(url, accountTipo).json() as { list: { id: number | string }[] };
     const goal = await defined(goalsRoute('GET', get('/v1/metas/economia/7/lancamentos?inicio=2026-01-01&fim=2026-12-31').url), 'goal').json() as { id: number }[];
-    const ids = [...statement.list, ...goal].map((row) => row.id);
+    // A reconciled group is listed with a text id, which the CLI never asks for by id (#554).
+    const ids = [...statement.list, ...goal].map((row) => row.id).filter((id) => typeof id === 'number');
 
     expect(ids).toEqual(expect.arrayContaining([70, 4321, 5101, 61]));
     for (const id of ids) expect(await (await entry('GET', id)).json()).toMatchObject({ id });
