@@ -1,4 +1,6 @@
-import type { Account, CashFlowBalanceRow, CashFlowMovementRow } from '../types/index.js';
+import type { CashFlowBalanceRow, CashFlowMovementRow } from '../types/index.js';
+import type { ReadAccount } from './api/registry-contract.js';
+import { knownOrFail } from './unknown-value.js';
 import { roundToCents } from '../utils/currency.js';
 import { accountRestriction, holdsMoney, isInWebView } from './account-balances.js';
 import { apiGet, fetchAccounts, fetchWebConfig, loadSessionPreferences } from './api.js';
@@ -63,8 +65,8 @@ const PAYABLE_RECEIVABLE_TYPES = [5, 50];
 const AVAILABLE = 1;
 
 /** The accounts the report adds up: carregarContasCaixa and carregarContasPagarReceber (mdb.js 4381-4410). */
-function isCashAccount(account: Account): boolean {
-  return (holdsMoney(account) && account.liquidez === AVAILABLE) || PAYABLE_RECEIVABLE_TYPES.includes(account.tipoNovo);
+function isCashAccount(account: ReadAccount): boolean {
+  return (holdsMoney(account) && knownOrFail(account.liquidez) === AVAILABLE) || PAYABLE_RECEIVABLE_TYPES.includes(knownOrFail(account.tipoNovo));
 }
 
 const PATH = '/v2/lancamentos/relatorios/fluxo_caixa';

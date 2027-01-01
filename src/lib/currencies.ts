@@ -1,4 +1,5 @@
-import type { Account, Currency } from '../types/index.js';
+import type { ReadAccount, ReadCurrency } from './api/registry-contract.js';
+import { UnknownValue } from './unknown-value.js';
 import { BRL_SYMBOL, UNLISTED_SYMBOL } from '../utils/currency.js';
 import { fetchAccounts, fetchCurrencies } from './api/registry.js';
 
@@ -9,7 +10,7 @@ export const DEFAULT_CURRENCY = 1;
 export type SymbolOf = (currency: number) => string;
 
 // Read once per run, as moedaService loads the list once.
-let currencies: Promise<Currency[]> | null = null;
+let currencies: Promise<ReadCurrency[]> | null = null;
 
 /**
  * The symbols of the currencies `used`: BRL alone keeps its R$ without a request, any other
@@ -17,7 +18,7 @@ let currencies: Promise<Currency[]> | null = null;
  */
 export async function loadCurrencySymbols(used: Iterable<number>): Promise<SymbolOf> {
   if ([...used].every((id) => id === DEFAULT_CURRENCY)) return (id) => (id === DEFAULT_CURRENCY ? BRL_SYMBOL : UNLISTED_SYMBOL);
-  const symbols = new Map((await (currencies ??= fetchCurrencies())).map((c) => [c.id, c.simbolo]));
+  const symbols = new Map((await (currencies ??= fetchCurrencies())).map(({ id, simbolo }) => [id, simbolo instanceof UnknownValue ? UNLISTED_SYMBOL : simbolo]));
   return (id) => symbols.get(id) ?? UNLISTED_SYMBOL;
 }
 
@@ -27,12 +28,12 @@ export async function loadCurrencySymbol(currency: number): Promise<string> {
 }
 
 /** Each account's currency by ID, as the web's moedaConta filter reads it: an account it does not know is BRL (mdb.js 19072-19077). */
-export function accountCurrencies(accounts: readonly Account[]): (accountId: number) => number {
+export function accountCurrencies(accounts: readonly ReadAccount[]): (accountId: number) => number {
   const byId = new Map(accounts.map((account) => [account.id, account.moeda]));
   return (accountId) => byId.get(accountId) ?? DEFAULT_CURRENCY;
 }
 
 /** The symbol of an account's currency; `accounts`, the registry when the caller already read it. */
-export async function loadAccountSymbol(accountId: number, accounts?: readonly Account[]): Promise<string> {
+export async function loadAccountSymbol(accountId: number, accounts?: readonly ReadAccount[]): Promise<string> {
   return loadCurrencySymbol(accountCurrencies(accounts ?? (await fetchAccounts()).items)(accountId));
 }

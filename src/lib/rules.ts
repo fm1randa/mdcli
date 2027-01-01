@@ -1,7 +1,8 @@
 import { fetchAccounts, fetchCategories, fetchPlastics, fetchRules, fetchTags } from './api.js';
 import { t } from './i18n/index.js';
-import { UNKNOWN, UnknownValue, whenKnown, type Decoded } from './unknown-value.js';
-import type { CardPlastic, NormalizedRule, Rule } from '../types/index.js';
+import type { ReadPlastic } from './api/registry-contract.js';
+import { knownOrFail, UNKNOWN, UnknownValue, whenKnown, type Decoded } from './unknown-value.js';
+import type { NormalizedRule, Rule } from '../types/index.js';
 
 const RULE_TYPES = { d: 'expense', r: 'income', t: 'transfer' } as const;
 
@@ -58,10 +59,10 @@ export function keywordsNome(keywords: string[]): string {
  * `rule` moved to an account. The web edit form drops the plastic when the account is not the card the
  * plastic belongs to (mdb.js, the `vm.regra.conta` watch and `ok`).
  */
-export function moveRule(rule: Rule, accountId: number, plastics: CardPlastic[]): Rule {
+export function moveRule(rule: Rule, accountId: number, plastics: readonly ReadPlastic[]): Rule {
   if (rule.plastico == null) return { ...rule, conta: accountId };
   const plastic = plastics.find((p) => p.id === rule.plastico);
-  return { ...rule, conta: accountId, plastico: plastic?.conta === accountId ? rule.plastico : null };
+  return { ...rule, conta: accountId, plastico: plastic !== undefined && knownOrFail(plastic.conta) === accountId ? rule.plastico : null };
 }
 
 interface RuleNames {

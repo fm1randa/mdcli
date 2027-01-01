@@ -1,4 +1,4 @@
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { exitWithError } from '../../../utils/action.js';
 import { t } from '../../../lib/i18n/index.js';
 import { isPositiveSafeInteger, parseId } from '../../../utils/parse.js';
@@ -38,7 +38,7 @@ export function readEntryId(input: number | string): EntryIdRead {
  * The category of --ids, which never names a transfer Account: the same refusals as `entries create`
  * (src/lib/reference.ts), plus a transfer category. Exits on the first refusal.
  */
-export async function importCategory(input: string): Promise<Category> {
+export async function importCategory(input: string): Promise<ReadCategory> {
   const checked = await checkEntryCategory(input);
   if ('error' in checked) exitWithError(checked.error);
   if (checked.record.tipo === 't') exitWithError(t('errorImportTransferCategory', checked.record.nome, checked.record.id));
@@ -52,7 +52,7 @@ export async function importCategory(input: string): Promise<Category> {
 export async function selectionCategories(
   items: readonly Pick<ImportSelectionItem, 'id' | 'category'>[],
   catalog: CategoryCatalog = categoryCatalog(),
-): Promise<{ categories: Map<string, Category>; problems: string[] }> {
+): Promise<{ categories: Map<string, ReadCategory>; problems: string[] }> {
   const { resolved, problems } = await resolveEach(items, (item) => (item.category === null ? [] : [item.category]), async (input) => {
     const checked = await checkEntryCategory(input, catalog);
     return 'error' in checked ? checked : { value: checked.record };

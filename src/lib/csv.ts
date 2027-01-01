@@ -1,8 +1,11 @@
-type CsvValue = string | number | null | undefined;
+import { UnknownValue } from './unknown-value.js';
+
+type CsvValue = string | number | UnknownValue | null | undefined;
 
 function escapeField(value: CsvValue): string {
   if (value === null || value === undefined) return '';
-  const text = String(value);
+  // The word --json prints, the same in any language.
+  const text = value instanceof UnknownValue ? value.toJSON() : String(value);
   return /[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

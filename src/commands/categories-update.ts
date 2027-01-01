@@ -2,11 +2,11 @@ import chalk from 'chalk';
 import { logger } from '../utils/logger.js';
 import { exitWithError } from '../utils/action.js';
 import { promptConfirmation } from '../utils/prompt.js';
-import { fetchCategories, updateCategory } from '../lib/api.js';
+import { fetchCategoryToUpdate, updateCategory } from '../lib/api.js';
 import { resolveNewParent } from '../lib/category-parent.js';
 import { t } from '../lib/i18n/index.js';
 import { parseId } from '../utils/parse.js';
-import type { Category } from '../types/index.js';
+import type { ReadCategory } from '../lib/api/registry-contract.js';
 
 export interface UpdateCategoryOptions {
   name?: string;
@@ -19,7 +19,7 @@ export interface UpdateCategoryOptions {
 }
 
 /** The y/N text of a move: entries and goals stay on the category, and totals follow its parent. */
-function moveQuestion(category: Category, parent: Category | null): string {
+function moveQuestion(category: Pick<ReadCategory, 'id' | 'nome'>, parent: ReadCategory | null): string {
   return parent
     ? t('confirmCategoryMove', category.nome, category.id, parent.nome, parent.id)
     : t('confirmCategoryDetach', category.nome, category.id);
@@ -40,8 +40,7 @@ export async function updateCategoryAction(id: string, options: UpdateCategoryOp
     exitWithError(t('errorCategoryMoveRequiresYes'));
   }
 
-  const categories = (await fetchCategories()).items;
-  const existing = categories.find((c) => c.id === categoryId);
+  const { existing, items: categories } = await fetchCategoryToUpdate(categoryId);
   if (!existing) {
     exitWithError(t('errorCategoryIdNotFound', categoryId));
   }

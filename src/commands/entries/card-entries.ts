@@ -1,7 +1,9 @@
-import { fetchAllEntries, fetchInvoiceToShow, isCreditCard, loadSessionPreferences } from '../../lib/api.js';
+import { fetchAllEntries, fetchInvoiceItems, isCreditCard, loadSessionPreferences } from '../../lib/api.js';
 import { t } from '../../lib/i18n/index.js';
 import { shiftDueDate } from '../../lib/dates.js';
-import type { Account, CardInvoiceEntry, CardInvoiceResponse, Entry, ListedEntry } from '../../types/index.js';
+import type { ReadEntry, ReadInvoiceItem } from '../../lib/api/entry-contract.js';
+import { whenKnown } from '../../lib/unknown-value.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { asEntryId } from '../../lib/entry-id-brands.js';
 import type { CreatedEntryLookup } from './entry-id.js';
 import { cardDueAnchor } from './card-invoice.js';
@@ -26,12 +28,12 @@ export interface FailedInvoice {
 }
 
 type InvoiceRead =
-  | { ok: true; invoice: CardInvoiceResponse }
+  | { ok: true; items: ReadInvoiceItem[] | null }
   | { ok: false; failure: FailedInvoice };
 
 
 /** Due dates of the card's invoices that fall within [from, to]. */
-async function dueDatesInRange(card: Account, from: string, to: string): Promise<string[]> {
+async function dueDatesInRange(card: ReadAccount, from: string, to: string): Promise<string[]> {
   const anchor = await cardDueAnchor(card);
   // shiftDueDate clamps the anchor's day in every month (31 -> Feb 28).
   const base = `${from.slice(0, 7)}-${anchor.slice(8, 10)}`;
@@ -44,7 +46,7 @@ async function dueDatesInRange(card: Account, from: string, to: string): Promise
 }
 
 /** An invoice item in the statement list's shape, filling what the invoice may leave out. */
-function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry {
+function toEntry(item: ReadInvoiceItem, card: ReadAccount, dueDate: string): ReadEntry {
   return {
     ...item,
     conta: item.conta ?? card.id,
@@ -56,9 +58,9 @@ function toEntry(item: CardInvoiceEntry, card: Account, dueDate: string): Entry 
   };
 }
 
-async function readInvoice(card: Account, dueDate: string, policy: InvoiceFailurePolicy): Promise<InvoiceRead> {
+async function readInvoice(card: ReadAccount, dueDate: string, policy: InvoiceFailurePolicy): Promise<InvoiceRead> {
   try {
-    return { ok: true, invoice: await fetchInvoiceToShow(card.id, dueDate) };
+    return { ok: true, items: await fetchInvoiceItems(card.id, dueDate) };
   } catch (error) {
     if (policy === 'strict') throw error;
     const message = error instanceof Error ? error.message : String(error);
@@ -70,11 +72,11 @@ function inMask(mask: number | undefined, bit: number): boolean {
   return mask === undefined || (mask & bit) !== 0;
 }
 
-function matchesFilters(entry: ListedEntry, params: ListParams): boolean {
+function matchesFilters(entry: ReadEntry, params: ListParams): boolean {
   // The same bits the API filters the statement on (filters.ts), used
   // both for statement items and for invoice projections that stay.
-  const status = statusBit(entry.status);
-  if (status && !inMask(params.status, status)) return false;
+  const status = whenKnown(entry.status, statusBit);
+  if (typeof status === 'number' && !inMask(params.status, status)) return false;
   // tipoLancamento 0 lists every type on the API (docs/api-filters.md).
   if (params.entryType !== undefined && params.entryType !== 0 && !inMask(params.entryType, typeBit(entry))) return false;
   const repetitionBit = !entry.parcela ? 1 : entry.parcela === 'fixa' ? 4 : 2;
@@ -102,9 +104,9 @@ function matchesFilters(entry: ListedEntry, params: ListParams): boolean {
  */
 export async function fetchListEntries(
   params: ListParams,
-  accounts: Account[],
+  accounts: ReadAccount[],
   policy: InvoiceFailurePolicy,
-): Promise<{ entries: ListedEntry[]; failedInvoices: FailedInvoice[] }> {
+): Promise<{ entries: ReadEntry[]; failedInvoices: FailedInvoice[] }> {
   await loadSessionPreferences(Promise.resolve(accounts));
   const listed = await fetchAllEntries(params);
   const cards = accounts.filter((a) => params.accountIds.includes(a.id) && isCreditCard(a));
@@ -129,14 +131,14 @@ export async function fetchListEntries(
     read: await readInvoice(card, due, policy),
   }));
   const seen = new Set(withoutDupedInvoices.map((e) => String(e.id)));
-  const fromInvoices: Entry[] = [];
+  const fromInvoices: ReadEntry[] = [];
   const failedInvoices: FailedInvoice[] = [];
   for (const { card, due, read } of reads) {
     if (!read.ok) {
       failedInvoices.push(read.failure);
       continue;
     }
-    for (const item of read.invoice.lancamentos ?? []) {
+    for (const item of read.items ?? []) {
       const entry = toEntry(item, card, due);
       if (seen.has(String(entry.id)) || !matchesFilters(entry, params)) continue;
       seen.add(String(entry.id));
@@ -144,7 +146,7 @@ export async function fetchListEntries(
     }
   }
   if (fromInvoices.length === 0) return { entries: withoutDupedInvoices, failedInvoices };
-  const date = (e: ListedEntry): string => (e.dataPrevista ?? e.data).slice(0, 10);
+  const date = (e: ReadEntry): string => (e.dataPrevista ?? e.data).slice(0, 10);
   const entries = [...withoutDupedInvoices, ...fromInvoices].sort((a, b) => date(a).localeCompare(date(b)));
   return { entries, failedInvoices };
 }
@@ -164,8 +166,8 @@ export function cardEntryLookup(card: {
   return {
     looksUpAnyId: true,
     find: async () => {
-      const invoice = await fetchInvoiceToShow(card.id, card.dueDate);
-      return (invoice.lancamentos ?? [])
+      const items = await fetchInvoiceItems(card.id, card.dueDate);
+      return (items ?? [])
         .filter((e) => e.descricao === card.description && toCents(e.valor) === toCents(card.value))
         .flatMap((e) => {
           const id = asEntryId(e.id);

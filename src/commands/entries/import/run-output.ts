@@ -1,5 +1,5 @@
 import { fetchCategories, fetchTags } from '../../../lib/api.js';
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { formatCurrency } from '../../../utils/currency.js';
 import { logger } from '../../../utils/logger.js';
 import { t } from '../../../lib/i18n/index.js';
@@ -20,7 +20,7 @@ type ConciliatedItem = RunDocument['conciliated'][number];
 /** The summary of a run: statement, counts, and each item by action. */
 export function printRun(
   run: OverwrittenRun,
-  context: { accountName: string | null; symbol: string; categories: readonly Category[]; names: OverwrittenNames | null },
+  context: { accountName: string | null; symbol: string; categories: readonly ReadCategory[]; names: OverwrittenNames | null },
 ): void {
   const name = context.accountName ?? String(run.accountId);
   logger.header(

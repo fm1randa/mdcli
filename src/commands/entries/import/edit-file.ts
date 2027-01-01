@@ -1,6 +1,6 @@
 import { recordsNamed, sameName } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { parseAmount } from '../../../utils/parse.js';
 import {
   SELECTION_ACTIONS,
@@ -23,7 +23,7 @@ const TAGS_MARK = 'tags:';
  * The --edit file: one command line per Bank Transaction, candidates as comments above it, help below.
  * `categories` is the catalog: a suggested category whose name another category shares is written by id.
  */
-export function renderEditFile(document: ImportDocument, categories: readonly Category[]): string {
+export function renderEditFile(document: ImportDocument, categories: readonly ReadCategory[]): string {
   const out: string[] = [];
   const unusable: string[] = [];
   for (const row of document.transactions) {
@@ -64,7 +64,7 @@ export function renderEditFile(document: ImportDocument, categories: readonly Ca
 }
 
 /** The suggested category's name, or its id when there is no name or the name is not unique. */
-function suggestedCategoryText(row: BankTransactionRow, categories: readonly Category[]): string {
+function suggestedCategoryText(row: BankTransactionRow, categories: readonly ReadCategory[]): string {
   const suggested = row.suggestedCategory;
   if (suggested === null) return '';
   const name = suggested.name;

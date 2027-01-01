@@ -1,4 +1,6 @@
 import chalk from 'chalk';
+import { ContractError } from '../../lib/api/contract.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { fetchAccounts, fetchConnections, requestSync } from '../../lib/api.js';
 import { integerOrNull, numberOrNull, readConnectionHealth, textOrNull, type ConnectionHealth } from '../../lib/payload.js';
 import { parseInteger } from '../../utils/parse.js';
@@ -208,6 +210,16 @@ async function waitForFinalStatus(
   return { payload, timedOut: false, waited: true };
 }
 
+/** The accounts that name the result. The Sync was already requested, so an answer in another format says which Connections it reached. */
+async function accountsAfterSync(ids: readonly number[]): Promise<ReadAccount[]> {
+  try {
+    return (await fetchAccounts()).items;
+  } catch (error) {
+    if (!(error instanceof ContractError)) throw error;
+    throw new Error(t('syncAlreadyUpdated', error.fields.trim(), ids.join(', ')), { cause: error });
+  }
+}
+
 export async function runAction(target: string, options: RunOptions): Promise<void> {
   if (options.json && !options.yes) {
     exitWithError(t('errorSyncRequiresYes'));
@@ -256,8 +268,7 @@ export async function runAction(target: string, options: RunOptions): Promise<vo
 
   const intervalSeconds = statusCheckWindowSeconds(responses);
   const after = await waitForFinalStatus(ids, await fetchConnections(), intervalSeconds, timeoutSeconds, options.json === true);
-  const accounts = await fetchAccounts();
-  const connections = toSyncList(after.payload, accounts.items).filter(
+  const connections = toSyncList(after.payload, await accountsAfterSync(ids)).filter(
     (connection) => connection.id !== null && ids.includes(connection.id),
   );
 

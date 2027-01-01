@@ -4,7 +4,7 @@ import { settingOn, type UsageSettings } from '../../lib/usage-settings.js';
 import { missingRequiredFields, type RequiredEntryField, type RequiredFieldsEntry } from '../../lib/required-entry-fields.js';
 import { exitWithError } from '../../utils/action.js';
 import { parseId } from '../../utils/parse.js';
-import type { Category } from '../../types/index.js';
+import type { ReadCategory } from '../../lib/api/registry-contract.js';
 
 /** The flags of the entry fields the usage settings add ("Campos adicionais" and "Campos obrigatórios"). */
 export interface EntryFieldOptions {
@@ -76,7 +76,7 @@ export function checkRequiredFields(settings: UsageSettings, fields: EntryFields
  * With "Uso obrigatório de subcategorias" on, the web's category picker hides every expense or
  * income category without a parent (mdb.js 12100-12108), so a top-level one never reaches the API.
  */
-export function checkSubcategoryRequired(settings: UsageSettings, category: Category): void {
+export function checkSubcategoryRequired(settings: UsageSettings, category: ReadCategory): void {
   if (category.tipo !== 't' && category.pai === undefined && settingOn(settings, 'subcategoriasObr')) {
     exitWithError(t('errorSubcategoryRequired', category.nome, category.id));
   }

@@ -313,10 +313,10 @@ mdcli entries list --account principal --keywords "mercado"
 mdcli entries show 12345
 mdcli entries show 12345 --raw
 
-# Um lançamento, uma regra ou uma fatura que a API mandar em formato inesperado não vira
-# gravação errada: entries update/delete, rules update e cards invoice close/reopen param
-# antes de gravar e dizem o campo, o esperado e o recebido. Em entries show e rules list
-# o campo aparece como Desconhecido ("unknown" no --json), com um aviso no stderr.
+# Um campo que a API mandar em formato inesperado não vira gravação errada: o comando para
+# antes de gravar e diz o campo, o esperado e o recebido. Nas leituras, o campo que só é
+# exibido aparece como Desconhecido ("unknown" no --json e no --csv), com um aviso no stderr;
+# o que filtra, agrupa ou entra numa soma para o comando, para não dar um resultado errado.
 
 # Receitas x despesas por categoria no mês atual (transferências ficam de fora). Como na
 # web, o total da categoria pai soma as subcategorias, listadas abaixo dela; o total geral

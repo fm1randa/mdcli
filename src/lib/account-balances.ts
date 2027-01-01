@@ -1,4 +1,5 @@
-import type { Account, AccountBalanceSum } from '../types/index.js';
+import type { AccountBalanceSum } from '../types/index.js';
+import type { ReadAccount } from './api/registry-contract.js';
 import { setEntriesPreferences, type EntriesPreferences } from './entries-preferences.js';
 import { asRecord, idOrNull, numberOrNull } from './payload.js';
 import { t } from './i18n/index.js';
@@ -7,12 +8,12 @@ import type { WebConfig } from './web-session.js';
 /** What every account list of the web's contasService asks (carregarContasCaixa, PR and PagarReceber,
  * mdb.js 4381-4410, called with K = true and no Z): active or closed, when moedaService has a currency,
  * in that currency, and, for K, not restricted to the user. */
-export function isInWebView(account: Account, currency: number | undefined, restricted: (id: number) => boolean): boolean {
+export function isInWebView(account: ReadAccount, currency: number | undefined, restricted: (id: number) => boolean): boolean {
   return (account.status || account.encerrada) && (currency === undefined || account.moeda === currency) && !restricted(account.id);
 }
 
 /** An account that is neither a card nor an investment portfolio. */
-export function holdsMoney(account: Account): boolean {
+export function holdsMoney(account: ReadAccount): boolean {
   return account.tipo !== 'CARTAOCREDITO' && account.tipo !== 'CARTEIRA_INVEST';
 }
 
@@ -20,7 +21,7 @@ export function holdsMoney(account: Account): boolean {
  * The accounts the web's Saldos das contas panel asks a balance for
  * (contasService.carregarContasPR, mdb.js 4392-4399, called at 63450). The others get none.
  */
-function hasWebBalance(account: Account, currency: number | undefined, restricted: (id: number) => boolean): boolean {
+function hasWebBalance(account: ReadAccount, currency: number | undefined, restricted: (id: number) => boolean): boolean {
   return holdsMoney(account) && isInWebView(account, currency, restricted);
 }
 
@@ -48,7 +49,7 @@ export function accountRestriction(config: WebConfig): (id: number) => boolean {
  */
 export async function fetchWebBalances(
   get: (endpoint: string) => Promise<unknown>,
-  accounts: Account[],
+  accounts: ReadAccount[],
   end: string,
   preferences: () => Promise<EntriesPreferences>,
   config: () => Promise<WebConfig>

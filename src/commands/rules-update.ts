@@ -52,6 +52,8 @@ export async function updateRuleAction(id: string, options: UpdateRuleOptions): 
 
   const moved = options.account === undefined ? existing : await ruleOnAccount(existing, options.account);
   const rule: Rule = { ...moved, nome: nome ?? existing.nome, status: statusOf(existing, options) };
+  // Named before the write, so a read that fails stops the run with nothing saved.
+  const described = await describeRule(rule);
   await updateRule(ruleId, rule);
 
   // On stderr, so the --json document stays the rule alone.
@@ -59,7 +61,6 @@ export async function updateRuleAction(id: string, options: UpdateRuleOptions): 
     console.error(chalk.yellow('⚠'), t('warningRuleKeywordHidden', rule.descricao));
   }
 
-  const described = await describeRule(rule);
   if (options.json) {
     console.log(JSON.stringify(described, null, 2));
     return;

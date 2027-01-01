@@ -2,10 +2,12 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchAccounts, createAccount, fetchDefaultCurrency } from '../../lib/api.js';
+import { fetchAccountTypes, createAccount, fetchDefaultCurrency } from '../../lib/api.js';
 import { loadCurrencySymbol } from '../../lib/currencies.js';
 import { prepareWriteReport } from '../../lib/write-report.js';
-import type { Account, AccountMeta, CreateAccountPayload } from '../../types/index.js';
+import type { ReadAccountType } from '../../lib/api/registry-contract.js';
+import { knownOrFail } from '../../lib/unknown-value.js';
+import type { Account, CreateAccountPayload } from '../../types/index.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { parseId } from '../../utils/parse.js';
 import { defaultBalanceDate, liquidityFor, parseAccountForm, signedBalance } from './form.js';
@@ -18,9 +20,9 @@ function normalizeTypeName(input: string): string {
 }
 
 export function resolveAccountType(
-  types: AccountMeta['tipos'],
+  types: readonly ReadAccountType[],
   input: string
-): AccountMeta['tipos'][number] | undefined {
+): ReadAccountType | undefined {
   const numId = parseId(input);
   if (numId !== undefined) {
     return types.find((t) => t.id === numId);
@@ -52,8 +54,7 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
     exitWithError(t('errorInvalidCurrency'));
   }
 
-  const response = await fetchAccounts();
-  const accountType = resolveAccountType(response.meta.tipos, options.type);
+  const accountType = resolveAccountType(await fetchAccountTypes(), options.type);
   if (!accountType) {
     exitWithError(t('errorUnknownAccountType', options.type));
   }
@@ -62,7 +63,7 @@ export async function createAccountAction(options: CreateAccountOptions): Promis
   const currency = picked ?? (await fetchDefaultCurrency());
 
   // The web form starts at 1 and takes the type's liquidez when the type has one.
-  const liquidity = liquidityFor(form, !!accountType.grupobp, accountType.nome) ?? accountType.liquidez ?? 1;
+  const liquidity = liquidityFor(form, !!knownOrFail(accountType.grupobp), accountType.nome) ?? knownOrFail(accountType.liquidez) ?? 1;
 
   const payload: CreateAccountPayload = {
     nome: options.name,

@@ -1,6 +1,6 @@
 import { checkReference, lazyRegistry, type RegistryRecord } from '../../../lib/reference.js';
 import { t } from '../../../lib/i18n/index.js';
-import type { Account } from '../../../types/index.js';
+import type { ReadAccount } from '../../../lib/api/registry-contract.js';
 import { findTransferCategory, transferCurrencyProblem } from '../create-transfer.js';
 import type { CategoryCatalog } from '../category.js';
 import type { ImportDocument, ImportSelectionItem } from './document.js';
@@ -32,17 +32,17 @@ export async function fillTransferCategories(document: ImportDocument, catalog: 
 export async function selectionTransferAccounts(
   items: readonly Pick<ImportSelectionItem, 'id' | 'action' | 'transferAccount'>[],
   accountId: number,
-): Promise<{ transferAccounts: Map<string, Account>; problems: string[] }> {
+): Promise<{ transferAccounts: Map<string, ReadAccount>; problems: string[] }> {
   // The list writes the rule's account on every transfer row; only an import uses it.
   const inputsOf = (item: Pick<ImportSelectionItem, 'action' | 'transferAccount'>) =>
     item.action === 'import' && item.transferAccount !== null ? [item.transferAccount] : [];
   const accounts = lazyRegistry('accounts');
-  const { resolved, problems } = await resolveEach(items, inputsOf, async (input): Promise<Resolution<Account>> =>
+  const { resolved, problems } = await resolveEach(items, inputsOf, async (input): Promise<Resolution<ReadAccount>> =>
     checkTransferAccount(input, accountId, await accounts()));
   return { transferAccounts: resolved, problems };
 }
 
-function checkTransferAccount(input: string, accountId: number, accounts: readonly RegistryRecord['accounts'][]): Resolution<Account> {
+function checkTransferAccount(input: string, accountId: number, accounts: readonly RegistryRecord['accounts'][]): Resolution<ReadAccount> {
   const checked = checkReference('accounts', input, accounts, 'write');
   if ('error' in checked) return checked;
   const destination = checked.record;

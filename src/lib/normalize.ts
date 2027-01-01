@@ -1,7 +1,10 @@
 import { parseInteger } from '../utils/parse.js';
 import { typeOrExpense } from './entry-type.js';
+import type { ReadInstallment } from './api/cards.js';
+import type { ReadEntry, ReadInvoiceItem } from './api/entry-contract.js';
+import type { ReadAccount, ReadCategory, ReadTag } from './api/registry-contract.js';
 import { UNKNOWN, UnknownValue, whenKnown, type Decoded } from './unknown-value.js';
-import type { Account, CategoriesResponse, AccountsResponse, TagsResponse, NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, ListedEntry, EntryRepetition, EntryStatus, CardInvoiceEntry, CardFutureResponse, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
+import type { NormalizedCategory, NormalizedAccount, NormalizedCard, NormalizedTag, NormalizedEntry, ListedEntry, EntryRepetition, EntryStatus, NormalizedCardEntry, NormalizedCardInstallment } from '../types/index.js';
 function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfer' {
   const typeMap: Record<string, 'expense' | 'income' | 'transfer'> = {
     d: 'expense',
@@ -11,8 +14,11 @@ function mapCategoryType(tipo: 'd' | 'r' | 't'): 'expense' | 'income' | 'transfe
   return typeMap[tipo] ?? 'expense';
 }
 
-export function normalizeCategories(response: CategoriesResponse): NormalizedCategory[] {
-  return response.items.map((cat) => ({
+/** A category of `categories list`. */
+export type ListedCategory = Omit<NormalizedCategory, 'system'> & Decoded<Pick<NormalizedCategory, 'system'>>;
+
+export function normalizeCategories({ items }: { items: readonly ReadCategory[] }): ListedCategory[] {
+  return items.map((cat) => ({
     id: cat.id,
     name: cat.nome,
     type: mapCategoryType(cat.tipo),
@@ -27,19 +33,22 @@ export function isActiveAccount(account: { status: boolean; encerrada: boolean }
   return account.status && !account.encerrada;
 }
 
-export function normalizeAccount(acc: Account): NormalizedAccount {
+/** An account whose bank may be unknown. */
+export type ListedAccount = Omit<NormalizedAccount, 'bank'> & Decoded<Pick<NormalizedAccount, 'bank'>>;
+
+export function normalizeAccount(acc: Pick<ReadAccount, 'id' | 'nome' | 'tipo' | 'banco' | 'status' | 'encerrada'>): ListedAccount {
   return {
     id: acc.id,
     name: acc.nome,
     type: acc.tipo,
-    bank: acc.banco?.nome ?? null,
+    bank: whenKnown(acc.banco, (bank) => bank?.nome ?? null),
     active: acc.status,
     closed: acc.encerrada,
   };
 }
 
-export function normalizeAccounts(response: AccountsResponse): NormalizedAccount[] {
-  return response.items.map(normalizeAccount);
+export function normalizeAccounts({ items }: { items: readonly ReadAccount[] }): ListedAccount[] {
+  return items.map(normalizeAccount);
 }
 
 /**
@@ -48,21 +57,21 @@ export function normalizeAccounts(response: AccountsResponse): NormalizedAccount
  * account that pays the invoice). No balance: for a card it is the Open
  * Finance statement figure (saldoUltimoExtrato), not what is owed.
  */
-export function normalizeCard(card: Account): Omit<NormalizedCard, 'dueDay' | 'nextDueDate'> {
+export function normalizeCard(card: ReadAccount): ListedAccount & Decoded<Omit<NormalizedCard, keyof NormalizedAccount | 'dueDay' | 'nextDueDate'>> {
   return {
     ...normalizeAccount(card),
     limit: card.limite ?? null,
-    nextClosingDate: card.proximoFechamento?.slice(0, 10) ?? null,
+    nextClosingDate: whenKnown(card.proximoFechamento, dayOrNull),
     closingDaysBeforeDue: card.fechamento ?? null,
     paymentAccountId: card.contada ?? null,
   };
 }
 
-export function normalizeTags(response: TagsResponse): NormalizedTag[] {
-  return response.map((tag) => ({
+export function normalizeTags(tags: readonly ReadTag[]): (Omit<NormalizedTag, 'color'> & Decoded<Pick<NormalizedTag, 'color'>>)[] {
+  return tags.map((tag) => ({
     id: tag.id,
     name: tag.nome,
-    color: `#${tag.cor}`,
+    color: whenKnown(tag.cor, (cor) => `#${cor}`),
     active: tag.status,
   }));
 }
@@ -128,8 +137,12 @@ function savingsGoalOf({ valor, metaEconomia, metaEconomiaOrigem, metaEconomiaDe
 
 const dayOrNull = (date: string | null | undefined): string | null => date?.slice(0, 10) ?? null;
 
-/** A field the API sent in an unexpected format stays unknown; a known entry has none. */
-export function normalizeEntry(entry: ListedEntry): NormalizedEntry;
+type ShownFields = 'status' | 'seriesId' | 'effectiveDate' | 'transferAccountId' | 'savingsGoalId' | 'documentNumber';
+/** An entry of a list: a field the list only shows may be unknown; the ones it filters, groups or adds up by are known. */
+export type ListedRow = Omit<NormalizedEntry, ShownFields> & Decoded<Pick<NormalizedEntry, ShownFields>>;
+
+/** A field the API sent in an unexpected format stays unknown. */
+export function normalizeEntry(entry: ReadEntry): ListedRow;
 export function normalizeEntry(entry: Decoded<ListedEntry>): Decoded<NormalizedEntry>;
 export function normalizeEntry(entry: Decoded<ListedEntry>): Decoded<NormalizedEntry> {
   return {
@@ -156,7 +169,7 @@ export function normalizeEntry(entry: Decoded<ListedEntry>): Decoded<NormalizedE
   };
 }
 
-export function normalizeEntries(entries: ListedEntry[]): NormalizedEntry[] {
+export function normalizeEntries(entries: readonly ReadEntry[]): ListedRow[] {
   return entries.map((entry) => normalizeEntry(entry));
 }
 
@@ -166,7 +179,7 @@ export function normalizeEntries(entries: ListedEntry[]): NormalizedEntry[] {
  * 2026-10-19). dueDate (deprecated) repeats it for compatibility; purchaseDate is the
  * item's data (e.g. 2025-11-19 for an installment 12/18).
  */
-export function normalizeCardEntries(items: readonly CardInvoiceEntry[], vencimento: string): NormalizedCardEntry[] {
+export function normalizeCardEntries(items: readonly ReadInvoiceItem[], vencimento: string): NormalizedCardEntry[] {
   return items.map((entry) => {
     const dueDate = (entry.dataPrevista ?? vencimento).slice(0, 10);
     return {
@@ -193,19 +206,15 @@ function remainingFromInstallment(parcela: string | undefined): number {
   return total - current + 1;
 }
 
-/**
- * The API returns a bare array from parcelasFuturas; treat any other shape as
- * no installments. Remaining comes from "N/M": the API sends no count of its own.
- */
-export function normalizeCardInstallments(response: CardFutureResponse): NormalizedCardInstallment[] {
-  if (!Array.isArray(response)) return [];
-  return response.map((item) => ({
+/** Remaining comes from "N/M": the API sends no count of its own. */
+export function normalizeCardInstallments(installments: readonly ReadInstallment[]): (Decoded<NormalizedCardInstallment> & Pick<NormalizedCardInstallment, 'value'>)[] {
+  return installments.map((item) => ({
     id: item.id,
     description: item.descricao,
     date: item.data,
     value: item.valor,
     installment: item.parcela,
-    remaining: remainingFromInstallment(item.parcela),
+    remaining: whenKnown(item.parcela, remainingFromInstallment),
     categoryId: item.categoria ?? null,
   }));
 }

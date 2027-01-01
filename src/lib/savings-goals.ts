@@ -1,8 +1,9 @@
-import { fetchSavingsGoals, readUnchecked } from './api.js';
+import { fetchGoalBalance, fetchGoalEntries, fetchSavingsGoals, goalToCompute } from './api.js';
 import { addInterval, today, type DateRange } from './dates.js';
 import { t } from './i18n/index.js';
-import { normalizeEntry } from './normalize.js';
-import type { NormalizedEntry, SavingsGoal } from '../types/index.js';
+import type { ReadSavingsGoal } from './api/savings-goals.js';
+import { normalizeEntry, type ListedRow } from './normalize.js';
+import type { SavingsGoal } from '../types/index.js';
 import { roundToCents } from '../utils/currency.js';
 import { parseInteger } from '../utils/parse.js';
 
@@ -45,7 +46,7 @@ interface StatementOpening {
 }
 
 /** One statement entry and the goal's running balance after it. */
-type StatementEntry = NormalizedEntry & { readonly balance: number };
+type StatementEntry = ListedRow & { readonly balance: number };
 
 export interface GoalStatement {
   readonly goal: GoalSummary;
@@ -62,7 +63,8 @@ type FiguredGoal = Required<Omit<SavingsGoal, 'dataSaldo' | 'contas'>> & Pick<Sa
 const FIGURES = ['valor', 'data', 'taxa', 'saldo', 'saldoInicial', 'dataSaldoInicial'] as const;
 
 /** The goal with its figures, which the API always sends; an answer without them is refused, not read as 0. */
-function figured(goal: SavingsGoal): FiguredGoal {
+function figured(read: ReadSavingsGoal): FiguredGoal {
+  const goal = goalToCompute(read);
   const { valor, data, taxa, saldo, saldoInicial, dataSaldoInicial } = goal;
   const contas = goal.contas.flatMap((account) =>
     account.saldo === undefined || account.saldoInicial === undefined ? [] : [{ ...account, saldo: account.saldo, saldoInicial: account.saldoInicial }]
@@ -102,10 +104,9 @@ export async function loadGoalStatement(id: number, period: DateRange): Promise<
   if (!found) return null;
   const goal = figured(found);
   const before = addInterval(period.start, -1, 'd');
-  const query = new URLSearchParams({ inicio: period.start, fim: period.end });
   const [rows, openingBalance] = await Promise.all([
-    readUnchecked(`${GOALS_PATH}/${id}/lancamentos?${query.toString()}`),
-    readUnchecked(`${GOALS_PATH}/${id}/saldo?${new URLSearchParams({ data: before }).toString()}`),
+    fetchGoalEntries(id, period.start, period.end),
+    fetchGoalBalance(id, before),
   ]);
   let balance = openingBalance;
   const entries = rows.map((row) => {

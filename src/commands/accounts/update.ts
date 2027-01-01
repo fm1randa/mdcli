@@ -2,8 +2,9 @@ import chalk from 'chalk';
 import { logger } from '../../utils/logger.js';
 import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
-import { fetchAccounts, isCreditCard, updateAccount } from '../../lib/api.js';
+import { fetchAccountToUpdate, isCreditCard, updateAccount } from '../../lib/api.js';
 import type { Account, UpdateAccountPayload } from '../../types/index.js';
+import { knownOrFail } from '../../lib/unknown-value.js';
 import { resolveAccountType } from './create.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { loadCurrencySymbol } from '../../lib/currencies.js';
@@ -63,24 +64,23 @@ export async function updateAccountAction(id: string, options: UpdateAccountOpti
     }
   }
 
-  const response = await fetchAccounts();
-  const existing = response.items.find((a) => a.id === accountId);
+  const { existing, types } = await fetchAccountToUpdate(accountId);
   if (!existing) {
     exitWithError(t('errorAccountNotFound', accountId));
   }
 
-  let accountType = response.meta.tipos.find((t) => t.id === existing.tipoNovo);
+  let accountType = types.find((t) => t.id === existing.tipoNovo);
   let liquidez = existing.liquidez;
   if (options.type !== undefined) {
-    accountType = resolveAccountType(response.meta.tipos, options.type);
+    accountType = resolveAccountType(types, options.type);
     if (!accountType) {
       exitWithError(t('errorUnknownAccountType', options.type));
     }
     // The web form keeps the current liquidez when the new type has none.
-    liquidez = accountType.liquidez ?? liquidez;
+    liquidez = knownOrFail(accountType.liquidez) ?? liquidez;
   }
   // A card by its (new) type, or by the stored account when its type is not listed.
-  const isCard = accountType ? !!accountType.grupobp : isCreditCard(existing);
+  const isCard = accountType ? !!knownOrFail(accountType.grupobp) : isCreditCard(existing);
   liquidez = liquidityFor(form, isCard, accountType?.nome ?? existing.tipo) ?? liquidez;
 
   let exibirBP = existing.exibirBP;

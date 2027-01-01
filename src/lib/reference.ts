@@ -2,7 +2,8 @@ import { getAliases } from './aliases.js';
 import { fetchAccounts, fetchCategories, fetchTags } from './api.js';
 import { t } from './i18n/index.js';
 import { parseId } from '../utils/parse.js';
-import type { Account, AliasType, Category, TagsResponse } from '../types/index.js';
+import type { AliasType } from '../types/index.js';
+import type { ReadAccount, ReadCategory, ReadTag } from './api/registry-contract.js';
 
 /**
  * The one place a registry record (Account, Category, Tag) is found from what the user typed: an ID,
@@ -13,9 +14,9 @@ import type { Account, AliasType, Category, TagsResponse } from '../types/index.
 
 /** The record each registry holds. */
 export interface RegistryRecord {
-  accounts: Account;
-  categories: Category;
-  tags: TagsResponse[number];
+  accounts: ReadAccount;
+  categories: ReadCategory;
+  tags: ReadTag;
 }
 
 /**

@@ -2,7 +2,9 @@ import { exitWithError } from '../../utils/action.js';
 import { t } from '../../lib/i18n/index.js';
 import { fetchCategories, isCreditCard } from '../../lib/api.js';
 import { isActiveRecord, resolveReferenceOrThrow } from '../../lib/reference.js';
-import type { Account, Category, CreateEntryAgenda, CreateEntryPayload } from '../../types/index.js';
+import type { CreateEntryAgenda, CreateEntryPayload } from '../../types/index.js';
+import type { ReadAccount, ReadCategory } from '../../lib/api/registry-contract.js';
+import { knownOrFail } from '../../lib/unknown-value.js';
 import { formCardDueDate } from './card-invoice.js';
 
 // tipoL of the system "Transferência" category, the one the web app picks
@@ -17,7 +19,7 @@ const CARD_PAYMENT_CATEGORY_TIPO_L = 18;
  * destination account. The web app sends a transfer as one entry naming
  * contaOrigem/contaDestino; it refuses the same account on both sides.
  */
-export async function resolveTransferDestination(origin: Account, toAccount: string): Promise<Account> {
+export async function resolveTransferDestination(origin: ReadAccount, toAccount: string): Promise<ReadAccount> {
   const destination = await resolveReferenceOrThrow('accounts', toAccount, 'write');
   if (destination.id === origin.id) {
     exitWithError(t('errorTransferSameAccount'));
@@ -27,15 +29,15 @@ export async function resolveTransferDestination(origin: Account, toAccount: str
 }
 
 /** Transfers the CLI cannot write the way the web app does; shared with update. */
-export function checkTransferAccounts(op: 'create' | 'update', origin: Account, destination: Account): void {
+export function checkTransferAccounts(op: 'create' | 'update', origin: ReadAccount, destination: ReadAccount): void {
   const problem = cardTransferProblem({ op, origin, destination }) ?? transferCurrencyProblem(origin, destination);
   if (problem !== null) exitWithError(problem);
 }
 
 type CardTransfer =
-  | { op: 'create' | 'update'; origin: Account; destination: Account }
+  | { op: 'create' | 'update'; origin: ReadAccount; destination: ReadAccount }
   /** `value` is signed from the statement's side; `other` is the account the row names. */
-  | { op: 'import'; statementIsCard: boolean; other: Account; value: number };
+  | { op: 'import'; statementIsCard: boolean; other: ReadAccount; value: number };
 
 /**
  * The one owner of which transfers with a credit card the CLI writes: a new one from an account to a
@@ -57,7 +59,7 @@ export function cardTransferProblem(transfer: CardTransfer): string | null {
 }
 
 /** Between currencies each half has its own value (valorT), which the CLI has no option for; shared with import. */
-export function transferCurrencyProblem(origin: Account, destination: Account): string | null {
+export function transferCurrencyProblem(origin: ReadAccount, destination: ReadAccount): string | null {
   return origin.moeda === destination.moeda ? null : t('errorTransferDifferentCurrencies');
 }
 
@@ -66,15 +68,15 @@ export function transferCurrencyProblem(origin: Account, destination: Account): 
  * 46152): the active category of tipoL 15. Null when the catalog has none: there is nothing to default
  * to, so `entries create -T transfer` without --category refuses, and an import row keeps its own category.
  */
-export function findTransferCategory(categories: readonly Category[]): Category | null {
-  return categories.find((category) => category.tipoL === TRANSFER_CATEGORY_TIPO_L && isActiveRecord(category)) ?? null;
+export function findTransferCategory(categories: readonly ReadCategory[]): ReadCategory | null {
+  return categories.find((category) => knownOrFail(category.tipoL) === TRANSFER_CATEGORY_TIPO_L && isActiveRecord(category)) ?? null;
 }
 
 /** The category the web app defaults a new transfer to that destination to; exits when the catalog has none. */
-export async function defaultTransferCategory(destination: Account): Promise<number> {
+export async function defaultTransferCategory(destination: ReadAccount): Promise<number> {
   const { items } = await fetchCategories();
   const category = isCreditCard(destination)
-    ? items.find((item) => item.tipoL === CARD_PAYMENT_CATEGORY_TIPO_L && isActiveRecord(item))
+    ? items.find((item) => knownOrFail(item.tipoL) === CARD_PAYMENT_CATEGORY_TIPO_L && isActiveRecord(item))
     : findTransferCategory(items);
   if (!category) {
     exitWithError(t('errorNoTransferCategory'));
@@ -86,8 +88,8 @@ export async function defaultTransferCategory(destination: Account): Promise<num
  * Refuses a category the web's picker does not offer when the destination is a card: one that is not
  * for transfers, or whose `contaDestino` condition leaves cards out (mdb.js 12144-12176).
  */
-export function checkCardPaymentCategory(category: Category): void {
-  const accepted = category.permissoes.lancamento?.contaDestino?.tipo;
+export function checkCardPaymentCategory(category: ReadCategory): void {
+  const accepted = knownOrFail(category.permissoes).lancamento?.contaDestino?.tipo;
   const offered = accepted === undefined || accepted.v.includes('CARTAOCREDITO') === (accepted.c === 'in');
   if (category.tipo !== 't' || !offered) {
     throw new Error(t('errorCardPaymentCategory', category.nome, category.id));
@@ -95,8 +97,8 @@ export function checkCardPaymentCategory(category: Category): void {
 }
 
 interface NewTransfer {
-  origin: Account;
-  destination: Account;
+  origin: ReadAccount;
+  destination: ReadAccount;
   /** The value of the whole transfer; the destination half of a same-currency transfer mirrors it. */
   total: number;
   /** Confirmado is on: the transfer has an effective value. */

@@ -1,20 +1,19 @@
-import type { ConnectionsResponse, BankStatementResponse, SyncRequestResponse } from '../../types/index.js';
+import type { SyncRequestResponse } from '../../types/index.js';
 import { t } from '../i18n/index.js';
 import { asRecord } from '../payload.js';
 import { request } from './request.js';
-import { readUnchecked } from './unchecked-answers.js';
 
 // Integration: bank connections, the Sync, and the import of Bank Transactions.
 
-/** Connections only: callers still read it field by field (src/lib/payload.ts). Does not request a Sync. */
-export async function fetchConnections(): Promise<ConnectionsResponse> {
-  return readUnchecked('/v1/integracao/connections');
+/** Connections only, unknown: every caller narrows each field it reads (src/lib/payload.ts). Does not request a Sync. */
+export async function fetchConnections(): Promise<unknown> {
+  return request('GET', '/v1/integracao/connections');
 }
 
-/** Bank transactions for one connection account. Does not request a Sync. */
-export async function fetchBankTransactions(connectionAccount: number, start: string): Promise<BankStatementResponse> {
+/** Bank transactions for one connection account, unknown: the import document narrows each field. Does not request a Sync. */
+export async function fetchBankTransactions(connectionAccount: number, start: string): Promise<unknown> {
   const query = new URLSearchParams({ start });
-  return readUnchecked(`/v1/integracao/account/${connectionAccount}/transactions?${query.toString()}`);
+  return request('GET', `/v1/integracao/account/${connectionAccount}/transactions?${query.toString()}`);
 }
 
 /** Possible duplicates for one Account between two dates. Does not write. */

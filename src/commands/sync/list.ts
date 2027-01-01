@@ -5,7 +5,7 @@ import { fetchAccounts, fetchConnections } from '../../lib/api.js';
 import { asRecord, booleanOrNull, canLoadTransactions, integerOrNull, readConnectionHealth, textOrNull } from '../../lib/payload.js';
 import { connectionList } from '../connection.js';
 import { localTimestamp, statusLabel, stuckSyncWarning } from '../connection-health.js';
-import type { Account } from '../../types/index.js';
+import type { ReadAccount } from '../../lib/api/registry-contract.js';
 import { newTable } from '../../utils/table.js';
 
 interface SyncListAccount {
@@ -31,7 +31,7 @@ export interface SyncListConnection {
 }
 
 /** A field the connections payload did not send stays null. Names come only from the account registry. */
-export function toSyncList(payload: unknown, accounts: Account[]): SyncListConnection[] {
+export function toSyncList(payload: unknown, accounts: ReadAccount[]): SyncListConnection[] {
   const accountNames = new Map(accounts.map((account) => [account.id, account.nome]));
   return connectionList(payload).map((connection) => {
     const rows = connection.accounts;

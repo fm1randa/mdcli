@@ -5,7 +5,8 @@ import { t } from '../../lib/i18n/index.js';
 import { updateEntry, fetchEntryToUpdate } from '../../lib/api.js';
 import { resolveReferenceListOrThrow, resolveReferenceOrThrow } from '../../lib/reference.js';
 import { describeCategoryTypeMismatch, findCategory, resolveEntryCategory } from './category.js';
-import type { Category, CreateEntryResponse, UpdateEntryPayload } from '../../types/index.js';
+import type { CreateEntryResponse, UpdateEntryPayload } from '../../types/index.js';
+import type { ReadCategory } from '../../lib/api/registry-contract.js';
 import { parseEntryType, warnScheduledAlias } from './create.js';
 import { describeStatus } from './format.js';
 import { formatCurrency } from '../../utils/currency.js';
@@ -33,7 +34,7 @@ interface ResolvedEntryType {
 }
 
 /** The new category's tipo for an ordinary entry: only an invoice payment takes a transfer category, so one exits here. */
-function ordinaryCategoryTipo(category: Category | null, entryId: number): 'd' | 'r' | undefined {
+function ordinaryCategoryTipo(category: ReadCategory | null, entryId: number): 'd' | 'r' | undefined {
   if (category === null) return undefined;
   if (category.tipo === 't') {
     exitWithError(t('errorCategoryOnlyTransfers', category.nome, category.id, entryId));
@@ -53,8 +54,8 @@ async function resolveEntryType(
   entryId: number,
   existing: OrdinaryEntry,
   requestedType: 'd' | 'r' | 't' | undefined,
-  replacementCategory: Category | null,
-  findCategory: (id: number) => Promise<Category | null>,
+  replacementCategory: ReadCategory | null,
+  findCategory: (id: number) => Promise<ReadCategory | null>,
 ): Promise<ResolvedEntryType> {
   const newCategory = replacementCategory;
   const currentTipo = typeOrExpense(existing.tipo);

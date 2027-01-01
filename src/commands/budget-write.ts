@@ -22,7 +22,8 @@ import {
   type GoalWrite,
 } from '../lib/budget-write.js';
 import type { BudgetGoalSave } from '../types/budget.js';
-import type { Category } from '../types/index.js';
+import type { ReadCategory } from '../lib/api/registry-contract.js';
+import { UnknownValue } from '../lib/unknown-value.js';
 import { mapConcurrent } from '../utils/concurrency.js';
 
 // Months whose goals are read at once before a write: a long --until span
@@ -95,7 +96,7 @@ async function save(payload: BudgetGoalSave): Promise<void> {
 }
 
 /** The write, and the category catalog it was resolved against, so the month reads reuse it. */
-async function resolveWrite(options: WriteFlags, value: number): Promise<{ write: GoalWrite; categories: Category[] }> {
+async function resolveWrite(options: WriteFlags, value: number): Promise<{ write: GoalWrite; categories: ReadCategory[] }> {
   const month = options.month ?? today().slice(0, 7);
   if (!isYearMonth(month)) exitWithError(t('errorInvalidBudgetMonth', month));
   if (options.until !== undefined && !isYearMonth(options.until)) exitWithError(t('errorInvalidBudgetMonth', options.until));
@@ -106,12 +107,13 @@ async function resolveWrite(options: WriteFlags, value: number): Promise<{ write
   return { write: { category: await resolveGoalCategory(options.category, categories), value, months }, categories };
 }
 
-async function resolveGoalCategory(input: string, items: Category[]): Promise<GoalCategory> {
+async function resolveGoalCategory(input: string, items: ReadCategory[]): Promise<GoalCategory> {
   const category = await resolveReferenceOrThrow('categories', input, 'write', items);
   if (category.tipo === 't') exitWithError(t('errorBudgetTransfer', category.nome));
   return {
     id: category.id,
-    name: category.nomeRel || category.nome,
+    // Only a label: an unknown nomeRel falls back to the whole name, as an empty one does.
+    name: category.nomeRel instanceof UnknownValue ? category.nome : category.nomeRel || category.nome,
     tipo: category.tipo,
     parentId: category.pai ?? null,
   };

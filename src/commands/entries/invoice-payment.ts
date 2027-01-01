@@ -1,10 +1,10 @@
 import { t } from '../../lib/i18n/index.js';
-import type { Category } from '../../types/index.js';
+import type { ReadCategory } from '../../lib/api/registry-contract.js';
 
 /** What `entries update` asks to change that an invoice payment may refuse. */
 interface InvoicePaymentEdit {
   requestedType: 'd' | 'r' | 't' | undefined;
-  category: Category | null;
+  category: ReadCategory | null;
   /** --account or --to-account was given. */
   changesAccounts: boolean;
 }

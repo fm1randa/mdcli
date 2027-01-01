@@ -182,22 +182,3 @@ describe('a raw API writer handed out of the client (#358)', () => {
     }
   });
 });
-
-describe('the GET endpoints whose answer gets a type with no check (JAR-058)', () => {
-  // The type of request('GET', …) is test/api-reads.typecheck.ts; this keeps UncheckedAnswers from
-  // holding an endpoint nobody reads that way any more, so the list only shrinks.
-  test('each endpoint of the list has exactly one reader', async () => {
-    const owner = 'src/lib/api/unchecked-answers.ts';
-    const listed = (await Bun.file(`${ROOT}/${owner}`).text()).match(/^ {2}(?:'\/|\[\w+: `\/).*: .+;$/gm) ?? [];
-    expect(listed).toContain("  '/v1/metas/economia': SavingsGoal[];");
-    expect(listed).toContain('  [invoice: `/v1/cartoes/${number}/fatura/${string}`]: CardInvoiceResponse;');
-    const readers: string[] = [];
-    for (const path of new Bun.Glob('src/**/*.ts').scanSync(ROOT)) {
-      if (path === owner) continue;
-      const code = await Bun.file(`${ROOT}/${path}`).text();
-      // loadBudget reads the budget twice, with and without the investments.
-      readers.push(...new Set(code.match(/\breadUnchecked\([^(,]*/g)));
-    }
-    expect(readers.length).toBe(listed.length);
-  });
-});

@@ -1,5 +1,5 @@
 import { isCalendarDate } from '../../../lib/dates.js';
-import type { Category } from '../../../types/index.js';
+import type { ReadCategory } from '../../../lib/api/registry-contract.js';
 import { roundToCents, toCents } from '../../../utils/currency.js';
 import { t } from '../../../lib/i18n/index.js';
 import { missingRequiredFields } from '../../../lib/required-entry-fields.js';
@@ -14,7 +14,7 @@ export interface RunSelection {
   toImport: BankTransactionRow[];
   /** Bank Transactions picked with --reject. */
   rejects: BankTransactionRow[];
-  category: Category | null;
+  category: ReadCategory | null;
   includeDuplicates: boolean;
   /** Local calendar day. On or before it is Reconciled; after it, Scheduled. */
   today: string;
@@ -171,7 +171,7 @@ function planSelected(row: BankTransactionRow, selection: RunSelection, run: Run
 }
 
 export interface ImportChoice {
-  category: Category | null;
+  category: ReadCategory | null;
   /** Local calendar day. On or before it is Reconciled; after it, Scheduled. */
   today: string;
   required: ImportRequirements;
@@ -228,7 +228,7 @@ function requiredFieldsProblem(required: ImportRequirements, tipo: 'd' | 'r' | '
 }
 
 /** An expense or income: the category's tipo must match the sign, and a transfer category needs the other Account. */
-function categoryProblem(category: Category, value: number): string | null {
+function categoryProblem(category: ReadCategory, value: number): string | null {
   if (category.tipo === 'd' && value > 0) return t('errorCategoryExpenseNegative', category.nome);
   if (category.tipo === 'r' && value < 0) return t('errorCategoryIncomePositive', category.nome);
   if (category.tipo === 't') return t('errorCategoryIsTransfer', category.nome);
@@ -236,7 +236,7 @@ function categoryProblem(category: Category, value: number): string | null {
 }
 
 /** A transfer takes a transfer category, as the web forces one (mdb.js 20842-20844). */
-function transferCategoryProblem(category: Category): string | null {
+function transferCategoryProblem(category: ReadCategory): string | null {
   return category.tipo === 't' ? null : t('errorTransferNeedsTransferCategory', category.nome);
 }
 

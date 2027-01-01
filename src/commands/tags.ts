@@ -7,6 +7,8 @@ import { fetchTags, normalizeTags, createTag, updateTag, deleteTag } from '../li
 import { buildAliasCommand } from './alias.js';
 import { t } from '../lib/i18n/index.js';
 import { parseId } from '../utils/parse.js';
+import { knownOrFail } from '../lib/unknown-value.js';
+import { cell } from '../utils/text.js';
 import { newTable } from '../utils/table.js';
 
 function formatColor(hex: string): string {
@@ -39,7 +41,7 @@ async function listAction(options: { json?: boolean; active?: boolean }): Promis
     table.push([
       tag.id.toString(),
       tag.name,
-      formatColor(tag.color),
+      cell(tag.color, formatColor),
       formatBoolean(tag.active),
     ]);
   }
@@ -137,7 +139,7 @@ async function updateTagAction(id: string, options: UpdateTagOptions): Promise<v
 
   const response = await updateTag(tagId, {
     nome: options.name ?? existing.name,
-    cor: cor ?? existing.color.replace(/^#/, ''),
+    cor: cor ?? knownOrFail(existing.color).replace(/^#/, ''),
     status,
   });
 
