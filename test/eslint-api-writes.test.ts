@@ -182,3 +182,30 @@ describe('a raw API writer handed out of the client (#358)', () => {
     }
   });
 });
+
+describe('the GET answers the client hands out with no contract (#550)', () => {
+  // request('GET', …) is unknown to tsc, so a reader that forgets its contract still compiles. This
+  // names every declaration that passes the answer on as it came; a new read decodes it instead.
+  test('only the named readers pass the answer on as it came', async () => {
+    const undecoded: string[] = [];
+    for (const path of CLIENT_FILES) {
+      const code = await Bun.file(`${ROOT}/${path}`).text();
+      for (const declaration of code.split(/^(?=export |const |async |function )/m)) {
+        if (!/(?:return|=>) request\('GET'/.test(declaration)) continue;
+        undecoded.push(`${path} ${/(?:function|const) (\w+)/.exec(declaration)?.[1]}`);
+      }
+    }
+    expect(undecoded.sort()).toEqual([
+      // Narrowed field by field through src/lib/payload.ts.
+      'src/lib/api/bank-import.ts fetchBankTransactions',
+      'src/lib/api/bank-import.ts fetchConnections',
+      'src/lib/api/bank-import.ts fetchImportDuplicates',
+      // Decoded by the client functions that call them; `entries show --json` prints the record as it came.
+      'src/lib/api/entries.ts fetchRawEntry',
+      'src/lib/api/rules.ts fetchRuleBody',
+      // The getter itself, given to src/lib/web-session.ts and src/lib/account-balances.ts.
+      'src/lib/api/session.ts fetchAccountBalances',
+      'src/lib/api/session.ts fetchWebConfig',
+    ]);
+  });
+});
